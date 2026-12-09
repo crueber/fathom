@@ -8,8 +8,8 @@ No production Go `html/template` UI code is written until the visual language, l
 
 1. **Zero Build, Zero CDN, Minimal JS:**
    - Pure CSS with custom properties (`--fathom-*` design tokens) — no Tailwind runtime, no Node build pipeline in production.
-   - HTMX for fragment navigation (`hx-get`, `hx-push-url="true"`), inline dialogs/forms, and polling (`hx-trigger="every 10s"` for Realtime).
-   - Vanilla JS reserved strictly for interactive canvas/SVG charts, SVG choropleth world map hover/zoom, filter pill serialization, and optional `rrweb-player` mount.
+   - Server-rendered Go `html/template` pages with standard links and forms (no client-side SPA framework or third-party JS libraries).
+   - Bespoke Vanilla JS reserved for progressive enhancement: Realtime `fetch` polling, interactive SVG charts and choropleth world map tooltips, filter pill serialization, heatmaps, and the sandboxed session replay player.
 2. **First-Class i18n & l10n (`en-US`, `ja-JP`, `he-IL`):**
    - **Strict CSS Logical Properties:** Use `margin-inline-start`, `padding-inline-end`, `border-inline-start`, `inset-inline-start`, `text-align: start` everywhere — never `left`/`right` for layout flow so `he-IL` (`dir="rtl"`) mirrors cleanly without overrides.
    - **BiDi Isolation:** Wrap embedded LTR identifiers inside RTL prose — URLs (`/pricing`), domain names (`app.example.com`), user agents, stack traces, numbers, and deltas (`+14.2%`) — in `<bdi dir="ltr">`.

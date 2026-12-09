@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Fathom is a privacy-first, single-binary web and product analytics platform targeting full Umami v3.5 non-Cloud parity without carrying forward Umami's legacy shortcuts.
-Stack: Go 1.27 (`net/http`), PostgreSQL (with clean interfaces for future ClickHouse/Kafka), server-rendered `html/template`, HTMX, and minimal Vanilla JS.
+Stack: Go 1.27 (`net/http`), PostgreSQL (with clean interfaces for future ClickHouse/Kafka), server-rendered `html/template`, and minimal Vanilla JS (zero third-party browser JS libraries).
 Documentation lives in `docs/` (`docs/ARCHITECTURE.md`, `docs/OPERATIONS.md`, `docs/DECISIONS/`, `docs/PLANS/`, and `docs/mockups/`).
 
 ## Commands
@@ -19,7 +19,7 @@ Documentation lives in `docs/` (`docs/ARCHITECTURE.md`, `docs/OPERATIONS.md`, `d
 Ask the owner before you write code. Do not infer product policy from the code. Get answers to these questions and record them in the repository (README, an ADR, or the plan). If an answer is unknown, mark it unknown and stop at the point where it matters.
 
 1. What is the product, who is it for, and what is explicitly out of scope?
-   - **Recorded**: Fathom — a clean-room Go + HTMX + Vanilla JS rewrite targeting full Umami v3.5 non-Cloud parity for homelab and self-hosted operators. Explicitly out of scope for v1: Umami Cloud billing/Stripe, Google Ads, Search Console, Vercel feature flags, outbound telemetry phone-home, legacy `/compat/api/reports/*` routes, 51 additional locales beyond `en-US`/`ja-JP`/`he-IL`, and ClickHouse/Kafka drivers (leave clean Go interfaces for future implementation).
+   - **Recorded**: Fathom — a clean-room Go + Vanilla JS rewrite targeting full Umami v3.5 non-Cloud parity for homelab and self-hosted operators. Explicitly out of scope for v1: Umami Cloud billing/Stripe, Google Ads, Search Console, Vercel feature flags, outbound telemetry phone-home, legacy `/compat/api/reports/*` routes, 51 additional locales beyond `en-US`/`ja-JP`/`he-IL`, and ClickHouse/Kafka drivers (leave clean Go interfaces for future implementation).
 2. What is canonical, and what may write it? Where do exports, mirrors and indexes come from?
    - **Recorded**: PostgreSQL is the single canonical store for metadata (`MetadataStore`) and v1 analytics (`EventIngestor` / `AnalyticsStore`). Only the Go application operation layer may write it. Exports (CSV/ZIP) and caches are generated from PostgreSQL.
 3. Who are the principals (people, services, keys), how do they prove identity, and what may each do?

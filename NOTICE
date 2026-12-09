@@ -1,6 +1,6 @@
 NOTICE
 
-Fathom is a clean-room Go + HTMX + Vanilla JS web and product analytics
+Fathom is a clean-room Go + Vanilla JS web and product analytics
 application inspired by the product design, feature set, and API semantics of
 Umami (https://github.com/umami-software/umami, v3.5.1).
 
@@ -45,7 +45,4 @@ Third-Party & Data Attributions:
 - GeoLite2 geolocation databases (if configured by the operator at runtime):
   This product includes GeoLite2 data created by MaxMind, available from
   https://www.maxmind.com (CC BY-SA 4.0 / MaxMind GeoLite2 EULA).
-- Vendored frontend libraries (planned in Phase 2+, pinned and self-hosted):
-  - HTMX (BSD-2-Clause)
-  - Charting library (MIT — e.g., uPlot or Chart.js)
-  - rrweb-player (MIT — only if session replay is enabled)
+- Frontend assets: Zero third-party browser JS libraries (server-rendered Go templates with bespoke Vanilla JS and CSS).

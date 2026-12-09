@@ -2,7 +2,7 @@
 
 ## Scope & Principles
 
-- **Goal:** Full functional parity with non-Cloud Umami v3.5.1 in clean-room **Go 1.27 + PostgreSQL 17 + HTMX + Vanilla JS**.
+- **Goal:** Full functional parity with non-Cloud Umami v3.5.1 in clean-room **Go 1.27 + PostgreSQL 17 + Vanilla JS**.
 - **Explicitly Excluded:** Umami Cloud billing/Stripe, Google Ads, Search Console, Vercel feature flags, outbound telemetry/update pings, legacy `/compat/api/reports/*`, and ClickHouse/Kafka drivers in v1 (clean interfaces preserved for Phase 8+ extensions).
 - **Locales (v1):** `en-US`, `ja-JP`, `he-IL` (covering LTR, CJK, and RTL).
 - **Rule:** Every phase lands via vertical slices on its own branch, passes `make check`, and updates `docs/` and `PRODUCT-CHECKLIST.md`.
@@ -22,7 +22,7 @@
 ### Phase 1 — Schema, 100% OIDC Auth, Group Admin Control, API Keys, Teams & RBAC *(Completed)*
 - **Database:** Embedded numbered PostgreSQL migrations (`0001_init.sql`) with real FKs, `ON DELETE CASCADE`, `app_setting`, `users` (`UNIQUE(oidc_issuer, oidc_subject)` — zero local passwords or 2FA tables), `user_session`, `api_key`, `teams` (`oidc_group`), `team_users` (`UNIQUE(team_id, user_id)`, `source` `'local'|'oidc'`), `websites`, `user_pinned_websites`, and clean typed metadata tables.
 - **Auth & Security:** 100% OIDC (Authorization Code + PKCE `S256`, `state`, `nonce`, Passage-aligned), `HttpOnly; Secure; SameSite=Lax` opaque sessions, CSRF middleware, IdP group-driven global roles (`fathom-admins`/`fathom-users`/`fathom-viewers`) & `fathom-team-*` team membership sync, `/admin/sso` group & policy control, and Bearer personal API keys (`fathom_*`) for programmatic `/api/*` and `/mcp`.
-- **Features & Endpoints:** `/auth/oidc/{login,callback}`, `/logout`, `/api/heartbeat`, `/api/auth/{verify,logout}`, `/api/me{,/api-keys,/websites}`, `/api/users/*`, `/api/teams/*` (including invite `accessCode` join), `/api/websites/*` (including `pin`), `/api/admin/{users,teams,websites,sso}` + Astral Observatory HTMX UI pages.
+- **Features & Endpoints:** `/auth/oidc/{login,callback}`, `/logout`, `/api/heartbeat`, `/api/auth/{verify,logout}`, `/api/me{,/api-keys,/websites}`, `/api/users/*`, `/api/teams/*` (including invite `accessCode` join), `/api/websites/*` (including `pin`), `/api/admin/{users,teams,websites,sso}` + Observatory SSR UI pages.
 - **Gate:** Integration tests against real Postgres covering OIDC login/group role sync, RBAC default-deny (`404`), CSRF rejection, and `<= 10` Go dependencies.
 
 ### Phase 2 — Websites, High-Throughput Ingestion & Zero-Dep Tracker *(Completed)*
@@ -72,6 +72,6 @@
 
 ## Rejected Alternatives
 
-- **Keeping Next.js/Node backend behind an HTMX proxy:** Leaves 1,100+ npm packages and Next.js attack surface in production.
+- **Keeping Next.js/Node backend behind a thin SSR proxy:** Leaves 1,100+ npm packages and Next.js attack surface in production.
 - **Porting Umami's Prisma schema 1:1:** Perpetuates missing foreign keys, overloaded `report` JSON blobs, and 14-index write amplification.
 - **Supporting ClickHouse & Kafka on day one:** Triples v1 testing matrix and complexity; clean Go interfaces preserve the extension path with zero handler lock-in.

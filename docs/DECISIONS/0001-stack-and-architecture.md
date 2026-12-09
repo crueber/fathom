@@ -14,7 +14,7 @@ Fathom is a clean-room rewrite starting from a blank repository at `github.com/c
 
 1. **Backend & Runtime:** **Go 1.27** using standard-library `net/http` (`ServeMux` pattern routing), compiling to a single static binary (`CGO_ENABLED=0`) in an Alpine container. Zero Node.js or npm packages in production.
 2. **Database Strategy:** **PostgreSQL 17 only** in v1, accessed via `pgx/v5` with parameterized SQL and real foreign keys, hidden behind `MetadataStore`, `EventIngestor`, and `AnalyticsStore` interfaces so optional **ClickHouse** and **Kafka** drivers can be implemented later without touching handlers or templates.
-3. **Frontend Stack:** Server-rendered Go `html/template` + **HTMX** + minimal **Vanilla JS** (self-hosted, zero CDNs, zero bundler required in runtime). A formal UI Design Plan and 4-mockup critique cycle precedes any production UI template code.
+3. **Frontend Stack:** Server-rendered Go `html/template` + minimal **Vanilla JS** (zero third-party browser JS libraries, zero CDNs, zero bundler required in runtime). A formal UI Design Plan and 4-mockup critique cycle precedes any production UI template code.
 4. **Localization Scope (v1):** **`en-US`**, **`ja-JP`**, and **`he-IL`** only in v1 (~596 core keys excluding Cloud-only `ads` and `searchConsole` namespaces). These three exercise Latin LTR, CJK typography/compact units, and RTL mirroring/BiDi isolation. Additional locales are deferred until post-parity.
 5. **Licensing & Attribution:** Fathom is MIT-licensed (`Copyright (c) 2026 Christopher Rueber`) and includes Umami Software, Inc.'s MIT copyright and permission notice in `NOTICE`.
 
@@ -24,7 +24,7 @@ Fathom is a clean-room rewrite starting from a blank repository at `github.com/c
 |---|---|---|
 | Go direct dependencies (`go.mod`) | `<= 10` | `make repo-check` (`scripts/check-repo.sh`) |
 | Production npm runtime packages | `0` | Architectural invariant + `Dockerfile` |
-| Self-hosted browser JS libraries | `<= 3` (HTMX, charts, optional `rrweb-player`) | `make product-check` + `PRODUCT-CHECKLIST.md` |
+| Self-hosted browser JS libraries | `<= 3` (currently `0` — bespoke Vanilla JS only) | `make product-check` + `PRODUCT-CHECKLIST.md` |
 | Idle server memory (RSS) | `<= 64 MB` | Nightly benchmark / container stats |
 | Pre-DB ingestion latency (p99) | `<= 10 ms` | Go benchmarks (`make bench`) |
 | Web Core Vitals & Accessibility | LCP `<= 2.5s`, INP `<= 200ms`, CLS `<= 0.1`, WCAG 2.2 AA | `PRODUCT-CHECKLIST.md` |
