@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/crueber/fathom/internal/config"
 	"github.com/crueber/fathom/internal/domain"
 	"github.com/crueber/fathom/internal/service"
 	"github.com/crueber/fathom/internal/store"
@@ -39,10 +40,10 @@ func toRecorderConfigDTO(w domain.Website) recorderConfigDTO {
 func registerPhase7Routes(mux *http.ServeMux, auth func(authedHandler) http.HandlerFunc, svc *service.Service) {
 	noStoreAuth := func(fn authedHandler) http.HandlerFunc {
 		h := auth(fn)
-		return func(w http.ResponseWriter, r *http.Request) {
+		return withReadTimeout(config.Config{}, func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Cache-Control", "no-store")
 			h(w, r)
-		}
+		})
 	}
 
 	// Unauthenticated public recorder configuration endpoint (cached 5 minutes, CORS *).
@@ -59,7 +60,7 @@ func registerPhase7Routes(mux *http.ServeMux, auth func(authedHandler) http.Hand
 		w.WriteHeader(http.StatusNoContent)
 	})
 
-	mux.HandleFunc("GET /api/websites/{websiteId}/recorder", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /api/websites/{websiteId}/recorder", withReadTimeout(config.Config{}, func(w http.ResponseWriter, r *http.Request) {
 		setPublicRecorderCORS(w)
 		websiteID, err := parsePathUUID(r, "websiteId")
 		if err != nil {
@@ -73,7 +74,7 @@ func registerPhase7Routes(mux *http.ServeMux, auth func(authedHandler) http.Hand
 		}
 		w.Header().Set("Cache-Control", "public, max-age=300")
 		WriteJSON(w, http.StatusOK, pubCfg)
-	})
+	}))
 
 	// Authenticated recorder config read & update.
 	mux.HandleFunc("GET /api/websites/{websiteId}/recorder/config", noStoreAuth(func(w http.ResponseWriter, r *http.Request, p domain.Principal) {

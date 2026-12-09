@@ -55,7 +55,7 @@ func main() {
 
 	if cfg.DatabaseURL != "" {
 		dbCtx, dbCancel := context.WithTimeout(ctx, 30*time.Second)
-		st, err := postgres.New(dbCtx, cfg.DatabaseURL)
+		st, err := postgres.NewWithTimeout(dbCtx, cfg.DatabaseURL, cfg.DBStatementTimeoutMS)
 		dbCancel()
 		if err != nil {
 			logger.Error("failed to initialize postgresql store", "error", err)

@@ -3,6 +3,7 @@
 package httpapi
 
 import (
+	"context"
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
@@ -147,6 +148,26 @@ func WriteError(w http.ResponseWriter, err error) {
 	WriteJSON(w, status, map[string]string{"error": msg})
 }
 
+const defaultHTTPReadTimeout = 15 * time.Second
+
+func withReadTimeout(cfg config.Config, next http.HandlerFunc) http.HandlerFunc {
+	timeout := time.Duration(cfg.DBStatementTimeoutMS) * time.Millisecond
+	if timeout <= 0 {
+		timeout = defaultHTTPReadTimeout
+	}
+	return func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
+		targetDeadline := time.Now().Add(timeout)
+		if existing, ok := ctx.Deadline(); !ok || existing.After(targetDeadline) {
+			var cancel context.CancelFunc
+			ctx, cancel = context.WithTimeout(ctx, timeout)
+			defer cancel()
+			r = r.WithContext(ctx)
+		}
+		next(w, r)
+	}
+}
+
 func mapErrorStatus(err error) (int, string) {
 	switch {
 	case errors.Is(err, domain.ErrNotFound):
@@ -161,6 +182,8 @@ func mapErrorStatus(err error) (int, string) {
 		return http.StatusTooManyRequests, err.Error()
 	case errors.Is(err, domain.ErrValidation):
 		return http.StatusBadRequest, err.Error()
+	case errors.Is(err, domain.ErrTimeout), errors.Is(err, context.DeadlineExceeded):
+		return http.StatusGatewayTimeout, domain.ErrTimeout.Error()
 	default:
 		return http.StatusInternalServerError, "internal server error"
 	}

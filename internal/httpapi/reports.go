@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/crueber/fathom/internal/config"
 	"github.com/crueber/fathom/internal/domain"
 	"github.com/crueber/fathom/internal/service"
 )
@@ -16,10 +17,10 @@ const defaultJourneySteps = 5
 func registerReportRoutes(mux *http.ServeMux, auth func(authedHandler) http.HandlerFunc, svc *service.Service) {
 	noStoreAuth := func(fn authedHandler) http.HandlerFunc {
 		h := auth(fn)
-		return func(w http.ResponseWriter, r *http.Request) {
+		return withReadTimeout(config.Config{}, func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Cache-Control", "no-store")
 			h(w, r)
-		}
+		})
 	}
 
 	registerFunnelGoalRoutes(mux, noStoreAuth, svc)

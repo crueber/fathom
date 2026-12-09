@@ -88,6 +88,15 @@ func newTestMux(t *testing.T, st *spyStore, cfg config.Config) (*http.ServeMux, 
 	return mux, ing
 }
 
+type staticIdentityAuthorizer struct {
+	token     string
+	websiteID uuid.UUID
+}
+
+func (a staticIdentityAuthorizer) AuthorizeWebsiteAPIKey(_ context.Context, rawToken string, websiteID uuid.UUID) bool {
+	return rawToken == a.token && websiteID == a.websiteID
+}
+
 func TestTokenSignAndVerify(t *testing.T) {
 	key := DeriveCacheHMACKey("super-secret-value")
 	if len(key) != 32 {
@@ -463,6 +472,7 @@ func TestSendPageviewCustomRevenuePerformanceIdentifyAndError(t *testing.T) {
 		TrustedProxies:      []string{"198.51.100.0/24"},
 	}
 	mux, ing := newTestMux(t, st, cfg)
+	ing.SetIdentityAuthorizer(staticIdentityAuthorizer{token: "fathom_test_key", websiteID: site.ID})
 	fixedNow := time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)
 	ing.nowFn = func() time.Time { return fixedNow }
 
@@ -580,6 +590,7 @@ func TestSendPageviewCustomRevenuePerformanceIdentifyAndError(t *testing.T) {
 	idReq.RemoteAddr = "198.51.100.42:9003"
 	idReq.Header.Set("User-Agent", browserUA)
 	idReq.Header.Set("x-fathom-cache", pvResp.Cache)
+	idReq.Header.Set("Authorization", "Bearer fathom_test_key")
 	idRec := httptest.NewRecorder()
 	mux.ServeHTTP(idRec, idReq)
 	if idRec.Code != http.StatusOK {
@@ -606,6 +617,7 @@ func TestSendPageviewCustomRevenuePerformanceIdentifyAndError(t *testing.T) {
 	competeReq.RemoteAddr = "198.51.100.42:9004"
 	competeReq.Header.Set("User-Agent", browserUA)
 	competeReq.Header.Set("x-fathom-cache", pvResp.Cache)
+	competeReq.Header.Set("Authorization", "Bearer fathom_test_key")
 	competeRec := httptest.NewRecorder()
 	mux.ServeHTTP(competeRec, competeReq)
 	if competeRec.Code != http.StatusOK {
@@ -629,6 +641,7 @@ func TestSendPageviewCustomRevenuePerformanceIdentifyAndError(t *testing.T) {
 	mismatchReq.RemoteAddr = "198.51.100.99:9004"
 	mismatchReq.Header.Set("User-Agent", browserUA)
 	mismatchReq.Header.Set("x-fathom-cache", pvResp.Cache)
+	mismatchReq.Header.Set("Authorization", "Bearer fathom_test_key")
 	mismatchRec := httptest.NewRecorder()
 	mux.ServeHTTP(mismatchRec, mismatchReq)
 	if mismatchRec.Code != http.StatusOK {
@@ -818,10 +831,11 @@ func TestWebsiteCacheTTLAndInvalidation(t *testing.T) {
 func TestBatchBulkIngestionAndPartialErrors(t *testing.T) {
 	st := newSpyStore()
 	site := seedTestWebsite(t, st, "example.com")
-	mux, _ := newTestMux(t, st, config.Config{
+	mux, ing := newTestMux(t, st, config.Config{
 		AppSecret:          "batch-secret",
 		CollectAPIEndpoint: "/api/collect",
 	})
+	ing.SetIdentityAuthorizer(staticIdentityAuthorizer{token: "fathom_batch_key", websiteID: site.ID})
 
 	// Test custom CollectAPIEndpoint & OPTIONS preflight CORS.
 	optReq := httptest.NewRequest(http.MethodOptions, "/api/collect", nil)
@@ -847,6 +861,7 @@ func TestBatchBulkIngestionAndPartialErrors(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/api/batch", bytes.NewReader(body))
 	req.RemoteAddr = "198.51.100.88:5000"
 	req.Header.Set("User-Agent", "Mozilla/5.0 Chrome/130.0.0.0 Safari/537.36")
+	req.Header.Set("Authorization", "Bearer fathom_batch_key")
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
 
@@ -929,7 +944,8 @@ func TestUntrustedCallerCannotSpoofCDNHeaders(t *testing.T) {
 func TestIdentifySessionDataAuthGuard(t *testing.T) {
 	st := newSpyStore()
 	site := seedTestWebsite(t, st, "example.com")
-	mux, _ := newTestMux(t, st, config.Config{AppSecret: "identify-guard-secret"})
+	mux, ing := newTestMux(t, st, config.Config{AppSecret: "identify-guard-secret"})
+	ing.SetIdentityAuthorizer(staticIdentityAuthorizer{token: "fathom_guard_key", websiteID: site.ID})
 	ua := "Mozilla/5.0 Chrome/130.0.0.0"
 
 	// 1. Unauthenticated identify modifying session_data without cache token must fail with 401.
@@ -978,6 +994,7 @@ func TestIdentifySessionDataAuthGuard(t *testing.T) {
 	legitReq.RemoteAddr = "203.0.113.10:1235"
 	legitReq.Header.Set("User-Agent", ua)
 	legitReq.Header.Set("x-fathom-cache", pvResp.Cache)
+	legitReq.Header.Set("Authorization", "Bearer fathom_guard_key")
 	legitRec := httptest.NewRecorder()
 	mux.ServeHTTP(legitRec, legitReq)
 	if legitRec.Code != http.StatusOK {
@@ -1003,6 +1020,271 @@ func TestIdentifySessionDataAuthGuard(t *testing.T) {
 	mux.ServeHTTP(crossRec, crossReq)
 	if crossRec.Code != http.StatusUnauthorized {
 		t.Fatalf("expected 401 when linked token attempts to overwrite different distinct_id data, got %d %s", crossRec.Code, crossRec.Body.String())
+	}
+}
+
+func TestAudit_DistinctIDTakeoverBlocked(t *testing.T) {
+	cfg := config.Config{
+		AppSecret:       "audit-distinct-id-takeover-secret",
+		RecordWorkers:   2,
+		RecordQueueSize: 16,
+	}
+	st := newSpyStore()
+	svc := service.New(st, cfg)
+	det, err := detect.New(cfg)
+	if err != nil {
+		t.Fatalf("detect.New: %v", err)
+	}
+	defer func() { _ = det.Close() }()
+
+	ing := NewIngestor(st, st, det, cfg)
+	ing.SetPhase7Service(svc)
+	defer func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = ing.Close(ctx)
+	}()
+
+	fixedNow := time.Date(2026, 12, 9, 14, 0, 0, 0, time.UTC)
+	ing.nowFn = func() time.Time { return fixedNow }
+
+	now := fixedNow
+	owner := domain.User{
+		ID:          uuid.New(),
+		OIDCIssuer:  "https://id.example.com",
+		OIDCSubject: "sub-audit-owner",
+		Username:    "auditowner",
+		Email:       "owner@example.com",
+		Role:        domain.RoleAdmin,
+		IsActive:    true,
+		CreatedAt:   now,
+		UpdatedAt:   now,
+	}
+	if err := st.CreateUser(context.Background(), owner); err != nil {
+		t.Fatalf("CreateUser: %v", err)
+	}
+	principal := domain.Principal{User: owner, AuthMethod: domain.AuthSession}
+	site := seedTestWebsite(t, st, "victim.example.com")
+	if _, err := svc.UpdateWebsiteRecorderConfig(context.Background(), principal, site.ID, true, domain.DefaultReplayConfig()); err != nil {
+		t.Fatalf("UpdateWebsiteRecorderConfig: %v", err)
+	}
+
+	const validAPIKey = "fathom_audit_valid_key"
+	ing.SetIdentityAuthorizer(staticIdentityAuthorizer{token: validAPIKey, websiteID: site.ID})
+
+	h := NewHandler(ing)
+	mux := http.NewServeMux()
+	Register(mux, h, cfg)
+
+	const victimID = "victim@example.com"
+	sessionSalt := ComputeSalt(cfg.SaltRotation, fixedNow, "", cfg.EnableClientSalt)
+	victimIdentifiedSessionID := DeterministicUUID(ing.secretHex, site.ID.String(), victimID, sessionSalt)
+
+	attackerUA := "Mozilla/5.0 (X11; Linux x86_64) Firefox/130.0"
+	attackerAddr := "203.0.113.50:4321"
+
+	// 1. Unauthenticated POST /api/send type:"event" with payload.id="victim@example.com"
+	// returns 200 for anonymous event ONLY, with SessionLinkID=="" and SessionID != victimIdentifiedSessionID.
+	evBody, _ := json.Marshal(CollectRequest{
+		Type: "event",
+		Payload: CollectPayload{
+			Website: site.ID.String(),
+			URL:     "https://victim.example.com/",
+			ID:      victimID,
+		},
+	})
+	evReq := httptest.NewRequest(http.MethodPost, "/api/send", bytes.NewReader(evBody))
+	evReq.RemoteAddr = attackerAddr
+	evReq.Header.Set("User-Agent", attackerUA)
+	evRec := httptest.NewRecorder()
+	mux.ServeHTTP(evRec, evReq)
+	if evRec.Code != http.StatusOK {
+		t.Fatalf("unauthenticated event status=%d body=%s", evRec.Code, evRec.Body.String())
+	}
+	var evResp SendResponse
+	if err := json.Unmarshal(evRec.Body.Bytes(), &evResp); err != nil {
+		t.Fatalf("decode evResp: %v", err)
+	}
+	if evResp.SessionID == victimIdentifiedSessionID.String() {
+		t.Fatalf("unauthenticated event must never resolve to victim identified session %s", victimIdentifiedSessionID)
+	}
+	mintedClaims, err := VerifyCacheToken(evResp.Cache, ing.secretKey)
+	if err != nil {
+		t.Fatalf("VerifyCacheToken: %v", err)
+	}
+	if mintedClaims.SessionLinkID != "" {
+		t.Fatalf("expected minted cache token SessionLinkID empty, got %q", mintedClaims.SessionLinkID)
+	}
+	if mintedClaims.SessionID == victimIdentifiedSessionID.String() {
+		t.Fatalf("minted cache token must not contain victim identified session %s", victimIdentifiedSessionID)
+	}
+	if events := st.IngestedEvents(site.ID); len(events) != 1 || events[0].DistinctID != "" {
+		t.Fatalf("expected 1 anonymous event with empty DistinctID, got %+v", events)
+	}
+
+	// Reusing that token on type:"identify" (with data) returns 401 and writes 0 session_data.
+	idHijackBody, _ := json.Marshal(CollectRequest{
+		Type: "identify",
+		Payload: CollectPayload{
+			Website: site.ID.String(),
+			ID:      victimID,
+			Data:    map[string]any{"role": "hijacked"},
+		},
+	})
+	idHijackReq := httptest.NewRequest(http.MethodPost, "/api/send", bytes.NewReader(idHijackBody))
+	idHijackReq.RemoteAddr = attackerAddr
+	idHijackReq.Header.Set("User-Agent", attackerUA)
+	idHijackReq.Header.Set("x-fathom-cache", evResp.Cache)
+	idHijackRec := httptest.NewRecorder()
+	mux.ServeHTTP(idHijackRec, idHijackReq)
+	if idHijackRec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for unauthenticated identify with minted token, got %d %s", idHijackRec.Code, idHijackRec.Body.String())
+	}
+	if props := st.SessionProperties(victimIdentifiedSessionID); len(props) != 0 {
+		t.Fatalf("expected 0 session_data written to victim session, got %+v", props)
+	}
+	if links := st.SessionLinks(site.ID); len(links) != 0 {
+		t.Fatalf("expected 0 session_links written, got %+v", links)
+	}
+
+	// Also block unauthenticated identify without data.
+	idNoDataBody, _ := json.Marshal(CollectRequest{
+		Type:    "identify",
+		Payload: CollectPayload{Website: site.ID.String(), ID: victimID},
+	})
+	idNoDataReq := httptest.NewRequest(http.MethodPost, "/api/send", bytes.NewReader(idNoDataBody))
+	idNoDataReq.RemoteAddr = attackerAddr
+	idNoDataReq.Header.Set("User-Agent", attackerUA)
+	idNoDataReq.Header.Set("x-fathom-cache", evResp.Cache)
+	idNoDataRec := httptest.NewRecorder()
+	mux.ServeHTTP(idNoDataRec, idNoDataReq)
+	if idNoDataRec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for unauthenticated identify without data, got %d %s", idNoDataRec.Code, idNoDataRec.Body.String())
+	}
+
+	// 2. Reusing that minted cache token on POST /api/record writes nothing under victimIdentifiedSessionID.
+	recBody, _ := json.Marshal(map[string]any{
+		"websiteId":  site.ID.String(),
+		"chunkIndex": 0,
+		"startedAt":  fixedNow.Add(-2 * time.Second).Format(time.RFC3339),
+		"endedAt":    fixedNow.Format(time.RFC3339),
+		"events":     []map[string]any{{"type": "snapshot", "url": "/"}},
+		"heatmaps":   []map[string]any{{"type": "click", "eventType": 1, "urlPath": "/", "x": 10, "y": 20, "viewportW": 1000, "viewportH": 800}},
+	})
+	recReq := httptest.NewRequest(http.MethodPost, "/api/record", bytes.NewReader(recBody))
+	recReq.RemoteAddr = attackerAddr
+	recReq.Header.Set("User-Agent", attackerUA)
+	recReq.Header.Set("x-fathom-cache", evResp.Cache)
+	recRec := httptest.NewRecorder()
+	mux.ServeHTTP(recRec, recReq)
+	if recRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 on /api/record with anonymous cache token, got %d %s", recRec.Code, recRec.Body.String())
+	}
+	flushCtx, flushCancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer flushCancel()
+	if err := ing.Flush(flushCtx); err != nil {
+		t.Fatalf("ing.Flush: %v", err)
+	}
+	replays, err := svc.ListReplays(context.Background(), principal, site.ID, domain.ReplayListQuery{})
+	if err != nil {
+		t.Fatalf("ListReplays: %v", err)
+	}
+	for _, r := range replays.Data {
+		if r.SessionID == victimIdentifiedSessionID {
+			t.Fatalf("replay chunk unexpectedly attributed to victim identified session %s", victimIdentifiedSessionID)
+		}
+	}
+	if _, ok := st.AnalyticsSession(victimIdentifiedSessionID); ok {
+		t.Fatalf("expected no analytics session created for victim identified session %s", victimIdentifiedSessionID)
+	}
+
+	// 3. Single POST /api/batch [event{id:"victim@example.com"}, identify{id:"victim@example.com", data:{role:"hijacked"}}]
+	// returns 401 and writes 0 events/session_data/session_links.
+	batchBody, _ := json.Marshal([]CollectRequest{
+		{Type: "event", Payload: CollectPayload{Website: site.ID.String(), URL: "/batch-hijack", ID: victimID}},
+		{Type: "identify", Payload: CollectPayload{Website: site.ID.String(), ID: victimID, Data: map[string]any{"role": "hijacked"}}},
+	})
+	batchReq := httptest.NewRequest(http.MethodPost, "/api/batch", bytes.NewReader(batchBody))
+	batchReq.RemoteAddr = attackerAddr
+	batchReq.Header.Set("User-Agent", attackerUA)
+	batchRec := httptest.NewRecorder()
+	mux.ServeHTTP(batchRec, batchReq)
+	if batchRec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 on unauthenticated batch containing identify, got %d %s", batchRec.Code, batchRec.Body.String())
+	}
+	if got := len(st.IngestedEvents(site.ID)); got != 1 {
+		t.Fatalf("expected batch abort to persist 0 additional events (still 1), got %d", got)
+	}
+	if got := len(st.IngestedIdentifies(site.ID)); got != 0 {
+		t.Fatalf("expected 0 identifies persisted after 401 batch, got %d", got)
+	}
+	if got := len(st.SessionLinks(site.ID)); got != 0 {
+		t.Fatalf("expected 0 session_links persisted after 401 batch, got %d", got)
+	}
+	if props := st.SessionProperties(victimIdentifiedSessionID); len(props) != 0 {
+		t.Fatalf("expected 0 session_data persisted after 401 batch, got %+v", props)
+	}
+
+	// 4. Unauthenticated payload.ip / payload.userAgent overrides are ignored.
+	spoofOverrideUA := "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15"
+	overrideBody, _ := json.Marshal(CollectRequest{
+		Type: "event",
+		Payload: CollectPayload{
+			Website:   site.ID.String(),
+			URL:       "/override-check",
+			IP:        "198.51.100.200",
+			UserAgent: spoofOverrideUA,
+		},
+	})
+	overrideReq := httptest.NewRequest(http.MethodPost, "/api/send", bytes.NewReader(overrideBody))
+	overrideReq.RemoteAddr = attackerAddr
+	overrideReq.Header.Set("User-Agent", attackerUA)
+	overrideRec := httptest.NewRecorder()
+	mux.ServeHTTP(overrideRec, overrideReq)
+	if overrideRec.Code != http.StatusOK {
+		t.Fatalf("override check event status=%d body=%s", overrideRec.Code, overrideRec.Body.String())
+	}
+	var overrideResp SendResponse
+	_ = json.Unmarshal(overrideRec.Body.Bytes(), &overrideResp)
+	expectedAnonSession := DeterministicUUID(ing.secretHex, site.ID.String(), "203.0.113.50", attackerUA, sessionSalt)
+	if overrideResp.SessionID != expectedAnonSession.String() {
+		t.Fatalf("expected unauthenticated payload.ip/userAgent overrides ignored (session %s), got %s", expectedAnonSession, overrideResp.SessionID)
+	}
+	events := st.IngestedEvents(site.ID)
+	lastEv := events[len(events)-1]
+	if lastEv.Browser != "firefox" {
+		t.Fatalf("expected header UA browser firefox (ignoring payload.userAgent override), got %q", lastEv.Browser)
+	}
+
+	// 5. Authorized Authorization: Bearer <key> identify succeeds (200) and persists session_data.
+	authIDBody, _ := json.Marshal(CollectRequest{
+		Type: "identify",
+		Payload: CollectPayload{
+			Website: site.ID.String(),
+			ID:      victimID,
+			Data:    map[string]any{"role": "verified-member"},
+		},
+	})
+	authIDReq := httptest.NewRequest(http.MethodPost, "/api/send", bytes.NewReader(authIDBody))
+	authIDReq.RemoteAddr = attackerAddr
+	authIDReq.Header.Set("User-Agent", attackerUA)
+	authIDReq.Header.Set("Authorization", "Bearer "+validAPIKey)
+	authIDRec := httptest.NewRecorder()
+	mux.ServeHTTP(authIDRec, authIDReq)
+	if authIDRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 on authorized Bearer identify, got %d %s", authIDRec.Code, authIDRec.Body.String())
+	}
+	var authIDResp SendResponse
+	_ = json.Unmarshal(authIDRec.Body.Bytes(), &authIDResp)
+	if authIDResp.SessionID != victimIdentifiedSessionID.String() {
+		t.Fatalf("expected authorized identify session %s, got %s", victimIdentifiedSessionID, authIDResp.SessionID)
+	}
+	props := st.SessionProperties(victimIdentifiedSessionID)
+	if props["role"].StringValue == nil || *props["role"].StringValue != "verified-member" {
+		t.Fatalf("expected persisted session_data role=verified-member, got %+v", props)
+	}
+	if links := st.SessionLinks(site.ID); len(links) != 1 || links[0].DistinctID != victimID {
+		t.Fatalf("expected 1 session_link for %s, got %+v", victimID, links)
 	}
 }
 

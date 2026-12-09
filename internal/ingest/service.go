@@ -53,8 +53,8 @@ var (
 	ErrBlockedClient = errors.New("client blocked")
 	// ErrBotDetected is returned when an item UA override matches a bot signature.
 	ErrBotDetected = errors.New("bot detected")
-	// ErrUnauthorizedIdentify is returned when identify attempts to modify session_data without valid session authorization.
-	ErrUnauthorizedIdentify = errors.New("identify with session data requires a valid cache token")
+	// ErrUnauthorizedIdentify is returned when identify is attempted without valid website API key authorization.
+	ErrUnauthorizedIdentify = errors.New("identify requires valid website API key authorization")
 )
 
 // CollectRequest is the envelope accepted by POST /api/send and elements of POST /api/batch.
@@ -151,6 +151,11 @@ type geoCacheKey struct {
 	trustCDN bool
 }
 
+// IdentityAuthorizer authorizes website API keys for identity-bearing ingestion requests.
+type IdentityAuthorizer interface {
+	AuthorizeWebsiteAPIKey(ctx context.Context, rawToken string, websiteID uuid.UUID) bool
+}
+
 // Ingestor coordinates bot-first request filtering, session resolution,
 // payload enrichment, and batched persistence via store.EventIngestor.
 type Ingestor struct {
@@ -164,9 +169,10 @@ type Ingestor struct {
 	cacheMu      sync.RWMutex
 	websiteCache map[uuid.UUID]cachedWebsite
 
-	phase7Mu   sync.RWMutex
-	phase7     Phase7IngestService
-	recordPool *RecordWorkerPool
+	phase7Mu     sync.RWMutex
+	phase7       Phase7IngestService
+	identityAuth IdentityAuthorizer
+	recordPool   *RecordWorkerPool
 
 	nowFn func() time.Time
 }
@@ -201,6 +207,46 @@ func (s *Ingestor) getPhase7() Phase7IngestService {
 	svc := s.phase7
 	s.phase7Mu.RUnlock()
 	return svc
+}
+
+// SetIdentityAuthorizer wires website API key authorization for identify and IP/UA override ingestion calls.
+func (s *Ingestor) SetIdentityAuthorizer(auth IdentityAuthorizer) {
+	s.phase7Mu.Lock()
+	s.identityAuth = auth
+	s.phase7Mu.Unlock()
+}
+
+func (s *Ingestor) getIdentityAuthorizer() IdentityAuthorizer {
+	s.phase7Mu.RLock()
+	auth := s.identityAuth
+	s.phase7Mu.RUnlock()
+	return auth
+}
+
+func extractBearerToken(r *http.Request) string {
+	if r == nil {
+		return ""
+	}
+	auth := strings.TrimSpace(r.Header.Get("Authorization"))
+	if len(auth) < 7 || !strings.EqualFold(auth[:6], "bearer") {
+		return ""
+	}
+	if auth[6] != ' ' && auth[6] != '\t' {
+		return ""
+	}
+	return strings.TrimSpace(auth[7:])
+}
+
+func (s *Ingestor) isAuthorizedIdentity(ctx context.Context, r *http.Request, websiteID uuid.UUID) bool {
+	auth := s.getIdentityAuthorizer()
+	if auth == nil {
+		return false
+	}
+	tok := extractBearerToken(r)
+	if tok == "" {
+		return false
+	}
+	return auth.AuthorizeWebsiteAPIKey(ctx, tok, websiteID)
 }
 
 func (s *Ingestor) persistReplayChunk(ctx context.Context, chunk domain.ReplayChunkInput) error {
@@ -547,24 +593,6 @@ func (s *Ingestor) prepareItem(
 		return preparedItem{}, ErrInvalidEventType
 	}
 
-	effectiveIP := headerIP
-	trustCDN := s.det.IsTrustedProxy(r)
-	if overrideIP := strings.TrimSpace(req.Payload.IP); overrideIP != "" {
-		effectiveIP = overrideIP
-		trustCDN = false
-		if s.det.IsBlockedIP(effectiveIP) || s.det.IsBlocked(effectiveIP) {
-			return preparedItem{}, ErrBlockedClient
-		}
-	}
-
-	effectiveUA := headerUA
-	if overrideUA := strings.TrimSpace(req.Payload.UserAgent); overrideUA != "" {
-		effectiveUA = overrideUA
-		if !s.cfg.DisableBotCheck && s.det.IsBot(effectiveUA) {
-			return preparedItem{}, ErrBotDetected
-		}
-	}
-
 	rawWebsite := strings.TrimSpace(req.Payload.Website)
 	if rawWebsite == "" && r != nil {
 		rawWebsite = strings.TrimSpace(r.Header.Get("x-fathom-website-id"))
@@ -572,6 +600,30 @@ func (s *Ingestor) prepareItem(
 	websiteID, err := uuid.Parse(rawWebsite)
 	if err != nil {
 		return preparedItem{}, ErrInvalidWebsiteID
+	}
+
+	authorizedIdentity := s.isAuthorizedIdentity(ctx, r, websiteID)
+	if !authorizedIdentity && reqType == "identify" {
+		return preparedItem{}, ErrUnauthorizedIdentify
+	}
+
+	effectiveIP := headerIP
+	trustCDN := s.det.IsTrustedProxy(r)
+	effectiveUA := headerUA
+	if authorizedIdentity {
+		if overrideIP := strings.TrimSpace(req.Payload.IP); overrideIP != "" {
+			effectiveIP = overrideIP
+			trustCDN = false
+			if s.det.IsBlockedIP(effectiveIP) || s.det.IsBlocked(effectiveIP) {
+				return preparedItem{}, ErrBlockedClient
+			}
+		}
+		if overrideUA := strings.TrimSpace(req.Payload.UserAgent); overrideUA != "" {
+			effectiveUA = overrideUA
+			if !s.cfg.DisableBotCheck && s.det.IsBot(effectiveUA) {
+				return preparedItem{}, ErrBotDetected
+			}
+		}
 	}
 
 	var siteClaims *CacheClaims
@@ -601,7 +653,10 @@ func (s *Ingestor) prepareItem(
 		return preparedItem{}, err
 	}
 
-	distinctID := truncateRunes(strings.TrimSpace(req.Payload.ID), 50)
+	distinctID := ""
+	if authorizedIdentity {
+		distinctID = truncateRunes(strings.TrimSpace(req.Payload.ID), 50)
+	}
 	res, err := s.ResolveSession(ctx, websiteID, effectiveIP, effectiveUA, distinctID, req.Payload.Salt, createdAt, historical, siteClaims)
 	if err != nil {
 		return preparedItem{}, err
@@ -654,9 +709,6 @@ func (s *Ingestor) prepareItem(
 	}
 
 	if reqType == "identify" {
-		if len(req.Payload.Data) > 0 && !isAuthorizedIdentify(siteClaims, distinctID, res.SessionID) {
-			return preparedItem{}, ErrUnauthorizedIdentify
-		}
 		props, err := FlattenProperties(req.Payload.Data)
 		if err != nil {
 			return preparedItem{}, err
@@ -861,19 +913,6 @@ func unixNumberToTime(num float64, fallback time.Time) (time.Time, bool, error) 
 	sec := int64(num)
 	nsec := int64((num - float64(sec)) * 1e9)
 	return time.Unix(sec, nsec).UTC(), true, nil
-}
-
-func isAuthorizedIdentify(siteClaims *CacheClaims, distinctID string, resolvedSessionID uuid.UUID) bool {
-	if siteClaims == nil {
-		return false
-	}
-	if distinctID == "" {
-		return true
-	}
-	if siteClaims.SessionLinkID == distinctID {
-		return true
-	}
-	return siteClaims.SessionLinkID == "" && resolvedSessionID.String() == siteClaims.SessionID
 }
 
 func isItemValidationError(err error) bool {

@@ -784,11 +784,13 @@ func TestPostgresPhase7HardeningIsolationAndIndexes(t *testing.T) {
 	// PruneExpiredPhase7Data on real PostgreSQL: keeps saved replays and fresh rows, deletes expired ones.
 	oldTime := now.Add(-100 * 24 * time.Hour)
 	freshTime := now.Add(-1 * time.Hour)
+	futureEndedTime := now.Add(365 * 24 * time.Hour)
 	oldSess, freshSess := uuid.New(), uuid.New()
-	oldVisit, savedVisit, freshVisit := uuid.New(), uuid.New(), uuid.New()
+	oldVisit, spoofedEndedVisit, savedVisit, freshVisit := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 
 	for _, ch := range []domain.ReplayChunkInput{
 		{WebsiteID: siteB.ID, SessionID: oldSess, VisitID: oldVisit, ChunkIndex: 0, EventCount: 1, Events: []byte(`[{"type":2}]`), StartedAt: oldTime, EndedAt: oldTime, CreatedAt: oldTime},
+		{WebsiteID: siteB.ID, SessionID: oldSess, VisitID: spoofedEndedVisit, ChunkIndex: 0, EventCount: 1, Events: []byte(`[{"type":2}]`), StartedAt: oldTime, EndedAt: futureEndedTime, CreatedAt: oldTime},
 		{WebsiteID: siteB.ID, SessionID: oldSess, VisitID: savedVisit, ChunkIndex: 0, EventCount: 1, Events: []byte(`[{"type":2}]`), StartedAt: oldTime, EndedAt: oldTime, CreatedAt: oldTime},
 		{WebsiteID: siteB.ID, SessionID: freshSess, VisitID: freshVisit, ChunkIndex: 0, EventCount: 1, Events: []byte(`[{"type":2}]`), StartedAt: freshTime, EndedAt: freshTime, CreatedAt: freshTime},
 	} {
@@ -822,11 +824,14 @@ func TestPostgresPhase7HardeningIsolationAndIndexes(t *testing.T) {
 	}
 
 	pruned, err := st.PruneExpiredPhase7Data(ctx, now.Add(-90*24*time.Hour))
-	if err != nil || pruned < 5 {
-		t.Fatalf("PruneExpiredPhase7Data = (%d, %v), want >= 5", pruned, err)
+	if err != nil || pruned < 6 {
+		t.Fatalf("PruneExpiredPhase7Data = (%d, %v), want >= 6", pruned, err)
 	}
 	if _, err := st.GetReplayByVisit(ctx, siteB.ID, oldVisit); !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("expected expired unsaved replay pruned, got %v", err)
+	}
+	if _, err := st.GetReplayByVisit(ctx, siteB.ID, spoofedEndedVisit); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("expected expired CreatedAt replay with future EndedAt pruned, got %v", err)
 	}
 	if _, err := st.GetReplayByVisit(ctx, siteB.ID, savedVisit); err != nil {
 		t.Fatalf("expected saved replay kept, got %v", err)

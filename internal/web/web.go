@@ -1729,6 +1729,8 @@ func httpStatusForServiceErr(err error) int {
 		return http.StatusNotFound
 	case errors.Is(err, domain.ErrConflict):
 		return http.StatusConflict
+	case errors.Is(err, domain.ErrTimeout), errors.Is(err, context.DeadlineExceeded):
+		return http.StatusGatewayTimeout
 	default:
 		return http.StatusInternalServerError
 	}
@@ -1738,7 +1740,10 @@ func friendlyServiceErr(loc string, err error) string {
 	if err == nil {
 		return ""
 	}
-	if httpStatusForServiceErr(err) >= http.StatusInternalServerError {
+	if status := httpStatusForServiceErr(err); status >= http.StatusInternalServerError {
+		if status == http.StatusGatewayTimeout {
+			return domain.ErrTimeout.Error()
+		}
 		return "internal server error"
 	}
 	switch {
@@ -1764,7 +1769,11 @@ func (h *handler) writeHTTPError(w http.ResponseWriter, r *http.Request, p domai
 			}
 		}
 		slog.Error("web request error", "method", method, "path", path, "status", status, "err", err)
-		http.Error(w, "internal server error", status)
+		msg := "internal server error"
+		if status == http.StatusGatewayTimeout {
+			msg = domain.ErrTimeout.Error()
+		}
+		http.Error(w, msg, status)
 		return
 	}
 	loc := resolveUserLocale(r, p.User.Locale, h.d.Config.DefaultLocale)

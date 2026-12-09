@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://crueber.github.io/fathom/sitemap.xml

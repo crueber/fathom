@@ -10,6 +10,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -36,6 +37,8 @@ var (
 	ErrRecordQueueFull = errors.New("record worker queue is full")
 	// ErrRecordPoolClosed is returned when enqueuing after the worker pool has closed.
 	ErrRecordPoolClosed = errors.New("record worker pool is closed")
+
+	heatmapSensitiveQueryRe = regexp.MustCompile(`(?i)([?&](?:token|code|key|api_key|apikey|secret|client_secret|password|passwd|pwd|auth|access_token|refresh_token|id_token|session|session_id|ticket|sig|signature|jwt|bearer|otp|csrf)=)([^&#]*)`)
 )
 
 // Phase7IngestService defines the service operations required by Phase 7 ingestion
@@ -513,6 +516,26 @@ func (h *Handler) HandleRecord(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	maxDur := time.Duration(pubCfg.MaxDuration) * time.Second
+	if maxDur <= 0 {
+		maxDur = 1800 * time.Second
+	}
+	if startedAt.After(now) {
+		startedAt = now
+	}
+	if minStartedAt := now.Add(-maxDur); startedAt.Before(minStartedAt) {
+		startedAt = minStartedAt
+	}
+	if endedAt.After(now) {
+		endedAt = now
+	}
+	if endedAt.Before(startedAt) {
+		endedAt = startedAt
+	}
+	if endedAt.Sub(startedAt) > maxDur {
+		endedAt = startedAt.Add(maxDur)
+	}
+
 	uaInfo := h.svc.det.ParseUA(ua, "")
 	trustCDN := h.svc.det.IsTrustedProxy(r)
 	geoInfo := h.svc.det.LookupLocation(r, ip, trustCDN)
@@ -607,19 +630,11 @@ func mapHeatmapInputs(
 		if err != nil {
 			return nil, fmt.Errorf("invalid heatmap timestamp at index %d", i)
 		}
+		if ts.After(fallbackTime) {
+			ts = fallbackTime
+		}
 
-		urlPath := strings.TrimSpace(item.URLPath)
-		if urlPath == "" {
-			urlPath = "/"
-		}
-		if strings.HasPrefix(urlPath, "http://") || strings.HasPrefix(urlPath, "https://") {
-			parsed := ParseURLAndMarketing(urlPath, false)
-			urlPath = parsed.Path
-			if parsed.Query != "" {
-				urlPath += "?" + parsed.Query
-			}
-		}
-		urlPath = truncateRunes(urlPath, 500)
+		urlPath := sanitizeHeatmapURLPath(item.URLPath)
 
 		scrollPct := item.ScrollPct
 		if scrollPct < 0 {
@@ -651,4 +666,27 @@ func mapHeatmapInputs(
 		})
 	}
 	return out, nil
+}
+
+func sanitizeHeatmapURLPath(raw string) string {
+	urlPath := strings.TrimSpace(raw)
+	if urlPath == "" {
+		return "/"
+	}
+	lower := strings.ToLower(urlPath)
+	if strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") {
+		parsed := ParseURLAndMarketing(urlPath, false)
+		urlPath = parsed.Path
+		if parsed.Query != "" {
+			urlPath += "?" + parsed.Query
+		}
+	} else if beforeHash, _, hasHash := strings.Cut(urlPath, "#"); hasHash {
+		urlPath = beforeHash
+	}
+	urlPath = service.ScrubPII(urlPath)
+	urlPath = heatmapSensitiveQueryRe.ReplaceAllString(urlPath, "${1}redacted")
+	if urlPath == "" {
+		return "/"
+	}
+	return truncateRunes(urlPath, 500)
 }

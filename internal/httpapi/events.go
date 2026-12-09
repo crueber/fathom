@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/crueber/fathom/internal/config"
 	"github.com/crueber/fathom/internal/domain"
 	"github.com/crueber/fathom/internal/service"
 	"github.com/crueber/fathom/internal/store"
@@ -31,10 +32,10 @@ type pagedDataResponse[T any] struct {
 func registerEventSessionRoutes(mux *http.ServeMux, auth func(authedHandler) http.HandlerFunc, svc *service.Service) {
 	noStoreAuth := func(fn authedHandler) http.HandlerFunc {
 		h := auth(fn)
-		return func(w http.ResponseWriter, r *http.Request) {
+		return withReadTimeout(config.Config{}, func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Cache-Control", "no-store")
 			h(w, r)
-		}
+		})
 	}
 
 	registerEventRoutes(mux, noStoreAuth, svc)

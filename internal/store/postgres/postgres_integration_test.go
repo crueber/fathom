@@ -203,3 +203,46 @@ func TestPostgresStoreIntegration(t *testing.T) {
 		t.Fatalf("expected exactly 1 success and 1 ErrConflict on concurrent last-owner demotion, got ok=%d conflict=%d", okCount, conflictCount)
 	}
 }
+
+func TestPostgresPoolTimeoutRuntimeParams(t *testing.T) {
+	dsn := os.Getenv("FATHOM_TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("FATHOM_TEST_DATABASE_URL not set; skipping real PostgreSQL integration test")
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	stTimeout, err := NewWithTimeout(ctx, dsn, 12345)
+	if err != nil {
+		t.Fatalf("NewWithTimeout(12345) failed: %v", err)
+	}
+	defer stTimeout.Close()
+
+	var stmtTO, lockTO, idleTO string
+	if err := stTimeout.pool.QueryRow(ctx, `SELECT current_setting('statement_timeout'), current_setting('lock_timeout'), current_setting('idle_in_transaction_session_timeout')`).
+		Scan(&stmtTO, &lockTO, &idleTO); err != nil {
+		t.Fatalf("query timeout settings failed: %v", err)
+	}
+	if stmtTO != "12345ms" || lockTO != "5s" || idleTO != "15s" {
+		t.Fatalf("unexpected timeout settings: got statement=%q lock=%q idle=%q, want 12345ms / 5s / 15s", stmtTO, lockTO, idleTO)
+	}
+
+	stFast, err := NewWithTimeout(ctx, dsn, 150)
+	if err != nil {
+		t.Fatalf("NewWithTimeout(150) failed: %v", err)
+	}
+	defer stFast.Close()
+
+	if err := Migrate(ctx, stFast.pool); err != nil {
+		t.Fatalf("Migrate under 150ms pool timeout failed: %v", err)
+	}
+
+	_, sleepErr := stFast.pool.Exec(ctx, `SELECT pg_sleep(1)`)
+	if sleepErr == nil {
+		t.Fatal("expected pg_sleep(1) to be canceled under 150ms statement_timeout")
+	}
+	if mapped := mapPGError(sleepErr); !errors.Is(mapped, domain.ErrTimeout) {
+		t.Fatalf("expected mapPGError(pg_sleep) -> domain.ErrTimeout, got %v (raw=%v)", mapped, sleepErr)
+	}
+}

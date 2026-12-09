@@ -18,6 +18,7 @@ import (
 	"github.com/crueber/fathom/internal/service"
 	"github.com/crueber/fathom/internal/tracker"
 	"github.com/crueber/fathom/internal/web"
+	"github.com/google/uuid"
 )
 
 type healthResponse struct {
@@ -71,6 +72,7 @@ func NewAppWithIngest(version string, svc *service.Service, prov oidc.Provider, 
 
 		if ing != nil {
 			ing.SetPhase7Service(svc)
+			ing.SetIdentityAuthorizer(serviceIdentityAuthorizer{svc: svc})
 			ingest.Register(mux, ingest.NewHandler(ing), cfg)
 		}
 
@@ -106,6 +108,29 @@ func NewAppWithIngest(version string, svc *service.Service, prov oidc.Provider, 
 	})
 
 	return securityHeaders(mux)
+}
+
+type serviceIdentityAuthorizer struct {
+	svc *service.Service
+}
+
+func (a serviceIdentityAuthorizer) AuthorizeWebsiteAPIKey(ctx context.Context, rawToken string, websiteID uuid.UUID) bool {
+	if a.svc == nil || websiteID == uuid.Nil {
+		return false
+	}
+	p, err := a.svc.AuthenticateAPIKey(ctx, rawToken)
+	if err != nil {
+		return false
+	}
+	if p.User.Role == domain.RoleViewOnly {
+		return false
+	}
+	ws, err := a.svc.GetWebsite(ctx, p, websiteID)
+	if err != nil {
+		return false
+	}
+	return ws.EffectiveRole != string(domain.RoleViewOnly) &&
+		ws.EffectiveRole != string(domain.TeamRoleViewOnly)
 }
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {

@@ -90,19 +90,41 @@
   const MAX_SELECTOR_LEN = 200;
   const MAX_ERRORS_PER_PAGE = 10;
   const SENSITIVE_QUERY_RE =
-    /([?&](?:token|code|key|secret|password|auth|access_token|session|ticket)=)([^&#]*)/gi;
+    /([?&#](?:token|code|key|api_key|apikey|secret|client_secret|password|passwd|pwd|auth|access_token|refresh_token|id_token|session|session_id|ticket|sig|signature|jwt|bearer|otp|csrf)=)([^&#]*)/gi;
+  const URL_ATTR_RE = /^(?:href|action|src|formaction|poster|data|xlink:href|cite)$/i;
   const PAYMENT_FIELD_RE = /(?:card|cc|cvv|cvc|exp|iban|routing)/i;
 
   const redactUrl = raw => {
     if (raw == null) return '';
     const str = String(raw);
-    const qIdx = str.indexOf('?');
-    if (qIdx < 0) return str;
-    const hIdx = str.indexOf('#', qIdx);
-    const prefix = str.slice(0, qIdx);
-    const query = hIdx >= 0 ? str.slice(qIdx, hIdx) : str.slice(qIdx);
+    const hIdx = str.indexOf('#');
+    const base = hIdx >= 0 ? str.slice(0, hIdx) : str;
     const hash = hIdx >= 0 ? str.slice(hIdx) : '';
-    return prefix + query.replace(SENSITIVE_QUERY_RE, '$1redacted') + hash;
+    const qIdx = base.indexOf('?');
+    const redactedBase =
+      qIdx >= 0
+        ? base.slice(0, qIdx) + base.slice(qIdx).replace(SENSITIVE_QUERY_RE, '$1redacted')
+        : base;
+    const redactedHash = hash ? hash.replace(SENSITIVE_QUERY_RE, '$1redacted') : '';
+    return redactedBase + redactedHash;
+  };
+
+  const redactSrcset = raw => {
+    if (raw == null) return '';
+    return String(raw)
+      .split(',')
+      .map(part =>
+        part.replace(/^(\s*)(\S+)(.*)$/, (_, lead, url, tail) => `${lead}${redactUrl(url)}${tail}`),
+      )
+      .join(',');
+  };
+
+  const redactAttrValue = (name, rawVal) => {
+    if (rawVal == null) return rawVal;
+    const attrName = String(name);
+    if (/^srcset$/i.test(attrName)) return redactSrcset(rawVal);
+    if (URL_ATTR_RE.test(attrName)) return redactUrl(String(rawVal));
+    return String(rawVal);
   };
 
   const hasDoNotTrack = () => {
@@ -519,7 +541,7 @@
           }
           const rawVal = node.getAttribute(name);
           if (rawVal != null) {
-            const valStr = name.toLowerCase() === 'href' ? redactUrl(String(rawVal)) : String(rawVal);
+            const valStr = redactAttrValue(name, rawVal);
             attrs[name] = valStr.slice(0, 512);
           }
         }
@@ -881,10 +903,7 @@
             name.toLowerCase() === 'value' && isMaskedInput(m.target)
               ? MASK_TEXT
               : m.target.getAttribute(name);
-          const val =
-            rawAttrVal != null && name.toLowerCase() === 'href'
-              ? redactUrl(String(rawAttrVal))
-              : rawAttrVal;
+          const val = rawAttrVal != null ? redactAttrValue(name, rawAttrVal) : rawAttrVal;
           attrs.push({
             id: getNodeId(m.target),
             name,

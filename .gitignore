@@ -21,3 +21,5 @@ Thumbs.db
 *.swo
 .idea/
 .vscode/
+__pycache__/
+*.pyc

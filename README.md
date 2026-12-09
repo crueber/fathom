@@ -6,6 +6,7 @@
 <p align="center">Self-hosted web and product analytics in Go 1.27 and PostgreSQL 17 with zero npm packages, zero external CDNs, and 100% OIDC authentication.</p>
 
 <p align="center">
+  <a href="https://crueber.github.io/fathom/"><b>Website:</b> crueber.github.io/fathom</a> &middot;
   <a href="#identity-provider-setup-100-oidc"><b>Auth:</b> OIDC Required</a> &middot;
   <a href="#quick-start-with-docker-compose"><b>Database:</b> PostgreSQL 17</a> &middot;
   <a href="#why-fathom"><b>Frontend:</b> Go SSR + Vanilla JS (0 CDNs)</a> &middot;

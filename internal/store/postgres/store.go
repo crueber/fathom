@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"time"
 
 	"github.com/crueber/fathom/internal/domain"
 	"github.com/crueber/fathom/internal/store"
@@ -20,7 +21,64 @@ const (
 	defaultIdleInTxSessionTimeoutMS = "15000"
 )
 
-var _ store.MetadataStore = (*Store)(nil)
+var (
+	_ store.MetadataStore = (*Store)(nil)
+	_ pgx.QueryTracer     = (*queryTimeoutTracer)(nil)
+	_ pgx.BatchTracer     = (*queryTimeoutTracer)(nil)
+)
+
+type queryCancelKey struct{}
+type bypassQueryTimeoutKey struct{}
+
+func withBypassQueryTimeout(ctx context.Context) context.Context {
+	return context.WithValue(ctx, bypassQueryTimeoutKey{}, true)
+}
+
+// queryTimeoutTracer enforces a per-query Go context deadline slightly above PostgreSQL's
+// statement_timeout so hung connections fail fast instead of blocking request handlers indefinitely.
+type queryTimeoutTracer struct {
+	timeout time.Duration
+}
+
+func (t *queryTimeoutTracer) applyTimeout(ctx context.Context) context.Context {
+	if t == nil || t.timeout <= 0 {
+		return ctx
+	}
+	if bypass, _ := ctx.Value(bypassQueryTimeoutKey{}).(bool); bypass {
+		return ctx
+	}
+	targetDeadline := time.Now().Add(t.timeout)
+	if existing, ok := ctx.Deadline(); ok && !existing.After(targetDeadline) {
+		return ctx
+	}
+	qCtx, cancel := context.WithTimeout(ctx, t.timeout)
+	return context.WithValue(qCtx, queryCancelKey{}, cancel)
+}
+
+func cancelQueryTimeout(ctx context.Context) {
+	if cancel, ok := ctx.Value(queryCancelKey{}).(context.CancelFunc); ok && cancel != nil {
+		cancel()
+	}
+}
+
+func (t *queryTimeoutTracer) TraceQueryStart(ctx context.Context, _ *pgx.Conn, _ pgx.TraceQueryStartData) context.Context {
+	return t.applyTimeout(ctx)
+}
+
+func (t *queryTimeoutTracer) TraceQueryEnd(ctx context.Context, _ *pgx.Conn, _ pgx.TraceQueryEndData) {
+	cancelQueryTimeout(ctx)
+}
+
+func (t *queryTimeoutTracer) TraceBatchStart(ctx context.Context, _ *pgx.Conn, _ pgx.TraceBatchStartData) context.Context {
+	return t.applyTimeout(ctx)
+}
+
+func (t *queryTimeoutTracer) TraceBatchQuery(_ context.Context, _ *pgx.Conn, _ pgx.TraceBatchQueryData) {
+}
+
+func (t *queryTimeoutTracer) TraceBatchEnd(ctx context.Context, _ *pgx.Conn, _ pgx.TraceBatchEndData) {
+	cancelQueryTimeout(ctx)
+}
 
 // Store implements store.MetadataStore backed by PostgreSQL via pgxpool.
 type Store struct {
@@ -48,6 +106,11 @@ func NewWithTimeout(ctx context.Context, databaseURL string, statementTimeoutMS 
 	cfg.ConnConfig.RuntimeParams["statement_timeout"] = strconv.Itoa(statementTimeoutMS)
 	cfg.ConnConfig.RuntimeParams["lock_timeout"] = defaultLockTimeoutMS
 	cfg.ConnConfig.RuntimeParams["idle_in_transaction_session_timeout"] = defaultIdleInTxSessionTimeoutMS
+	if statementTimeoutMS > 0 {
+		cfg.ConnConfig.Tracer = &queryTimeoutTracer{
+			timeout: time.Duration(statementTimeoutMS)*time.Millisecond + 2*time.Second,
+		}
+	}
 
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
@@ -149,12 +212,17 @@ func mapPGError(err error) error {
 	if err == nil {
 		return nil
 	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return fmt.Errorf("%w: %v", domain.ErrTimeout, err)
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.ErrNotFound
 	}
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) {
 		switch pgErr.Code {
+		case "57014", "55P03":
+			return fmt.Errorf("%w: %s", domain.ErrTimeout, pgErr.Message)
 		case "23505":
 			return domain.ErrConflict
 		case "23503", "23514", "22001", "22003", "2201B", "2201T", "2201W", "2201X", "23502":

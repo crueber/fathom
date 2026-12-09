@@ -23,6 +23,7 @@ const migrationLockID int64 = 74284661001
 // Migrate applies all unapplied numbered SQL migrations in lexical order under an advisory lock.
 // Previously applied migrations are immutable; checksum mismatches fail closed.
 func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
+	ctx = withBypassQueryTimeout(ctx)
 	conn, err := pool.Acquire(ctx)
 	if err != nil {
 		return fmt.Errorf("acquire migration connection: %w", err)
@@ -80,6 +81,10 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 		tx, err := conn.Begin(ctx)
 		if err != nil {
 			return fmt.Errorf("begin migration %s: %w", name, err)
+		}
+		if _, err := tx.Exec(ctx, "SET LOCAL statement_timeout = 0; SET LOCAL lock_timeout = '30000'"); err != nil {
+			_ = tx.Rollback(ctx)
+			return fmt.Errorf("configure migration timeouts %s: %w", name, err)
 		}
 		if _, err := tx.Exec(ctx, string(raw)); err != nil {
 			_ = tx.Rollback(ctx)

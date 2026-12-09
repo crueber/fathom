@@ -1451,11 +1451,13 @@ func (s *Store) PruneExpiredPhase7Data(ctx context.Context, cutoff time.Time) (i
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	_, _ = tx.Exec(ctx, "SET LOCAL statement_timeout = '120000'")
+
 	var totalDeleted int64
 
 	tag, err := tx.Exec(ctx, `
 		DELETE FROM session_replays sr
-		WHERE sr.ended_at < $1
+		WHERE sr.created_at < $1
 		  AND NOT EXISTS (
 		      SELECT 1 FROM saved_replays sv
 		      WHERE sv.website_id = sr.website_id AND sv.visit_id = sr.visit_id

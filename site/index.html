@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark light">
+  <title>Fathom — Self-hosted web &amp; product analytics</title>
+  <meta name="description" content="Cookie-free self-hosted web and product analytics in a single ~19 MB Go binary and PostgreSQL 17 — zero external CDNs, 100% OIDC teams, heatmaps, error tracking, and 23 MCP tools.">
+  <link rel="canonical" href="https://crueber.github.io/fathom/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Fathom">
+  <meta property="og:title" content="Fathom — Self-hosted web &amp; product analytics">
+  <meta property="og:description" content="See every visitor clearly. Own every byte. Zero visitor cookies, five direct Go dependencies, OIDC-only team SSO, and native Streamable HTTP MCP.">
+  <meta property="og:url" content="https://crueber.github.io/fathom/">
+  <meta property="og:image" content="https://crueber.github.io/fathom/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Fathom Observatory analytics dashboard preview">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Fathom — Self-hosted web &amp; product analytics">
+  <meta name="twitter:description" content="Cookie-free web &amp; product analytics in one Go binary and PostgreSQL 17 with zero external CDNs and 23 MCP tools.">
+  <meta name="twitter:image" content="https://crueber.github.io/fathom/img/og.png">
+
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="theme-init.js"></script>
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-mark" href="#top" aria-label="Fathom Observatory home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+            <rect width="24" height="24" rx="5" fill="#0a0e18"/>
+            <circle cx="12" cy="12" r="8.5" stroke="#e0b05c" stroke-width="1.6"/>
+            <circle cx="12" cy="12" r="2.8" stroke="#e0b05c" stroke-width="1.6"/>
+            <path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M12 12l5-5" stroke="#e0b05c" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Fathom</span>
+          <span class="brand-sub">OBSERVATORY</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary">
+        <a href="#overview">Overview</a>
+        <a href="#telemetry">Telemetry</a>
+        <a href="#features">Features</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#screens">Screens</a>
+        <a href="#get-started">Get Started</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="nav-github" href="https://github.com/crueber/fathom" target="_blank" rel="noopener noreferrer">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
+          </svg>
+          <span>GitHub</span>
+        </a>
+
+        <div class="theme-switch" role="group" aria-label="Color theme">
+          <button class="theme-btn" type="button" data-theme-set="dark" aria-pressed="true">Dark</button>
+          <button class="theme-btn" type="button" data-theme-set="system" aria-pressed="false">System</button>
+          <button class="theme-btn" type="button" data-theme-set="light" aria-pressed="false">Light</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="top" class="hero">
+      <div class="container">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="card-title-accent" aria-hidden="true"></span>
+            Self-hosted web &amp; product analytics
+          </div>
+          <h1 class="hero-title">See every visitor clearly. <span class="accent">Own every byte.</span></h1>
+          <p class="hero-lede">
+            Cookie-free traffic analytics, funnels, heatmaps, session replays, and PII-scrubbed error tracking in one ~19 MB Go binary and PostgreSQL 17 — with zero external CDNs, OIDC team SSO, and 23 native MCP tools.
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="#get-started">Get started</a>
+            <a class="btn btn-secondary" href="#screens">Explore live screens</a>
+            <a class="btn btn-ghost" href="https://github.com/crueber/fathom" target="_blank" rel="noopener noreferrer">View source on GitHub</a>
+          </div>
+        </div>
+
+        <figure class="shot">
+          <div class="shot-bar">
+            <span class="shot-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span class="shot-label">observatory / websites / overview</span>
+            <span class="shot-badge">Website Overview</span>
+          </div>
+          <div class="shot-frame">
+            <img class="shot-d" src="img/overview-dark-1280.webp" srcset="img/overview-dark-640.webp 640w, img/overview-dark-1280.webp 1280w" sizes="(max-width: 1200px) 100vw, 1152px" width="1280" height="800" fetchpriority="high" alt="Fathom Website Overview in dark mode showing pageviews, bounce rate, visit duration, traffic sparkline, top pages, referrers, and country map.">
+            <img class="shot-l" src="img/overview-light-1280.webp" srcset="img/overview-light-640.webp 640w, img/overview-light-1280.webp 1280w" sizes="(max-width: 1200px) 100vw, 1152px" width="1280" height="800" fetchpriority="high" alt="Fathom Website Overview in light mode showing pageviews, bounce rate, visit duration, traffic sparkline, top pages, referrers, and country map.">
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="proof-strip" aria-label="Architecture highlights">
+      <div class="container">
+        <ul class="proof-list">
+          <li class="proof-item"><span class="proof-dot" aria-hidden="true"></span>0 visitor cookies</li>
+          <li class="proof-item"><span class="proof-dot" aria-hidden="true"></span>5 direct Go deps</li>
+          <li class="proof-item"><span class="proof-dot" aria-hidden="true"></span>Zero external CDNs</li>
+          <li class="proof-item"><span class="proof-dot" aria-hidden="true"></span>100% OIDC SSO</li>
+          <li class="proof-item"><span class="proof-dot" aria-hidden="true"></span>1 binary + PostgreSQL</li>
+          <li class="proof-item"><span class="proof-dot" aria-hidden="true"></span>MIT + 23 MCP tools</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="overview" class="section">
+      <div class="container">
+        <header class="section-header">
+          <div class="eyebrow">
+            <span class="card-title-accent" aria-hidden="true"></span>
+            Observatory Navigation
+          </div>
+          <h2 class="section-title">Built to understand your traffic in two clicks</h2>
+          <p class="section-lede">
+            Move seamlessly from your entire multi-site portfolio to live visitor streams without losing your active date range, comparison window, or team context.
+          </p>
+        </header>
+
+        <div class="stories">
+          <article class="story">
+            <div class="story-copy">
+              <div class="story-kicker">
+                <span class="card-title-accent" aria-hidden="true"></span>
+                30-second live window
+              </div>
+              <h3 class="story-title">Live Telemetry as traffic happens</h3>
+              <p class="story-text">
+                Watch launches, deploys, and referral spikes unfold in real time without polling bloat or third-party WebSocket brokers.
+              </p>
+              <ul class="story-points">
+                <li>Active visitor pulse, 30-minute activity sparkline, and event cadence</li>
+                <li>Live breakdowns across active pages, referrers, and visitor countries</li>
+                <li>Real-time activity feed with session drill-down and custom event payloads</li>
+              </ul>
+            </div>
+
+            <div class="story-media">
+              <figure class="shot">
+                <div class="shot-bar">
+                  <span class="shot-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                  <span class="shot-label">observatory / websites / realtime</span>
+                  <span class="shot-badge">Realtime</span>
+                </div>
+                <div class="shot-frame">
+                  <img class="shot-d" src="img/realtime-dark-1280.webp" srcset="img/realtime-dark-640.webp 640w, img/realtime-dark-1280.webp 1280w" sizes="(max-width: 1024px) 100vw, 660px" width="1280" height="800" loading="lazy" decoding="async" alt="Fathom Realtime telemetry view in dark mode displaying active visitor count, sparkline chart, top pages, countries, and live event feed.">
+                  <img class="shot-l" src="img/realtime-light-1280.webp" srcset="img/realtime-light-640.webp 640w, img/realtime-light-1280.webp 1280w" sizes="(max-width: 1024px) 100vw, 660px" width="1280" height="800" loading="lazy" decoding="async" alt="Fathom Realtime telemetry view in light mode displaying active visitor count, sparkline chart, top pages, countries, and live event feed.">
+                </div>
+              </figure>
+            </div>
+          </article>
+
+          <article class="story story-reverse">
+            <div class="story-copy">
+              <div class="story-kicker gold">
+                <span class="card-title-accent" aria-hidden="true"></span>
+                Cross-workspace portfolio
+              </div>
+              <h3 class="story-title">All your personal &amp; team sites in one view</h3>
+              <p class="story-text">
+                Keep personal projects and OIDC-synced organization properties side by side in a unified Observatory rail with zero context switching.
+              </p>
+              <ul class="story-points">
+                <li>Color-coded personal and OIDC team workspaces synced from group claims</li>
+                <li>Pinned rail favorites and instant ⌘K switcher preserving sub-view and range</li>
+                <li>Portfolio-wide traffic rollups with per-site sparklines and 24-hour trends</li>
+              </ul>
+            </div>
+
+            <div class="story-media">
+              <figure class="shot">
+                <div class="shot-bar">
+                  <span class="shot-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                  <span class="shot-label">observatory / dashboard</span>
+                  <span class="shot-badge">Portfolio</span>
+                </div>
+                <div class="shot-frame">
+                  <img class="shot-d" src="img/dashboard-dark-1280.webp" srcset="img/dashboard-dark-640.webp 640w, img/dashboard-dark-1280.webp 1280w" sizes="(max-width: 1024px) 100vw, 660px" width="1280" height="800" loading="lazy" decoding="async" alt="Fathom Portfolio Dashboard in dark mode displaying personal and team websites, pinned rail navigation, and aggregated traffic metrics.">
+                  <img class="shot-l" src="img/dashboard-light-1280.webp" srcset="img/dashboard-light-640.webp 640w, img/dashboard-light-1280.webp 1280w" sizes="(max-width: 1024px) 100vw, 660px" width="1280" height="800" loading="lazy" decoding="async" alt="Fathom Portfolio Dashboard in light mode displaying personal and team websites, pinned rail navigation, and aggregated traffic metrics.">
+                </div>
+              </figure>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="telemetry" class="section">
+      <div class="container">
+        <header class="section-header">
+          <div class="eyebrow">
+            <span class="card-title-accent" aria-hidden="true"></span>
+            Product Analytics &amp; Diagnostics
+          </div>
+          <h2 class="section-title">Deep diagnostics without SaaS tracking scripts</h2>
+          <p class="section-lede">
+            Full Umami-class product analytics — conversion funnels, retention cohorts, click and scroll heatmaps, sandboxed replays, and grouped error tracking — served directly from your own database.
+          </p>
+        </header>
+
+        <div class="stories">
+          <article class="story">
+            <div class="story-copy">
+              <div class="story-kicker indigo">
+                <span class="card-title-accent" aria-hidden="true"></span>
+                Conversion &amp; cohort intelligence
+              </div>
+              <h3 class="story-title">Funnels, Goals &amp; Retention</h3>
+              <p class="story-text">
+                Measure how visitors move from first landing to key milestones, identify drop-off steps, and track long-term return behavior across cohorts.
+              </p>
+              <ul class="story-points">
+                <li>Multi-step conversion funnels, goals, and path journeys</li>
+                <li>Cohort retention matrices, UTM campaigns, and attribution models</li>
+                <li>Revenue events, Core Web Vitals, custom boards, and public share links</li>
+              </ul>
+            </div>
+
+            <div class="story-media">
+              <figure class="shot">
+                <div class="shot-bar">
+                  <span class="shot-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                  <span class="shot-label">observatory / websites / reports</span>
+                  <span class="shot-badge">Reports</span>
+                </div>
+                <div class="shot-frame">
+                  <img class="shot-d" src="img/reports-dark-1280.webp" srcset="img/reports-dark-640.webp 640w, img/reports-dark-1280.webp 1280w" sizes="(max-width: 1024px) 100vw, 660px" width="1280" height="800" loading="lazy" decoding="async" alt="Fathom Reports view in dark mode showing multi-step conversion funnel bars, cohort retention matrix, and attribution analytics.">
+                  <img class="shot-l" src="img/reports-light-1280.webp" srcset="img/reports-light-640.webp 640w, img/reports-light-1280.webp 1280w" sizes="(max-width: 1024px) 100vw, 660px" width="1280" height="800" loading="lazy" decoding="async" alt="Fathom Reports view in light mode showing multi-step conversion funnel bars, cohort retention matrix, and attribution analytics.">
+                </div>
+              </figure>
+            </div>
+          </article>
+
+          <article class="story story-reverse">
+            <div class="story-copy">
+              <div class="story-kicker">
+                <span class="card-title-accent" aria-hidden="true"></span>
+                Visual engagement
+              </div>
+              <h3 class="story-title">Click &amp; Scroll Heatmaps</h3>
+              <p class="story-text">
+                Pinpoint where visitors click, hover, and stop scrolling per URL and device class — backed by optional, sandboxed session replays with field-level masking.
+              </p>
+              <ul class="story-points">
+                <li>Normalized click coordinate density and scroll-depth milestone bands</li>
+                <li>Per-website recorder controls for sampling, max duration, and CSS block selectors</li>
+                <li>Session replays rendered inside <code>&lt;iframe sandbox="" referrerpolicy="no-referrer"&gt;</code></li>
+              </ul>
+            </div>
+
+            <div class="story-media">
+              <figure class="shot">
+                <div class="shot-bar">
+                  <span class="shot-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                  <span class="shot-label">observatory / websites / heatmaps</span>
+                  <span class="shot-badge">Heatmaps</span>
+                </div>
+                <div class="shot-frame">
+                  <img class="shot-d" src="img/heatmaps-dark-1280.webp" srcset="img/heatmaps-dark-640.webp 640w, img/heatmaps-dark-1280.webp 1280w" sizes="(max-width: 1024px) 100vw, 660px" width="1280" height="800" loading="lazy" decoding="async" alt="Fathom Heatmaps view in dark mode showing click density hotspots, scroll-depth distribution, and viewport breakdowns.">
+                  <img class="shot-l" src="img/heatmaps-light-1280.webp" srcset="img/heatmaps-light-640.webp 640w, img/heatmaps-light-1280.webp 1280w" sizes="(max-width: 1024px) 100vw, 660px" width="1280" height="800" loading="lazy" decoding="async" alt="Fathom Heatmaps view in light mode showing click density hotspots, scroll-depth distribution, and viewport breakdowns.">
+                </div>
+              </figure>
+            </div>
+          </article>
+
+          <article class="story">
+            <div class="story-copy">
+              <div class="story-kicker gold">
+                <span class="card-title-accent" aria-hidden="true"></span>
+                Client reliability
+              </div>
+              <h3 class="story-title">Grouped Error Tracking</h3>
+              <p class="story-text">
+                Catch runtime exceptions and unhandled promise rejections on the exact page where users hit them, without shipping another vendor SDK.
+              </p>
+              <ul class="story-points">
+                <li>Errors grouped automatically by normalized stack trace signature</li>
+                <li>Built-in PII scrubbing strips emails, tokens, and query secrets before storage</li>
+                <li>Per-website rate limits and daily quotas keep noisy clients from flooding Postgres</li>
+              </ul>
+            </div>
+
+            <div class="story-media">
+              <figure class="shot">
+                <div class="shot-bar">
+                  <span class="shot-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                  <span class="shot-label">observatory / websites / errors</span>
+                  <span class="shot-badge">Error Tracking</span>
+                </div>
+                <div class="shot-frame">
+                  <img class="shot-d" src="img/errors-dark-1280.webp" srcset="img/errors-dark-640.webp 640w, img/errors-dark-1280.webp 1280w" sizes="(max-width: 1024px) 100vw, 660px" width="1280" height="800" loading="lazy" decoding="async" alt="Fathom Errors view in dark mode listing grouped JavaScript exceptions, affected sessions, status filters, and stack traces.">
+                  <img class="shot-l" src="img/errors-light-1280.webp" srcset="img/errors-light-640.webp 640w, img/errors-light-1280.webp 1280w" sizes="(max-width: 1024px) 100vw, 660px" width="1280" height="800" loading="lazy" decoding="async" alt="Fathom Errors view in light mode listing grouped JavaScript exceptions, affected sessions, status filters, and stack traces.">
+                </div>
+              </figure>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <div class="container">
+        <header class="section-header">
+          <div class="eyebrow">
+            <span class="card-title-accent" aria-hidden="true"></span>
+            Engineered for Self-Hosters
+          </div>
+          <h2 class="section-title">Small surface area. Full Observatory capability.</h2>
+          <p class="section-lede">
+            Designed around strict runtime budgets, minimal dependencies, and predictable operations from a single container or static binary.
+          </p>
+        </header>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <h3 class="feature-title">
+              <span class="card-title-accent" aria-hidden="true"></span>
+              Cookie-free privacy + bundled GeoIP
+            </h3>
+            <p class="feature-desc">
+              Derives rotating daily, weekly, or monthly session hashes with zero visitor cookies and resolves countries, cities, and ASNs locally via MMDB files with zero silent external downloads.
+            </p>
+            <div class="feature-meta">FATHOM_SALT_ROTATION · FATHOM_GEOLITE_CITY_PATH</div>
+          </article>
+
+          <article class="feature-card">
+            <h3 class="feature-title">
+              <span class="card-title-accent" aria-hidden="true"></span>
+              Single Go binary + minimal attack surface
+            </h3>
+            <p class="feature-desc">
+              Ships as a ~19 MB Go 1.27 binary (~33 MB RAM idle) with just 5 direct Go dependencies, zero npm packages, server-rendered templates, and strict read-only container hardening.
+            </p>
+            <div class="feature-meta">Go 1.27 · PostgreSQL 17 · 0 external CDNs</div>
+          </article>
+
+          <article class="feature-card">
+            <h3 class="feature-title">
+              <span class="card-title-accent" aria-hidden="true"></span>
+              OIDC-only identity &amp; team RBAC
+            </h3>
+            <p class="feature-desc">
+              Authenticates users exclusively via OpenID Connect (PKCE S256) and syncs admin, user, viewer, and team memberships directly from your identity provider's groups claim.
+            </p>
+            <div class="feature-meta">Passage · Authentik · Authelia · Keycloak</div>
+          </article>
+
+          <article class="feature-card">
+            <h3 class="feature-title">
+              <span class="card-title-accent" aria-hidden="true"></span>
+              23 Streamable HTTP MCP tools for AI
+            </h3>
+            <p class="feature-desc">
+              Expose read-only analytics over Streamable HTTP (<code>/mcp</code>) using scoped Bearer API keys so AI assistants can query traffic, funnels, retention, errors, and replays safely.
+            </p>
+            <div class="feature-meta">FATHOM_MCP_ENABLED=true · Bearer fathom_...</div>
+          </article>
+
+          <article class="feature-card">
+            <h3 class="feature-title">
+              <span class="card-title-accent" aria-hidden="true"></span>
+              Retention, masking &amp; PII scrubbing
+            </h3>
+            <p class="feature-desc">
+              Automatic data retention cleanup, configurable recorder input masking and CSS block selectors, bounded gzip replay queues, and stack-trace PII scrubbing built into the ingestion path.
+            </p>
+            <div class="feature-meta">FATHOM_RETENTION_DAYS · FATHOM_RECORD_QUEUE_SIZE</div>
+          </article>
+
+          <article class="feature-card">
+            <h3 class="feature-title">
+              <span class="card-title-accent" aria-hidden="true"></span>
+              English, Japanese &amp; Hebrew RTL
+            </h3>
+            <p class="feature-desc">
+              Built end-to-end with CSS logical properties for crisp left-to-right and right-to-left layouts across <code>en-US</code>, <code>ja-JP</code>, and <code>he-IL</code>, plus Dark and Light themes.
+            </p>
+            <div class="feature-meta">en-US · ja-JP · he-IL (RTL)</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="privacy" class="section">
+      <div class="container">
+        <header class="section-header">
+          <div class="eyebrow">
+            <span class="card-title-accent" aria-hidden="true"></span>
+            Privacy Guarantee
+          </div>
+          <h2 class="section-title">Insight for your team. Respect for every visitor.</h2>
+          <p class="section-lede">
+            Fathom gives you actionable product telemetry without invasive surveillance, cookie banners, or third-party data brokers.
+          </p>
+        </header>
+
+        <div class="privacy-grid">
+          <article class="privacy-card measures">
+            <h3 class="privacy-card-title">
+              <span class="privacy-pill yes">Measured</span>
+              What Fathom measures
+            </h3>
+            <ul class="privacy-list">
+              <li>
+                <span class="privacy-mark yes" aria-hidden="true">✓</span>
+                <span><strong>Pageviews, referrers &amp; UTM campaigns:</strong> Clean URL paths, query parameters you opt into, and campaign attribution.</span>
+              </li>
+              <li>
+                <span class="privacy-mark yes" aria-hidden="true">✓</span>
+                <span><strong>Ephemeral daily/monthly sessions:</strong> Salted HMAC visitor hashes that rotate automatically without persistent IDs.</span>
+              </li>
+              <li>
+                <span class="privacy-mark yes" aria-hidden="true">✓</span>
+                <span><strong>Local GeoIP &amp; device class:</strong> Country, region, city, browser, OS, and viewport resolved locally from MMDB files and headers.</span>
+              </li>
+              <li>
+                <span class="privacy-mark yes" aria-hidden="true">✓</span>
+                <span><strong>Opt-in product diagnostics:</strong> Custom events, funnels, revenue, Core Web Vitals, heatmaps, masked replays, and scrubbed JS errors.</span>
+              </li>
+            </ul>
+          </article>
+
+          <article class="privacy-card never">
+            <h3 class="privacy-card-title">
+              <span class="privacy-pill no">Never</span>
+              What Fathom never touches
+            </h3>
+            <ul class="privacy-list">
+              <li>
+                <span class="privacy-mark no" aria-hidden="true">✕</span>
+                <span><strong>Zero visitor cookies or localStorage IDs:</strong> No tracking cookies dropped on your visitors' browsers.</span>
+              </li>
+              <li>
+                <span class="privacy-mark no" aria-hidden="true">✕</span>
+                <span><strong>Zero cross-site tracking or fingerprinting:</strong> Visitors cannot be correlated across different websites or domains.</span>
+              </li>
+              <li>
+                <span class="privacy-mark no" aria-hidden="true">✕</span>
+                <span><strong>Zero stored raw visitor IPs:</strong> IP addresses are used transiently for GeoIP lookup and salt hashing, never persisted to disk.</span>
+              </li>
+              <li>
+                <span class="privacy-mark no" aria-hidden="true">✕</span>
+                <span><strong>Zero third-party CDNs or phone-home beacons:</strong> Every script, stylesheet, and asset is self-hosted by your own Fathom instance.</span>
+              </li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="screens" class="section">
+      <div class="container">
+        <div class="screens-top">
+          <header class="section-header">
+            <div class="eyebrow">
+              <span class="card-title-accent" aria-hidden="true"></span>
+              Observatory Gallery
+            </div>
+            <h2 class="section-title">Explore all six views in Dark &amp; Light themes</h2>
+            <p class="section-lede">
+              Toggle between Observatory Dark and Light palettes — changing the site theme above updates this gallery automatically.
+            </p>
+          </header>
+
+          <div class="tablist" role="tablist" aria-label="Screenshot theme">
+            <button id="tab-dark" class="tab-btn" type="button" role="tab" data-screen-tab="dark" aria-selected="true" aria-controls="panel-dark" tabindex="0">Dark Theme</button>
+            <button id="tab-light" class="tab-btn" type="button" role="tab" data-screen-tab="light" aria-selected="false" aria-controls="panel-light" tabindex="-1">Light Theme</button>
+          </div>
+        </div>
+
+        <div id="panel-dark" role="tabpanel" aria-labelledby="tab-dark" data-screen-panel="dark">
+          <div class="screens-grid">
+            <figure class="screen-card">
+              <img src="img/overview-dark-1280.webp" srcset="img/overview-dark-640.webp 640w, img/overview-dark-1280.webp 1280w" sizes="(max-width: 820px) 100vw, 560px" width="1280" height="800" loading="lazy" decoding="async" alt="Website Overview screen in Observatory dark theme">
+              <figcaption class="screen-caption">
+                <h3 class="screen-caption-title"><span class="card-title-accent" aria-hidden="true"></span>Website Overview</h3>
+                <p class="screen-caption-desc">KPI deltas, traffic sparkline, top pages, referrers, browsers, and local GeoIP choropleth map.</p>
+              </figcaption>
+            </figure>
+
+            <figure class="screen-card">
+              <img src="img/realtime-dark-1280.webp" srcset="img/realtime-dark-640.webp 640w, img/realtime-dark-1280.webp 1280w" sizes="(max-width: 820px) 100vw, 560px" width="1280" height="800" loading="lazy" decoding="async" alt="Realtime Telemetry screen in Observatory dark theme">
+              <figcaption class="screen-caption">
+                <h3 class="screen-caption-title"><span class="card-title-accent" aria-hidden="true"></span>Realtime Telemetry</h3>
+                <p class="screen-caption-desc">30-second live pulse, active visitor sparkline, live URLs, and streaming event log.</p>
+              </figcaption>
+            </figure>
+
+            <figure class="screen-card">
+              <img src="img/dashboard-dark-1280.webp" srcset="img/dashboard-dark-640.webp 640w, img/dashboard-dark-1280.webp 1280w" sizes="(max-width: 820px) 100vw, 560px" width="1280" height="800" loading="lazy" decoding="async" alt="Portfolio Dashboard screen in Observatory dark theme">
+              <figcaption class="screen-caption">
+                <h3 class="screen-caption-title"><span class="card-title-accent" aria-hidden="true"></span>Portfolio Dashboard</h3>
+                <p class="screen-caption-desc">Unified view across personal sites and OIDC-synced teams with pinned favorites and ⌘K navigation.</p>
+              </figcaption>
+            </figure>
+
+            <figure class="screen-card">
+              <img src="img/reports-dark-1280.webp" srcset="img/reports-dark-640.webp 640w, img/reports-dark-1280.webp 1280w" sizes="(max-width: 820px) 100vw, 560px" width="1280" height="800" loading="lazy" decoding="async" alt="Funnels and Retention Reports screen in Observatory dark theme">
+              <figcaption class="screen-caption">
+                <h3 class="screen-caption-title"><span class="card-title-accent" aria-hidden="true"></span>Funnels &amp; Retention</h3>
+                <p class="screen-caption-desc">Conversion funnels, cohort retention matrices, user journeys, attribution, and Core Web Vitals.</p>
+              </figcaption>
+            </figure>
+
+            <figure class="screen-card">
+              <img src="img/heatmaps-dark-1280.webp" srcset="img/heatmaps-dark-640.webp 640w, img/heatmaps-dark-1280.webp 1280w" sizes="(max-width: 820px) 100vw, 560px" width="1280" height="800" loading="lazy" decoding="async" alt="Click and Scroll Heatmaps screen in Observatory dark theme">
+              <figcaption class="screen-caption">
+                <h3 class="screen-caption-title"><span class="card-title-accent" aria-hidden="true"></span>Click &amp; Scroll Heatmaps</h3>
+                <p class="screen-caption-desc">Normalized click hotspots and scroll-depth bands paired with sandboxed session replays.</p>
+              </figcaption>
+            </figure>
+
+            <figure class="screen-card">
+              <img src="img/errors-dark-1280.webp" srcset="img/errors-dark-640.webp 640w, img/errors-dark-1280.webp 1280w" sizes="(max-width: 820px) 100vw, 560px" width="1280" height="800" loading="lazy" decoding="async" alt="Grouped Error Tracking screen in Observatory dark theme">
+              <figcaption class="screen-caption">
+                <h3 class="screen-caption-title"><span class="card-title-accent" aria-hidden="true"></span>Grouped Error Tracking</h3>
+                <p class="screen-caption-desc">Normalized JavaScript error groups, resolution workflow, and automatic PII scrubbing.</p>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div id="panel-light" role="tabpanel" aria-labelledby="tab-light" data-screen-panel="light" hidden>
+          <div class="screens-grid">
+            <figure class="screen-card">
+              <img src="img/overview-light-1280.webp" srcset="img/overview-light-640.webp 640w, img/overview-light-1280.webp 1280w" sizes="(max-width: 820px) 100vw, 560px" width="1280" height="800" loading="lazy" decoding="async" alt="Website Overview screen in Observatory light theme">
+              <figcaption class="screen-caption">
+                <h3 class="screen-caption-title"><span class="card-title-accent" aria-hidden="true"></span>Website Overview</h3>
+                <p class="screen-caption-desc">KPI deltas, traffic sparkline, top pages, referrers, browsers, and local GeoIP choropleth map.</p>
+              </figcaption>
+            </figure>
+
+            <figure class="screen-card">
+              <img src="img/realtime-light-1280.webp" srcset="img/realtime-light-640.webp 640w, img/realtime-light-1280.webp 1280w" sizes="(max-width: 820px) 100vw, 560px" width="1280" height="800" loading="lazy" decoding="async" alt="Realtime Telemetry screen in Observatory light theme">
+              <figcaption class="screen-caption">
+                <h3 class="screen-caption-title"><span class="card-title-accent" aria-hidden="true"></span>Realtime Telemetry</h3>
+                <p class="screen-caption-desc">30-second live pulse, active visitor sparkline, live URLs, and streaming event log.</p>
+              </figcaption>
+            </figure>
+
+            <figure class="screen-card">
+              <img src="img/dashboard-light-1280.webp" srcset="img/dashboard-light-640.webp 640w, img/dashboard-light-1280.webp 1280w" sizes="(max-width: 820px) 100vw, 560px" width="1280" height="800" loading="lazy" decoding="async" alt="Portfolio Dashboard screen in Observatory light theme">
+              <figcaption class="screen-caption">
+                <h3 class="screen-caption-title"><span class="card-title-accent" aria-hidden="true"></span>Portfolio Dashboard</h3>
+                <p class="screen-caption-desc">Unified view across personal sites and OIDC-synced teams with pinned favorites and ⌘K navigation.</p>
+              </figcaption>
+            </figure>
+
+            <figure class="screen-card">
+              <img src="img/reports-light-1280.webp" srcset="img/reports-light-640.webp 640w, img/reports-light-1280.webp 1280w" sizes="(max-width: 820px) 100vw, 560px" width="1280" height="800" loading="lazy" decoding="async" alt="Funnels and Retention Reports screen in Observatory light theme">
+              <figcaption class="screen-caption">
+                <h3 class="screen-caption-title"><span class="card-title-accent" aria-hidden="true"></span>Funnels &amp; Retention</h3>
+                <p class="screen-caption-desc">Conversion funnels, cohort retention matrices, user journeys, attribution, and Core Web Vitals.</p>
+              </figcaption>
+            </figure>
+
+            <figure class="screen-card">
+              <img src="img/heatmaps-light-1280.webp" srcset="img/heatmaps-light-640.webp 640w, img/heatmaps-light-1280.webp 1280w" sizes="(max-width: 820px) 100vw, 560px" width="1280" height="800" loading="lazy" decoding="async" alt="Click and Scroll Heatmaps screen in Observatory light theme">
+              <figcaption class="screen-caption">
+                <h3 class="screen-caption-title"><span class="card-title-accent" aria-hidden="true"></span>Click &amp; Scroll Heatmaps</h3>
+                <p class="screen-caption-desc">Normalized click hotspots and scroll-depth bands paired with sandboxed session replays.</p>
+              </figcaption>
+            </figure>
+
+            <figure class="screen-card">
+              <img src="img/errors-light-1280.webp" srcset="img/errors-light-640.webp 640w, img/errors-light-1280.webp 1280w" sizes="(max-width: 820px) 100vw, 560px" width="1280" height="800" loading="lazy" decoding="async" alt="Grouped Error Tracking screen in Observatory light theme">
+              <figcaption class="screen-caption">
+                <h3 class="screen-caption-title"><span class="card-title-accent" aria-hidden="true"></span>Grouped Error Tracking</h3>
+                <p class="screen-caption-desc">Normalized JavaScript error groups, resolution workflow, and automatic PII scrubbing.</p>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="get-started" class="section">
+      <div class="container">
+        <header class="section-header">
+          <div class="eyebrow">
+            <span class="card-title-accent" aria-hidden="true"></span>
+            Self-Host in Minutes
+          </div>
+          <h2 class="section-title">Deploy Fathom on your own infrastructure</h2>
+          <p class="section-lede">
+            Run the multi-arch container alongside PostgreSQL 17, or drop the standalone binary behind Caddy, Nginx, or Traefik with your OIDC identity provider.
+          </p>
+        </header>
+
+        <div class="steps-grid">
+          <article class="step-card">
+            <span class="step-num">1</span>
+            <h3 class="step-title">Configure OIDC &amp; secrets</h3>
+            <p class="step-desc">
+              Generate <code>FATHOM_APP_SECRET</code>, point <code>FATHOM_BASE_URL</code> at your HTTPS proxy, and register <code>/auth/oidc/callback</code> at your OIDC provider.
+            </p>
+          </article>
+
+          <article class="step-card">
+            <span class="step-num">2</span>
+            <h3 class="step-title">Boot Fathom + PostgreSQL 17</h3>
+            <p class="step-desc">
+              Start <code>ghcr.io/crueber/fathom:latest</code> or the static Linux binary; embedded SQL migrations apply automatically on startup.
+            </p>
+          </article>
+
+          <article class="step-card">
+            <span class="step-num">3</span>
+            <h3 class="step-title">Drop in the tracker</h3>
+            <p class="step-desc">
+              Add one <code>&lt;script defer&gt;</code> tag for traffic, custom events, and Web Vitals — and optionally <code>/recorder.js</code> for replays, heatmaps, and errors.
+            </p>
+          </article>
+        </div>
+
+        <div class="code-stack">
+          <div class="code-card">
+            <div class="code-head">
+              <div class="code-title">
+                <span>Docker Compose</span>
+                <code>docker-compose.prod.yml</code>
+              </div>
+              <button class="copy-btn" type="button" data-copy-target="code-compose">Copy</button>
+            </div>
+            <pre><code id="code-compose">mkdir fathom &amp;&amp; cd fathom
+curl -fsSLO https://raw.githubusercontent.com/crueber/fathom/main/docker-compose.prod.yml
+curl -fsSLO https://raw.githubusercontent.com/crueber/fathom/main/.env.example
+cp .env.example .env
+# Set POSTGRES_PASSWORD, FATHOM_APP_SECRET (openssl rand -hex 32),
+# FATHOM_BASE_URL=https://analytics.example.com, and FATHOM_OIDC_* values
+docker compose -f docker-compose.prod.yml up -d</code></pre>
+          </div>
+
+          <div class="code-card">
+            <div class="code-head">
+              <div class="code-title">
+                <span>Single Static Binary</span>
+                <code>GitHub Releases</code>
+              </div>
+              <button class="copy-btn" type="button" data-copy-target="code-binary">Copy</button>
+            </div>
+            <pre><code id="code-binary"># Download the latest linux/amd64 or linux/arm64 release archive from:
+# https://github.com/crueber/fathom/releases/latest
+FATHOM_ADDR=:8080 \
+FATHOM_BASE_URL=https://analytics.example.com \
+FATHOM_DATABASE_URL="postgres://fathom:strong-password@127.0.0.1:5432/fathom?sslmode=disable" \
+FATHOM_APP_SECRET="$(openssl rand -hex 32)" \
+FATHOM_OIDC_ISSUER=https://auth.example.com \
+FATHOM_OIDC_CLIENT_ID=fathom \
+FATHOM_OIDC_CLIENT_SECRET=replace-me \
+./fathom</code></pre>
+          </div>
+
+          <div class="code-card">
+            <div class="code-head">
+              <div class="code-title">
+                <span>Site Tracker Snippet</span>
+                <code>&lt;head&gt;</code>
+              </div>
+              <button class="copy-btn" type="button" data-copy-target="code-tracker">Copy</button>
+            </div>
+            <pre><code id="code-tracker">&lt;script defer src="https://analytics.example.com/script.js" data-website-id="YOUR_WEBSITE_ID"&gt;&lt;/script&gt;</code></pre>
+          </div>
+        </div>
+
+        <div class="start-links">
+          <a class="btn btn-primary" href="https://github.com/crueber/fathom/releases/latest" target="_blank" rel="noopener noreferrer">Download latest release</a>
+          <a class="btn btn-secondary" href="https://github.com/crueber/fathom/pkgs/container/fathom" target="_blank" rel="noopener noreferrer">GHCR container package</a>
+          <a class="btn btn-ghost" href="https://github.com/crueber/fathom/blob/main/README.md" target="_blank" rel="noopener noreferrer">Read README.md</a>
+          <a class="btn btn-ghost" href="https://github.com/crueber/fathom/blob/main/docs/OPERATIONS.md" target="_blank" rel="noopener noreferrer">Operations Guide</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <a class="brand-mark" href="#top" aria-label="Back to top">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+              <rect width="24" height="24" rx="5" fill="#0a0e18"/>
+              <circle cx="12" cy="12" r="8.5" stroke="#e0b05c" stroke-width="1.6"/>
+              <circle cx="12" cy="12" r="2.8" stroke="#e0b05c" stroke-width="1.6"/>
+              <path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M12 12l5-5" stroke="#e0b05c" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">Fathom</span>
+            <span class="brand-sub">OBSERVATORY</span>
+          </span>
+        </a>
+        <p class="footer-note">
+          MIT License © 2026 Christopher Rueber. Clean-room Go &amp; PostgreSQL implementation inspired by <a href="https://github.com/umami-software/umami" target="_blank" rel="noopener noreferrer">Umami</a> (MIT License, Copyright © 2022 Umami Software, Inc.) — see <a href="https://github.com/crueber/fathom/blob/main/NOTICE" target="_blank" rel="noopener noreferrer">NOTICE</a> for full attributions.
+        </p>
+      </div>
+
+      <nav class="footer-links" aria-label="Footer">
+        <a href="https://github.com/crueber/fathom" target="_blank" rel="noopener noreferrer">Source</a>
+        <a href="https://github.com/crueber/fathom/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/crueber/fathom/pkgs/container/fathom" target="_blank" rel="noopener noreferrer">GHCR Package</a>
+        <a href="https://github.com/crueber/fathom/blob/main/docs/OPERATIONS.md" target="_blank" rel="noopener noreferrer">Operations Guide</a>
+        <a href="https://github.com/crueber/fathom/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener noreferrer">Architecture</a>
+        <a href="https://github.com/crueber/fathom/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

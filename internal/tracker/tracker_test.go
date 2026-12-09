@@ -1309,6 +1309,215 @@ Promise.all([runRequeueAndContentEditable(), runByteBudgetTest()])
 	}
 }
 
+func TestServedRecorderURLAttributeAndMutationRedaction(t *testing.T) {
+	scriptPath := serveTrackerScriptTemp(t, "/recorder.js", "/api/send")
+	harness := `
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+
+const code = fs.readFileSync(process.argv[1], 'utf8');
+
+const makeEl = (tag, attrs = {}, children = [], textContent = '') => {
+  const el = {
+    nodeType: 1,
+    tagName: tag.toUpperCase(),
+    id: attrs.id || '',
+    className: attrs.class || '',
+    type: attrs.type || '',
+    attrs: { ...attrs },
+    childNodes: [],
+    parentElement: null,
+    getAttribute: (k) => (Object.prototype.hasOwnProperty.call(el.attrs, k) ? el.attrs[k] : null),
+    getAttributeNames: () => Object.keys(el.attrs),
+    matches: () => false,
+    closest: () => null,
+  };
+  el.childNodes = [...children];
+  if (textContent) el.childNodes.push({ nodeType: 3, nodeValue: textContent, parentElement: el });
+  for (const c of el.childNodes) c.parentElement = el;
+  return el;
+};
+
+(async () => {
+  const linkEl = makeEl('a', {
+    href: 'https://app.example.com/auth?plan=pro#access_token=hrefHashTok&refresh_token=hrefRefTok',
+  }, [], 'Auth Link');
+  const hashRouteLink = makeEl('a', {
+    href: 'https://app.example.com/#/reset?token=hashRouteTok&plan=pro',
+  }, [], 'Hash Route');
+  const formEl = makeEl('form', {
+    id: 'pay-form',
+    action: 'https://app.example.com/submit?token=actTok&sig=actSig&plan=pro',
+  });
+  const imgEl = makeEl('img', {
+    id: 'hero-img',
+    src: 'https://cdn.example.com/px.png?api_key=srcKey&plan=pro',
+    srcset: 'https://cdn.example.com/a.png?token=ss1&plan=pro 1x, https://cdn.example.com/b.png?signature=ss2 2x',
+  });
+  const btnEl = makeEl('button', {
+    formaction: 'https://app.example.com/pay?client_secret=faSec&otp=123456&plan=pro',
+  }, [], 'Pay');
+  const videoEl = makeEl('video', {
+    poster: 'https://cdn.example.com/p.jpg?auth=pAuth&plan=pro',
+  });
+  const objEl = makeEl('object', {
+    data: 'https://cdn.example.com/doc.pdf?jwt=dJwt',
+  });
+  const useEl = makeEl('use', {
+    'xlink:href': 'https://cdn.example.com/icon.svg?csrf=xCsrf',
+  });
+  const quoteEl = makeEl('blockquote', {
+    cite: 'https://app.example.com/quote?bearer=cBear',
+  });
+  const bodyEl = makeEl('body', {}, [linkEl, hashRouteLink, formEl, imgEl, btnEl, videoEl, objEl, useEl, quoteEl]);
+  const rootEl = makeEl('html', {}, [bodyEl]);
+
+  const docListeners = {};
+  const winListeners = {};
+  const calls = [];
+  let observerCb = null;
+
+  const windowObj = {
+    screen: { width: 1280, height: 720 },
+    innerWidth: 1280,
+    innerHeight: 720,
+    pageXOffset: 0,
+    pageYOffset: 0,
+    navigator: { language: 'en-US', doNotTrack: null, msDoNotTrack: null },
+    location: {
+      hostname: 'app.example.com',
+      pathname: '/oauth/callback',
+      search: '?apikey=locAK&passwd=locPW&pwd=locPwd&id_token=locID&session_id=locSid&plan=pro',
+      href: 'https://app.example.com/oauth/callback?apikey=locAK&passwd=locPW&pwd=locPwd&id_token=locID&session_id=locSid&plan=pro#access_token=locHashTok',
+      origin: 'https://app.example.com',
+    },
+    document: {
+      currentScript: {
+        src: 'https://analytics.example.com/recorder.js',
+        getAttribute: (k) => (k === 'data-website-id' ? 'site-redact' : null),
+      },
+      title: 'Callback',
+      readyState: 'complete',
+      visibilityState: 'visible',
+      documentElement: rootEl,
+      body: bodyEl,
+      addEventListener: (ev, fn) => { (docListeners[ev] ||= []).push(fn); },
+      removeEventListener: (ev, fn) => { docListeners[ev] = (docListeners[ev] || []).filter(f => f !== fn); },
+    },
+    addEventListener: (ev, fn) => { (winListeners[ev] ||= []).push(fn); },
+    removeEventListener: (ev, fn) => { winListeners[ev] = (winListeners[ev] || []).filter(f => f !== fn); },
+    MutationObserver: function (cb) {
+      observerCb = cb;
+      return { observe: () => {}, disconnect: () => {} };
+    },
+    doNotTrack: null,
+    name: '',
+    localStorage: { getItem: () => null },
+    fetch: async (url, init = {}) => {
+      calls.push({ url, body: init.body ? JSON.parse(init.body) : null });
+      if (url.endsWith('/recorder')) {
+        return {
+          status: 200,
+          ok: true,
+          json: async () => ({
+            enabled: true,
+            replayEnabled: true,
+            heatmapEnabled: false,
+            sampleRate: 1,
+            heatmapSampleRate: 0,
+            maskLevel: 'minimal',
+            maxDuration: 1800,
+            blockSelector: '',
+          }),
+        };
+      }
+      if (url.endsWith('/api/send')) {
+        return { status: 200, ok: true, json: async () => ({ cache: 'redact-tok' }) };
+      }
+      return { status: 200, ok: true, json: async () => ({ ok: true }) };
+    },
+    URL, Promise, Date, Object, Array, String, Math, Set, WeakMap,
+    setTimeout, clearTimeout, setInterval, clearInterval,
+  };
+  windowObj.window = windowObj;
+  windowObj.top = windowObj;
+
+  vm.runInNewContext(code, windowObj);
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(typeof observerCb, 'function', 'MutationObserver callback must be registered');
+
+  // Mutate action, src, and srcset attributes and notify observer
+  formEl.attrs.action = 'https://app.example.com/submit2?token=mutActTok&refresh_token=mutRt&plan=pro#access_token=mutHash';
+  imgEl.attrs.src = 'https://cdn.example.com/new.png?api_key=mutSrcKey&plan=pro';
+  imgEl.attrs.srcset = 'https://cdn.example.com/c.png?sig=mutSetSig&plan=pro 1x';
+  observerCb([
+    { type: 'attributes', target: formEl, attributeName: 'action' },
+    { type: 'attributes', target: imgEl, attributeName: 'src' },
+    { type: 'attributes', target: imgEl, attributeName: 'srcset' },
+  ]);
+
+  windowObj.document.visibilityState = 'hidden';
+  for (const fn of docListeners.visibilitychange || []) fn();
+  await new Promise(r => setTimeout(r, 20));
+
+  const handshake = calls.find(c => c.url.endsWith('/api/send'));
+  assert.ok(handshake, 'expected handshake /api/send call');
+  assert.ok(!handshake.body.payload.url.includes('locHashTok'), 'handshake location.href must redact #access_token');
+  assert.ok(handshake.body.payload.url.includes('#access_token=redacted'), 'handshake location.href must replace #access_token with redacted');
+  assert.ok(handshake.body.payload.url.includes('plan=pro'), 'handshake url preserves plan=pro');
+
+  const recordCall = calls.find(c => c.url.endsWith('/api/record'));
+  assert.ok(recordCall, 'expected /api/record payload');
+  const fullRecordJson = JSON.stringify(recordCall.body);
+
+  const leakedSecrets = [
+    'hrefHashTok', 'hrefRefTok', 'hashRouteTok', 'actTok', 'actSig', 'srcKey',
+    'ss1', 'ss2', 'faSec', '123456', 'pAuth', 'dJwt', 'xCsrf', 'cBear',
+    'locAK', 'locPW', 'locPwd', 'locID', 'locSid', 'locHashTok',
+    'mutActTok', 'mutRt', 'mutHash', 'mutSrcKey', 'mutSetSig',
+  ];
+  for (const sec of leakedSecrets) {
+    assert.ok(!fullRecordJson.includes(sec), 'record payload leaked secret: ' + sec);
+  }
+
+  const snapDom = JSON.stringify(recordCall.body.events[0].dom);
+  for (const expected of [
+    'access_token=redacted',
+    'refresh_token=redacted',
+    'token=redacted',
+    'sig=redacted',
+    'api_key=redacted',
+    'signature=redacted',
+    'client_secret=redacted',
+    'otp=redacted',
+    'auth=redacted',
+    'jwt=redacted',
+    'csrf=redacted',
+    'bearer=redacted',
+    'plan=pro',
+  ]) {
+    assert.ok(snapDom.includes(expected), 'snapshot DOM missing expected redacted/benign token: ' + expected);
+  }
+
+  const mutEvent = recordCall.body.events.find(e => e.type === 'mutation');
+  assert.ok(mutEvent && Array.isArray(mutEvent.attrs) && mutEvent.attrs.length === 3, 'expected 3 attribute mutations');
+  const actionMut = mutEvent.attrs.find(a => a.name === 'action');
+  const srcMut = mutEvent.attrs.find(a => a.name === 'src');
+  const srcsetMut = mutEvent.attrs.find(a => a.name === 'srcset');
+  assert.equal(actionMut.value, 'https://app.example.com/submit2?token=redacted&refresh_token=redacted&plan=pro#access_token=redacted');
+  assert.equal(srcMut.value, 'https://cdn.example.com/new.png?api_key=redacted&plan=pro');
+  assert.equal(srcsetMut.value, 'https://cdn.example.com/c.png?sig=redacted&plan=pro 1x');
+
+  process.exit(0);
+})().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
+`
+	runNodeHarness(t, scriptPath, harness)
+}
+
 func serveTrackerScriptTemp(t *testing.T, route, collectEndpoint string) string {
 	t.Helper()
 	mux := http.NewServeMux()

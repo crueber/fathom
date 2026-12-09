@@ -7,6 +7,7 @@ import (
 	"path"
 	"strings"
 
+	"github.com/crueber/fathom/internal/config"
 	"github.com/crueber/fathom/internal/domain"
 	"github.com/crueber/fathom/internal/service"
 	"github.com/crueber/fathom/internal/store"
@@ -14,10 +15,10 @@ import (
 
 func registerAnalyticsRoutes(mux *http.ServeMux, auth func(authedHandler) http.HandlerFunc, svc *service.Service) {
 	noStore := func(h authedHandler) http.HandlerFunc {
-		return auth(func(w http.ResponseWriter, r *http.Request, p domain.Principal) {
+		return withReadTimeout(config.Config{}, auth(func(w http.ResponseWriter, r *http.Request, p domain.Principal) {
 			w.Header().Set("Cache-Control", "no-store")
 			h(w, r, p)
-		})
+		}))
 	}
 
 	mux.HandleFunc("GET /api/websites/{websiteId}/stats", noStore(func(w http.ResponseWriter, r *http.Request, p domain.Principal) {

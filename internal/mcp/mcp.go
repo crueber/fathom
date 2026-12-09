@@ -112,12 +112,26 @@ func Register(mux *http.ServeMux, svc *service.Service, cfg config.Config, versi
 		return
 	}
 
+	toolTimeout := time.Duration(cfg.DBStatementTimeoutMS) * time.Millisecond
+	if toolTimeout <= 0 {
+		toolTimeout = 15 * time.Second
+	}
+
 	tools := buildToolRegistry()
 	toolDefs := make([]ToolDefinition, len(tools))
 	toolByName := make(map[string]toolHandler, len(tools))
 	for i, t := range tools {
 		toolDefs[i] = t.def
-		toolByName[t.def.Name] = t.handler
+		rawHandler := t.handler
+		toolByName[t.def.Name] = func(ctx context.Context, p domain.Principal, svc *service.Service, args json.RawMessage) (any, error) {
+			targetDeadline := time.Now().Add(toolTimeout)
+			if existing, ok := ctx.Deadline(); !ok || existing.After(targetDeadline) {
+				var cancel context.CancelFunc
+				ctx, cancel = context.WithTimeout(ctx, toolTimeout)
+				defer cancel()
+			}
+			return rawHandler(ctx, p, svc, args)
+		}
 	}
 
 	allowedOrigin := parseAllowedOrigin(cfg.BaseURL)
@@ -464,6 +478,8 @@ func writeRPCError(w http.ResponseWriter, status int, id json.RawMessage, code i
 
 func sanitizeToolError(err error) string {
 	switch {
+	case errors.Is(err, domain.ErrTimeout), errors.Is(err, context.DeadlineExceeded):
+		return domain.ErrTimeout.Error()
 	case errors.Is(err, domain.ErrNotFound),
 		errors.Is(err, domain.ErrForbidden),
 		errors.Is(err, domain.ErrUnauthorized),

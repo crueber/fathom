@@ -881,3 +881,129 @@ func TestHandleRecordNoPartialHeatmapCommitOnQueueFull(t *testing.T) {
 		t.Fatalf("expected 0 heatmap rows persisted on 503 queue-full rejection, got %+v", hm)
 	}
 }
+
+func TestHandleRecordClampsTimestampsAndSanitizesHeatmapURL(t *testing.T) {
+	cfg := config.Config{
+		AppSecret:       "clamp-timestamps-secret-123456",
+		RecordWorkers:   2,
+		RecordQueueSize: 16,
+	}
+	mux, ing, svc, _, principal, site := newPhase7TestSetup(t, cfg)
+	fixedNow := time.Now().UTC().Truncate(time.Second)
+	ing.nowFn = func() time.Time { return fixedNow }
+
+	// Configure explicit MaxDuration = 600s for deterministic clamping assertions.
+	recCfg := domain.DefaultReplayConfig()
+	recCfg.MaxDuration = 600
+	if _, err := svc.UpdateWebsiteRecorderConfig(context.Background(), principal, site.ID, true, recCfg); err != nil {
+		t.Fatalf("UpdateWebsiteRecorderConfig: %v", err)
+	}
+
+	ua := "Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0.0.0 Safari/537.36"
+
+	// 1. Future startedAt/endedAt (year 2099) and future heatmap timestamp clamp to <= fixedNow,
+	//    and full-URL heatmap urlPath redacts sensitive query parameters while keeping benign ones.
+	futureVisit := uuid.New()
+	futureTok := mintCacheTokenForSite(t, ing, site.ID, uuid.New(), futureVisit)
+	futureBody, _ := json.Marshal(map[string]any{
+		"websiteId":  site.ID.String(),
+		"chunkIndex": 0,
+		"startedAt":  "2099-01-01T00:00:00Z",
+		"endedAt":    "2099-01-01T01:00:00Z",
+		"events": []map[string]any{
+			{"type": "snapshot", "url": "/reset", "timestamp": fixedNow.UnixMilli()},
+		},
+		"heatmaps": []map[string]any{
+			{
+				"type":      "click",
+				"eventType": 1,
+				"urlPath":   "https://app.example.com/reset?token=secretTok99&refresh_token=rt88&plan=pro#access_token=fragSec",
+				"x":         50,
+				"y":         80,
+				"viewportW": 1200,
+				"viewportH": 800,
+				"timestamp": "2099-06-01T00:00:00Z",
+			},
+		},
+	})
+	req1 := httptest.NewRequest(http.MethodPost, "/api/record", bytes.NewReader(futureBody))
+	req1.RemoteAddr = "203.0.113.10:1234"
+	req1.Header.Set("User-Agent", ua)
+	req1.Header.Set("x-fathom-cache", futureTok)
+	rec1 := httptest.NewRecorder()
+	mux.ServeHTTP(rec1, req1)
+	if rec1.Code != http.StatusOK {
+		t.Fatalf("expected 200 on future timestamp record, got %d %s", rec1.Code, rec1.Body.String())
+	}
+
+	// 2. Excessively old startedAt (> MaxDuration before fixedNow) clamps startedAt to fixedNow - 600s
+	//    and bounds endedAt - startedAt <= MaxDuration.
+	spanVisit := uuid.New()
+	spanTok := mintCacheTokenForSite(t, ing, site.ID, uuid.New(), spanVisit)
+	spanBody, _ := json.Marshal(map[string]any{
+		"websiteId":  site.ID.String(),
+		"chunkIndex": 0,
+		"startedAt":  fixedNow.Add(-2 * time.Hour).Format(time.RFC3339),
+		"endedAt":    "2099-02-01T00:00:00Z",
+		"events": []map[string]any{
+			{"type": "snapshot", "url": "/pricing", "timestamp": fixedNow.UnixMilli()},
+		},
+	})
+	req2 := httptest.NewRequest(http.MethodPost, "/api/record", bytes.NewReader(spanBody))
+	req2.RemoteAddr = "203.0.113.10:1234"
+	req2.Header.Set("User-Agent", ua)
+	req2.Header.Set("x-fathom-cache", spanTok)
+	rec2 := httptest.NewRecorder()
+	mux.ServeHTTP(rec2, req2)
+	if rec2.Code != http.StatusOK {
+		t.Fatalf("expected 200 on max-duration clamp record, got %d %s", rec2.Code, rec2.Body.String())
+	}
+
+	flushCtx, flushCancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer flushCancel()
+	if err := ing.Flush(flushCtx); err != nil {
+		t.Fatalf("ing.Flush: %v", err)
+	}
+
+	futureDetail, err := svc.GetReplay(context.Background(), principal, site.ID, futureVisit)
+	if err != nil {
+		t.Fatalf("GetReplay(futureVisit): %v", err)
+	}
+	if futureDetail.Summary.StartedAt.After(fixedNow) || futureDetail.Summary.EndedAt.After(fixedNow) {
+		t.Fatalf("expected future startedAt/endedAt clamped <= %v, got startedAt=%v endedAt=%v",
+			fixedNow, futureDetail.Summary.StartedAt, futureDetail.Summary.EndedAt)
+	}
+	if !futureDetail.Summary.StartedAt.Equal(fixedNow) || !futureDetail.Summary.EndedAt.Equal(fixedNow) {
+		t.Fatalf("expected future startedAt/endedAt clamped to %v, got startedAt=%v endedAt=%v",
+			fixedNow, futureDetail.Summary.StartedAt, futureDetail.Summary.EndedAt)
+	}
+
+	spanDetail, err := svc.GetReplay(context.Background(), principal, site.ID, spanVisit)
+	if err != nil {
+		t.Fatalf("GetReplay(spanVisit): %v", err)
+	}
+	wantMinStart := fixedNow.Add(-600 * time.Second)
+	if !spanDetail.Summary.StartedAt.Equal(wantMinStart) || !spanDetail.Summary.EndedAt.Equal(fixedNow) {
+		t.Fatalf("expected startedAt=%v endedAt=%v, got startedAt=%v endedAt=%v",
+			wantMinStart, fixedNow, spanDetail.Summary.StartedAt, spanDetail.Summary.EndedAt)
+	}
+	if spanDetail.Summary.EndedAt.Sub(spanDetail.Summary.StartedAt) > 600*time.Second {
+		t.Fatalf("expected duration <= 600s, got %v", spanDetail.Summary.EndedAt.Sub(spanDetail.Summary.StartedAt))
+	}
+
+	expectedPath := "/reset?token=redacted&refresh_token=redacted&plan=pro"
+	hmNow, err := svc.GetHeatmapSummary(context.Background(), principal, site.ID, expectedPath, fixedNow.Add(-time.Minute), fixedNow, "")
+	if err != nil {
+		t.Fatalf("GetHeatmapSummary(clamped): %v", err)
+	}
+	if hmNow.TotalClicks != 1 {
+		t.Fatalf("expected 1 clamped & redacted heatmap click at %q, got %+v", expectedPath, hmNow)
+	}
+	hmFuture, err := svc.GetHeatmapSummary(context.Background(), principal, site.ID, expectedPath, fixedNow.Add(time.Minute), time.Date(2100, 1, 1, 0, 0, 0, 0, time.UTC), "")
+	if err != nil {
+		t.Fatalf("GetHeatmapSummary(future): %v", err)
+	}
+	if hmFuture.TotalClicks != 0 {
+		t.Fatalf("expected 0 heatmap clicks in future window after timestamp clamping, got %+v", hmFuture)
+	}
+}

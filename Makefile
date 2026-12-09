@@ -5,7 +5,7 @@ ROOT_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 VERSION ?= $(shell git -C "$(ROOT_DIR)" describe --tags --always --dirty 2>/dev/null || echo dev)
 
 .PHONY: help dev fmt fmt-check lint test test-postgres test-slow bench build check product-check repo-check \
-        release publish
+        release publish site site-check site-preview site-screenshots
 
 help: ## List every target
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -59,3 +59,15 @@ release: ## Build release binaries, notices, and SHA256SUMS into dist/
 publish: ## Instructions for publishing a tagged release via CI
 	@echo "Tag a commit and push to Forgejo (tea) to trigger .forgejo/workflows/release.yml."
 	@echo "Never publish unreviewed or hand-built artifacts directly."
+
+site: ## Stage the GitHub Pages site into dist/site
+	@bash "$(ROOT_DIR)scripts/site-stage.sh" "$(ROOT_DIR)dist/site"
+
+site-check: ## Verify the GitHub Pages site markup, assets, and size budgets
+	@bash "$(ROOT_DIR)scripts/site-check.sh"
+
+site-preview: site ## Preview the staged GitHub Pages site on http://127.0.0.1:8099
+	@python3 -m http.server 8099 --bind 127.0.0.1 --directory "$(ROOT_DIR)dist/site"
+
+site-screenshots: ## Re-capture live Observatory screenshots and OG card into site/img
+	@bash "$(ROOT_DIR)scripts/site/capture-screenshots.sh"

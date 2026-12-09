@@ -9612,7 +9612,7 @@ func (m *MemStore) PruneExpiredPhase7Data(_ context.Context, cutoff time.Time) (
 		if _, saved := m.savedReplays[memReplayVisitKey{websiteID: k.websiteID, visitID: k.visitID}]; saved {
 			continue
 		}
-		if ch.EndedAt.Before(cutoff) {
+		if ch.CreatedAt.Before(cutoff) {
 			delete(m.replayChunks, k)
 			deleted++
 		}

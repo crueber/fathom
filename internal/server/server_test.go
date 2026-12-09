@@ -525,3 +525,135 @@ func TestHealthzPingTimeout(t *testing.T) {
 		}
 	})
 }
+
+func TestFullAppIdentifyAPIKeyAuth(t *testing.T) {
+	ctx := context.Background()
+	st := service.NewMemStore()
+	cfg := config.Config{
+		BaseURL:            "http://localhost:8080",
+		AppSecret:          "test-app-secret-0123456789abcdef",
+		SessionHours:       24,
+		DefaultLocale:      "en-US",
+		CollectAPIEndpoint: "/api/send",
+		SaltRotation:       "monthly",
+	}
+	det, err := detect.New(cfg)
+	if err != nil {
+		t.Fatalf("detect.New failed: %v", err)
+	}
+	defer func() { _ = det.Close() }()
+
+	svc := service.New(st, cfg)
+	ing := ingest.NewIngestor(st, st, det, cfg)
+	defer func() { _ = ing.Close(ctx) }()
+	app := NewAppWithIngest("v0.2.0", svc, nil, ing, cfg)
+
+	createUserAndKey := func(username string, role domain.GlobalRole) (domain.Principal, string) {
+		u := domain.User{
+			ID:          uuid.New(),
+			OIDCIssuer:  "https://passage.example",
+			OIDCSubject: "sub-" + username,
+			Username:    username,
+			Email:       username + "@example.com",
+			Role:        role,
+			Locale:      "en-US",
+			Theme:       "dark",
+			IsActive:    true,
+		}
+		if err := st.CreateUser(ctx, u); err != nil {
+			t.Fatalf("CreateUser(%s): %v", username, err)
+		}
+		p := domain.Principal{User: u, AuthMethod: domain.AuthSession}
+		key, err := svc.CreateAPIKey(ctx, p, username+"-key", nil)
+		if err != nil {
+			t.Fatalf("CreateAPIKey(%s): %v", username, err)
+		}
+		return p, key.RawKey
+	}
+
+	ownerP, ownerKey := createUserAndKey("owner", domain.RoleUser)
+	otherP, otherKey := createUserAndKey("other", domain.RoleUser)
+	viewerP, viewerKey := createUserAndKey("viewer", domain.RoleViewOnly)
+	teamViewerP, teamViewerKey := createUserAndKey("team-viewer", domain.RoleUser)
+	teamMemberP, teamMemberKey := createUserAndKey("team-member", domain.RoleUser)
+
+	personalSite, err := svc.CreateWebsite(ctx, ownerP, "Owner Site", "owner.example.com", nil)
+	if err != nil {
+		t.Fatalf("CreateWebsite(personal): %v", err)
+	}
+	if _, err := svc.CreateWebsite(ctx, otherP, "Other Site", "other.example.com", nil); err != nil {
+		t.Fatalf("CreateWebsite(other): %v", err)
+	}
+
+	team, err := svc.CreateTeam(ctx, ownerP, "Analytics Team")
+	if err != nil {
+		t.Fatalf("CreateTeam: %v", err)
+	}
+	if _, err := svc.AddTeamMember(ctx, ownerP, team.ID, viewerP.User.ID, domain.TeamRoleViewOnly); err != nil {
+		t.Fatalf("AddTeamMember(viewer): %v", err)
+	}
+	if _, err := svc.AddTeamMember(ctx, ownerP, team.ID, teamViewerP.User.ID, domain.TeamRoleViewOnly); err != nil {
+		t.Fatalf("AddTeamMember(teamViewer): %v", err)
+	}
+	if _, err := svc.AddTeamMember(ctx, ownerP, team.ID, teamMemberP.User.ID, domain.TeamRoleMember); err != nil {
+		t.Fatalf("AddTeamMember(teamMember): %v", err)
+	}
+	teamSite, err := svc.CreateWebsite(ctx, ownerP, "Team Site", "team.example.com", &team.ID)
+	if err != nil {
+		t.Fatalf("CreateWebsite(team): %v", err)
+	}
+
+	sendIdentify := func(websiteID uuid.UUID, distinctID, bearer string) *httptest.ResponseRecorder {
+		payload := `{"type":"identify","payload":{"website":"` + websiteID.String() + `","id":"` + distinctID + `","data":{"plan":"pro"}}}`
+		req := httptest.NewRequest(http.MethodPost, "/api/send", strings.NewReader(payload))
+		req.RemoteAddr = "198.51.100.25:4444"
+		req.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0.0.0 Safari/537.36")
+		if bearer != "" {
+			req.Header.Set("Authorization", "Bearer "+bearer)
+		}
+		rec := httptest.NewRecorder()
+		app.ServeHTTP(rec, req)
+		return rec
+	}
+
+	// 1. Unauthenticated identify gets 401.
+	if rec := sendIdentify(personalSite.ID, "victim@example.com", ""); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for unauthenticated identify, got %d %s", rec.Code, rec.Body.String())
+	}
+
+	// 2. Wrong-website API key gets 401.
+	if rec := sendIdentify(personalSite.ID, "victim@example.com", otherKey); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for wrong-website API key, got %d %s", rec.Code, rec.Body.String())
+	}
+
+	// 3. Global view-only API key gets 401 on team site.
+	if rec := sendIdentify(teamSite.ID, "victim@example.com", viewerKey); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for global view-only API key, got %d %s", rec.Code, rec.Body.String())
+	}
+
+	// 4. Team view-only API key gets 401 on team site.
+	if rec := sendIdentify(teamSite.ID, "victim@example.com", teamViewerKey); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for team view-only API key, got %d %s", rec.Code, rec.Body.String())
+	}
+	if got := len(st.IngestedIdentifies(personalSite.ID)) + len(st.IngestedIdentifies(teamSite.ID)); got != 0 {
+		t.Fatalf("expected 0 ingested identifies after unauthorized attempts, got %d", got)
+	}
+
+	// 5. Real owner API key gets 200 on personal site.
+	okPersonal := sendIdentify(personalSite.ID, "alice@example.com", ownerKey)
+	if okPersonal.Code != http.StatusOK {
+		t.Fatalf("expected 200 for owner API key identify, got %d %s", okPersonal.Code, okPersonal.Body.String())
+	}
+	if got := len(st.IngestedIdentifies(personalSite.ID)); got != 1 {
+		t.Fatalf("expected 1 ingested identify on personal site, got %d", got)
+	}
+
+	// 6. Team member API key gets 200 on team site.
+	okTeam := sendIdentify(teamSite.ID, "bob@example.com", teamMemberKey)
+	if okTeam.Code != http.StatusOK {
+		t.Fatalf("expected 200 for team member API key identify, got %d %s", okTeam.Code, okTeam.Body.String())
+	}
+	if got := len(st.IngestedIdentifies(teamSite.ID)); got != 1 {
+		t.Fatalf("expected 1 ingested identify on team site, got %d", got)
+	}
+}

@@ -1940,10 +1940,12 @@ func TestWave2Track3SecurityHardening(t *testing.T) {
 	// 5. MemStore PruneExpiredPhase7Data
 	oldTime := now.Add(-100 * 24 * time.Hour)
 	freshTime := now.Add(-1 * time.Hour)
+	futureEndedTime := now.Add(365 * 24 * time.Hour)
 	oldSess, freshSess := uuid.New(), uuid.New()
-	oldVisit, savedVisit, freshVisit := uuid.New(), uuid.New(), uuid.New()
+	oldVisit, spoofedEndedVisit, savedVisit, freshVisit := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	for _, ch := range []domain.ReplayChunkInput{
 		{WebsiteID: teamSite.ID, SessionID: oldSess, VisitID: oldVisit, ChunkIndex: 0, EventCount: 1, Events: []byte(`[{"type":2}]`), StartedAt: oldTime, EndedAt: oldTime, CreatedAt: oldTime},
+		{WebsiteID: teamSite.ID, SessionID: oldSess, VisitID: spoofedEndedVisit, ChunkIndex: 0, EventCount: 1, Events: []byte(`[{"type":2}]`), StartedAt: oldTime, EndedAt: futureEndedTime, CreatedAt: oldTime},
 		{WebsiteID: teamSite.ID, SessionID: oldSess, VisitID: savedVisit, ChunkIndex: 0, EventCount: 1, Events: []byte(`[{"type":2}]`), StartedAt: oldTime, EndedAt: oldTime, CreatedAt: oldTime},
 		{WebsiteID: teamSite.ID, SessionID: freshSess, VisitID: freshVisit, ChunkIndex: 0, EventCount: 1, Events: []byte(`[{"type":2}]`), StartedAt: freshTime, EndedAt: freshTime, CreatedAt: freshTime},
 	} {
@@ -1974,11 +1976,14 @@ func TestWave2Track3SecurityHardening(t *testing.T) {
 		t.Fatal(err)
 	}
 	pruned, err := st.PruneExpiredPhase7Data(ctx, now.Add(-90*24*time.Hour))
-	if err != nil || pruned < 4 {
-		t.Fatalf("PruneExpiredPhase7Data = (%d, %v), want >= 4", pruned, err)
+	if err != nil || pruned < 5 {
+		t.Fatalf("PruneExpiredPhase7Data = (%d, %v), want >= 5", pruned, err)
 	}
 	if _, err := st.GetReplayByVisit(ctx, teamSite.ID, oldVisit); !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("expected old unsaved replay pruned, got %v", err)
+	}
+	if _, err := st.GetReplayByVisit(ctx, teamSite.ID, spoofedEndedVisit); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("expected expired CreatedAt replay with future EndedAt pruned, got %v", err)
 	}
 	if _, err := st.GetReplayByVisit(ctx, teamSite.ID, savedVisit); err != nil {
 		t.Fatalf("expected saved replay preserved, got %v", err)

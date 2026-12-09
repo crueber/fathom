@@ -44,8 +44,20 @@ openssl rand -hex 32  # use for FATHOM_APP_SECRET
 | `FATHOM_REMOVE_TRAILING_SLASH` | No | `false` | Strip trailing `/` on ingested URL paths (except `/`) |
 | `FATHOM_COLLECT_API_ENDPOINT` | No | `/api/send` | Collection endpoint path embedded into `/script.js` |
 | `FATHOM_TRACKER_SCRIPT_NAME` | Optional | empty | Comma-separated additional script route aliases (e.g. `/metrics.js`) |
+| `FATHOM_ERRORS_PER_MINUTE` | No | `120` | Per-website error ingestion rate limit per minute (`1..100000`) |
+| `FATHOM_ERRORS_DAILY_LIMIT` | No | `10000` | Per-website daily error ingestion quota (`0..1000000`; `0` disables) |
+| `FATHOM_RECORD_QUEUE_SIZE` | No | `256` | Bounded replay worker queue size (`16..10000`) |
+| `FATHOM_RECORD_WORKERS` | No | `4` | Background replay compression/persistence workers (`1..32`) |
+| `FATHOM_DB_STATEMENT_TIMEOUT_MS` | No | `15000` | PostgreSQL runtime `statement_timeout` in milliseconds (`0..300000`; `0` disables) |
+| `FATHOM_RETENTION_DAYS` | No | `90` | Retention days for unsaved replays, heatmaps, and errors (`0..3650`; `0` disables) |
 | `FATHOM_DEFAULT_LOCALE` | No | `en-US` | Default UI locale (`en-US`, `ja-JP`, or `he-IL`) |
 | `FATHOM_LOG_LEVEL` | No | `info` | Structured JSON log level (`debug`, `info`, `warn`, `error`) |
+
+### Privacy, Retention & At-Rest Encryption
+
+- **Balanced text capture (`maskLevel=balanced`, default):** `/recorder.js` masks all `<input>`, `<textarea>`, `<select>`, and `[data-fathom-mask]` values, as well as text inside `<textarea>`, `<select>`, `[contenteditable]` (unless `contenteditable="false"`), and `[data-fathom-mask]` subtrees, while capturing visible non-form DOM text so replays stay readable. URL-bearing attributes (`href`, `action`, `src`, `formaction`, `poster`, `data`, `xlink:href`, `cite`, `srcset`) and sensitive query/hash parameters are redacted on capture. Sites that render sensitive PII directly in regular DOM text should use `strict` masking, `data-fathom-mask`, or `blockSelector`.
+- **Server-authoritative retention (`FATHOM_RETENTION_DAYS`):** Retention pruning deletes expired unsaved `session_replays` by server-recorded `created_at` (so client-supplied replay timestamps cannot bypass expiry), along with expired `heatmap_events`, `error_events`, empty `error_issues`, and `error_rate_limits`, while preserving explicitly saved replays. Pruning transactions apply a local `120000` ms `statement_timeout` above the normal runtime `FATHOM_DB_STATEMENT_TIMEOUT_MS` (`15000` ms).
+- **At-rest encryption:** `FATHOM_APP_SECRET` encrypts sensitive stored settings (such as OIDC client secrets) via AES-GCM. Replay chunks are stored as gzip-compressed JSON and error payloads are PII-scrubbed prior to persistence rather than individually encrypted per column; operators should enable PostgreSQL volume/disk encryption (e.g., LUKS or encrypted host volumes) and restrict database network access.
 
 ## 3. Running Locally
 

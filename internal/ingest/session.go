@@ -103,7 +103,7 @@ func (s *Ingestor) ResolveSession(
 	if claims != nil && claims.WebsiteID == websiteID.String() {
 		sid, err1 := uuid.Parse(claims.SessionID)
 		vid, err2 := uuid.Parse(claims.VisitID)
-		if err1 == nil && err2 == nil {
+		if err1 == nil && err2 == nil && sid != uuid.Nil && vid != uuid.Nil {
 			cachedValid = true
 			cachedSessID = sid
 			cachedVisitID = vid
