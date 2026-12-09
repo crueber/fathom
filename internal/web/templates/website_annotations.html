@@ -1,0 +1,102 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{t .Locale "annotations.title"}}</h1>
+    <p class="view-subtitle">{{t .Locale "annotations.subtitle"}}</p>
+  </div>
+  <div class="header-end">
+    <span class="ws-pill {{.Item.WorkspaceKey}}">{{.Item.WorkspaceName}}</span>
+    <span class="role-pill {{if .Item.ViewOnly}}view-only{{end}}">{{t .Locale "websites.role"}}: {{.Item.RoleLabel}}</span>
+  </div>
+</div>
+
+<nav class="view-tabs-strip" role="tablist" aria-label="{{t .Locale "tabs.annotations"}}">
+  {{range .SubTabs}}
+    <a href="{{.Href}}" class="view-tab-btn" role="tab" {{if .Active}}aria-selected="true" aria-current="page"{{else}}aria-selected="false"{{end}}>{{.Label}}</a>
+  {{end}}
+</nav>
+
+{{if .FlashMessage}}
+  <div class="alert alert-success" role="status">{{.FlashMessage}}</div>
+{{end}}
+{{if .ErrorMessage}}
+  <div class="alert alert-error" role="alert">{{.ErrorMessage}}</div>
+{{end}}
+
+{{if not .Item.ViewOnly}}
+<section class="card" aria-labelledby="createAnnotationHeading">
+  <div class="card-header">
+    <h2 id="createAnnotationHeading" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "annotations.createTitle"}}</span></h2>
+  </div>
+  <form method="post" action="/websites/{{.Website.ID}}/annotations" class="form-grid">
+    <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+
+    <label class="field">
+      <span class="field-label">{{t .Locale "annotations.date"}}</span>
+      <input type="date" name="date" class="input" required dir="ltr" value="{{.FormDate}}">
+    </label>
+
+    <label class="field">
+      <span class="field-label">{{t .Locale "annotations.note"}}</span>
+      <input type="text" name="title" class="input" required maxlength="100" value="{{.FormTitle}}" placeholder="v3.5 release">
+    </label>
+
+    <label class="field field-full">
+      <span class="field-label">{{t .Locale "annotations.description"}}</span>
+      <input type="text" name="description" class="input" maxlength="500" value="{{.FormDesc}}">
+    </label>
+
+    <div class="field field-full">
+      <label class="checkbox-row">
+        <input type="checkbox" name="allDay" value="true" {{if .FormAllDay}}checked{{end}}>
+        <span>{{t .Locale "annotations.allDay"}}</span>
+      </label>
+    </div>
+
+    <div class="field-full form-actions">
+      <button type="submit" class="btn-primary">{{t .Locale "annotations.create"}}</button>
+    </div>
+  </form>
+</section>
+{{end}}
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "annotations.title"}}</span></h2>
+    <span class="nav-badge num"><bdi dir="ltr">{{len .Annotations}}</bdi></span>
+  </div>
+  {{if .Annotations}}
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{t .Locale "annotations.date"}}</th>
+            <th>{{t .Locale "annotations.note"}}</th>
+            <th>{{t .Locale "annotations.description"}}</th>
+            {{if not .Item.ViewOnly}}<th class="num-col">{{t .Locale "common.actions"}}</th>{{end}}
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Annotations}}
+            <tr>
+              <td class="num"><bdi dir="ltr">{{fmtTime .EventDate}}</bdi></td>
+              <td class="cell-strong">{{.Title}}</td>
+              <td>{{.Description}}</td>
+              {{if not $.Item.ViewOnly}}
+                <td class="num-col">
+                  <form method="post" action="/websites/{{$.Website.ID}}/annotations/{{.ID}}/delete" data-confirm="{{t $.Locale "annotations.confirmDelete"}}">
+                    <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+                    <button type="submit" class="btn-danger">{{t $.Locale "annotations.delete"}}</button>
+                  </form>
+                </td>
+              {{end}}
+            </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  {{else}}
+    <div class="empty-state">{{t .Locale "annotations.empty"}}</div>
+  {{end}}
+</section>
+{{end}}

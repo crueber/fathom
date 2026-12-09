@@ -1,0 +1,155 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{t .Locale "sessions.title"}}</h1>
+    <p class="view-subtitle"><bdi dir="ltr">{{.Website.Domain}}</bdi> · {{t .Locale "sessions.subtitle"}}</p>
+  </div>
+  <div class="header-end">
+    <span class="ws-pill {{.Item.WorkspaceKey}}">{{.Item.WorkspaceName}}</span>
+    <span class="role-pill {{if .Item.ViewOnly}}view-only{{end}}">{{t .Locale "websites.role"}}: {{.Item.RoleLabel}}</span>
+  </div>
+</div>
+
+<nav class="view-tabs-strip" role="tablist" aria-label="{{t .Locale "tabs.sessions"}}">
+  {{range .SubTabs}}
+    <a href="{{.Href}}" class="view-tab-btn" role="tab" {{if .Active}}aria-selected="true" aria-current="page"{{else}}aria-selected="false"{{end}}>{{.Label}}</a>
+  {{end}}
+</nav>
+
+{{if .FlashMessage}}
+  <div class="alert alert-success" role="status">{{.FlashMessage}}</div>
+{{end}}
+
+<div class="analytics-toolbar">
+  <div class="toolbar-controls">
+    <div class="range-group" role="group" aria-label="{{t .Locale "analytics.range.30d"}}">
+      {{range .Ranges}}
+        <a href="{{.Href}}" class="range-btn" aria-pressed="{{if .Active}}true{{else}}false{{end}}">{{.Label}}</a>
+      {{end}}
+    </div>
+  </div>
+
+  <form method="get" action="/websites/{{.Website.ID}}/sessions" class="toolbar-search-form">
+    <input type="hidden" name="range" value="{{.Range}}">
+    {{if ne .Timezone "UTC"}}<input type="hidden" name="tz" value="{{.Timezone}}">{{end}}
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input type="search" name="q" value="{{.SearchQuery}}" placeholder="{{t .Locale "sessions.searchPlaceholder"}}" aria-label="{{t .Locale "common.search"}}">
+    </div>
+    <button type="submit" class="btn-outline">{{t .Locale "common.search"}}</button>
+    {{if .SearchQuery}}
+      <a href="{{.ClearFiltersHref}}" class="reset-filters-btn">{{t .Locale "analytics.filter.reset"}}</a>
+    {{end}}
+  </form>
+</div>
+
+<section class="kpi-grid" aria-label="{{t .Locale "sessions.title"}}">
+  {{range .KPIs}}
+    <article class="kpi-card">
+      <span class="kpi-label">{{.Label}}</span>
+      <div class="kpi-value-row">
+        <span class="kpi-value num"><bdi dir="ltr">{{.Value}}</bdi></span>
+      </div>
+    </article>
+  {{end}}
+</section>
+
+<section class="dual-grid">
+  <article class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "sessions.weeklyTitle"}}</span></h2>
+      <span class="nav-badge num"><bdi dir="ltr">max {{fmtInt (matrixMax .HeatmapMatrix)}}</bdi></span>
+    </div>
+    <div class="chart-stage">
+      {{.WeeklyHeatmapSVG}}
+    </div>
+    <div class="heatmap-legend">
+      <span>{{t .Locale "analytics.map.low"}}</span>
+      <span class="map-gradient-bar" aria-hidden="true"></span>
+      <span>{{t .Locale "analytics.map.high"}}</span>
+    </div>
+  </article>
+
+  <article class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "sessions.propertiesTitle"}}</span></h2>
+      <span class="nav-badge num"><bdi dir="ltr">{{len .SessionProperties}}</bdi></span>
+    </div>
+    {{if .SessionProperties}}
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{t .Locale "data.propertyName"}}</th>
+              <th>{{t .Locale "data.dataType"}}</th>
+              <th class="num-col">{{t .Locale "sessions.title"}}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .SessionProperties}}
+              <tr>
+                <td style="font-weight:700;"><bdi dir="ltr">{{.PropertyName}}</bdi></td>
+                <td><span class="type-badge"><bdi dir="ltr">{{.TypeLabel}}</bdi></span></td>
+                <td class="num-col num"><bdi dir="ltr">{{fmtInt .Total}}</bdi></td>
+              </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    {{else}}
+      <div class="empty-state">{{t .Locale "data.empty"}}</div>
+    {{end}}
+  </article>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "sessions.title"}}</span></h2>
+    <span class="nav-badge num"><bdi dir="ltr">{{fmtInt (int64 .TotalCount)}}{{if .IsCapped}}+{{end}}</bdi></span>
+  </div>
+  {{if .Sessions}}
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{t .Locale "sessions.col.session"}}</th>
+            <th>{{t .Locale "sessions.col.location"}}</th>
+            <th>{{t .Locale "sessions.col.client"}}</th>
+            <th class="num-col">{{t .Locale "sessions.col.visits"}}</th>
+            <th class="num-col">{{t .Locale "sessions.col.views"}}</th>
+            <th class="num-col">{{t .Locale "sessions.col.events"}}</th>
+            <th class="num-col">{{t .Locale "sessions.col.lastSeen"}}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Sessions}}
+            <tr>
+              <td>
+                <a href="{{.DetailHref}}" class="session-link">
+                  <bdi dir="ltr">{{.ShortID}}</bdi>
+                </a>
+                {{if .Hostname}}<div class="event-sub-label"><bdi dir="ltr">{{.Hostname}}</bdi></div>{{end}}
+              </td>
+              <td>{{if .CountryName}}{{.CountryName}}{{if .City}} · <bdi dir="ltr">{{.City}}</bdi>{{end}}{{else if .City}}<bdi dir="ltr">{{.City}}</bdi>{{else}}-{{end}}</td>
+              <td><bdi dir="ltr">{{.Client}}</bdi></td>
+              <td class="num-col num"><bdi dir="ltr">{{fmtInt .Visits}}</bdi></td>
+              <td class="num-col num"><bdi dir="ltr">{{fmtInt .Views}}</bdi></td>
+              <td class="num-col num"><bdi dir="ltr">{{fmtInt .Events}}</bdi></td>
+              <td class="num-col num"><bdi dir="ltr">{{fmtTimeSec .LastAt}}</bdi></td>
+            </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination-bar">
+      <span class="num"><bdi dir="ltr">{{.Page}} / {{.TotalPages}}</bdi> (<bdi dir="ltr">{{fmtInt (int64 .TotalCount)}}{{if .IsCapped}}+{{end}}</bdi>)</span>
+      <div class="pagination-actions">
+        {{if .PrevHref}}<a href="{{.PrevHref}}" class="btn-outline">&larr;</a>{{end}}
+        {{if .NextHref}}<a href="{{.NextHref}}" class="btn-outline">&rarr;</a>{{end}}
+      </div>
+    </div>
+  {{else}}
+    <div class="empty-state">{{t .Locale "sessions.empty"}}</div>
+  {{end}}
+</section>
+{{end}}

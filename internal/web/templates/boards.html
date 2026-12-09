@@ -1,0 +1,111 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{t .Locale "boards.title"}} <span class="num role-pill"><bdi dir="ltr">{{len .Boards}}</bdi></span></h1>
+    <p class="view-subtitle">{{t .Locale "boards.subtitle"}}</p>
+  </div>
+</div>
+
+{{if .FlashMessage}}
+  <div class="alert alert-success" role="status">{{.FlashMessage}}</div>
+{{end}}
+{{if .ErrorMessage}}
+  <div class="alert alert-error" role="alert">{{.ErrorMessage}}</div>
+{{end}}
+
+{{if .CanCreateAny}}
+<section class="card" aria-labelledby="createBoardHeading">
+  <div class="card-header">
+    <h2 id="createBoardHeading" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "boards.create"}}</span></h2>
+  </div>
+  <form method="post" action="/boards" class="form-grid">
+    <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+    <div class="field">
+      <label for="board-name" class="field-label">{{t .Locale "boards.name"}}</label>
+      <input id="board-name" type="text" name="name" class="input" required maxlength="120" value="{{.FormName}}" placeholder="{{t .Locale "boards.namePlaceholder"}}" {{if index .FieldErrors "name"}}aria-invalid="true" aria-describedby="board-name-error"{{end}}>
+      {{with index .FieldErrors "name"}}<p id="board-name-error" class="field-error" role="alert">{{.}}</p>{{end}}
+    </div>
+    <div class="field">
+      <label for="board-type" class="field-label">{{t .Locale "boards.type"}}</label>
+      <select id="board-type" name="type" class="select" {{if index .FieldErrors "type"}}aria-invalid="true" aria-describedby="board-type-error"{{end}}>
+        <option value="mixed" {{if eq .FormType "mixed"}}selected{{end}}>{{t .Locale "boards.typeMixed"}}</option>
+        <option value="website" {{if eq .FormType "website"}}selected{{end}}>{{t .Locale "boards.typeWebsite"}}</option>
+        <option value="link" {{if eq .FormType "link"}}selected{{end}}>{{t .Locale "boards.typeLink"}}</option>
+        <option value="pixel" {{if eq .FormType "pixel"}}selected{{end}}>{{t .Locale "boards.typePixel"}}</option>
+      </select>
+      {{with index .FieldErrors "type"}}<p id="board-type-error" class="field-error" role="alert">{{.}}</p>{{end}}
+    </div>
+    <div class="field">
+      <label for="board-description" class="field-label">{{t .Locale "boards.description"}}</label>
+      <input id="board-description" type="text" name="description" class="input" maxlength="500" value="{{.FormDescription}}" placeholder="{{t .Locale "boards.descriptionPlaceholder"}}" {{if index .FieldErrors "description"}}aria-invalid="true" aria-describedby="board-description-error"{{end}}>
+      {{with index .FieldErrors "description"}}<p id="board-description-error" class="field-error" role="alert">{{.}}</p>{{end}}
+    </div>
+    <div class="field">
+      <label for="board-team" class="field-label">{{t .Locale "websites.ownerScope"}}</label>
+      <select id="board-team" name="teamId" class="select" {{if index .FieldErrors "teamId"}}aria-invalid="true" aria-describedby="board-team-error"{{end}}>
+        {{if .CanCreatePersonal}}
+          <option value="" {{if eq .FormTeamID ""}}selected{{end}}>{{t .Locale "websites.personal"}}</option>
+        {{end}}
+        {{range .WritableTeams}}
+          <option value="{{.Team.ID}}" {{if eq $.FormTeamID (.Team.ID.String)}}selected{{end}}>{{t $.Locale "websites.team"}} · {{.Team.Name}}</option>
+        {{end}}
+      </select>
+      {{with index .FieldErrors "teamId"}}<p id="board-team-error" class="field-error" role="alert">{{.}}</p>{{end}}
+    </div>
+    {{if .EntityTargets}}
+    <div class="field field-full">
+      <label for="board-entity-target" class="field-label">{{t .Locale "boards.widgetEntity"}}</label>
+      <select id="board-entity-target" name="entityTarget" class="select" {{if index .FieldErrors "entityTarget"}}aria-invalid="true" aria-describedby="board-entity-target-error"{{end}}>
+        <option value="">{{t .Locale "analytics.filter.none"}}</option>
+        {{range .EntityTargets}}
+          <option value="{{.Value}}" {{if eq $.FormEntityTarget .Value}}selected{{end}}>{{.Label}}</option>
+        {{end}}
+      </select>
+      {{with index .FieldErrors "entityTarget"}}<p id="board-entity-target-error" class="field-error" role="alert">{{.}}</p>{{end}}
+    </div>
+    {{end}}
+    <div class="field-full form-actions">
+      <button type="submit" class="btn-primary">{{t .Locale "boards.create"}}</button>
+    </div>
+  </form>
+</section>
+{{end}}
+
+{{if .Boards}}
+  <section class="entity-grid" aria-label="{{t .Locale "boards.title"}}">
+    {{range .Boards}}
+      <article class="entity-card {{.WorkspaceKey}}">
+        <div class="entity-card-head">
+          <div>
+            <a href="/boards/{{.Board.ID}}" class="entity-card-title">{{.Board.Name}}</a>
+            {{if .Board.Description}}<div class="entity-card-sub">{{.Board.Description}}</div>{{end}}
+          </div>
+          <div class="site-card-badges">
+            <span class="role-pill">{{.TypeLabel}}</span>
+            <span class="ws-pill {{.WorkspaceKey}}">{{.WorkspaceName}}</span>
+            <span class="role-pill {{if .ViewOnly}}view-only{{end}}">{{.RoleLabel}}</span>
+          </div>
+        </div>
+
+        <div class="entity-card-actions">
+          <a href="/boards/{{.Board.ID}}" class="card-action-primary">{{t $.Locale "boards.open"}}</a>
+          {{if $.CanCreateAny}}
+            <form method="post" action="/boards/{{.Board.ID}}/clone">
+              <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+              <button type="submit" class="btn-outline">{{t $.Locale "boards.clone"}}</button>
+            </form>
+          {{end}}
+          {{if .CanManage}}
+            <form method="post" action="/boards/{{.Board.ID}}/delete" data-confirm="{{t $.Locale "boards.confirmDelete"}}">
+              <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+              <button type="submit" class="btn-danger">{{t $.Locale "boards.delete"}}</button>
+            </form>
+          {{end}}
+        </div>
+      </article>
+    {{end}}
+  </section>
+{{else}}
+  <article class="card empty-state">{{t .Locale "boards.empty"}}</article>
+{{end}}
+{{end}}

@@ -1,0 +1,136 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{t .Locale "replays.title"}}</h1>
+    <p class="view-subtitle"><bdi dir="ltr">{{.Website.Domain}}</bdi> · {{t .Locale "replays.subtitle"}}</p>
+  </div>
+  <div class="header-end">
+    <span class="ws-pill {{.Item.WorkspaceKey}}">{{.Item.WorkspaceName}}</span>
+    <span class="role-pill {{if .Item.ViewOnly}}view-only{{end}}">{{t .Locale "websites.role"}}: {{.Item.RoleLabel}}</span>
+  </div>
+</div>
+
+<nav class="view-tabs-strip" role="tablist" aria-label="{{t .Locale "tabs.replays"}}">
+  {{range .SubTabs}}
+    <a href="{{.Href}}" class="view-tab-btn" role="tab" {{if .Active}}aria-selected="true" aria-current="page"{{else}}aria-selected="false"{{end}}>{{.Label}}</a>
+  {{end}}
+</nav>
+
+{{if .FlashMessage}}
+  <div class="alert alert-success" role="status">{{.FlashMessage}}</div>
+{{end}}
+{{if .ErrorMessage}}
+  <div class="alert alert-error" role="alert">{{.ErrorMessage}}</div>
+{{end}}
+{{if not .RecorderEnabled}}
+  <div class="alert alert-warning" role="status">
+    <span>{{t .Locale "replays.recorderDisabledNotice"}}</span>
+    <a href="{{.SettingsHref}}" class="btn-outline">{{t .Locale "tabs.settings"}}</a>
+  </div>
+{{end}}
+
+<div class="analytics-toolbar">
+  <div class="toolbar-controls">
+    <div class="range-group" role="group" aria-label="{{t .Locale "analytics.range.30d"}}">
+      {{range .Ranges}}
+        <a href="{{.Href}}" class="range-btn" {{if .Active}}aria-current="page"{{end}}>{{.Label}}</a>
+      {{end}}
+    </div>
+
+    <div class="range-group" role="group" aria-label="{{t .Locale "replays.col.saved"}}">
+      {{range .SavedFilters}}
+        <a href="{{.Href}}" class="range-btn" {{if .Active}}aria-current="page"{{end}}>{{.Label}}</a>
+      {{end}}
+    </div>
+  </div>
+
+  <form method="get" action="/websites/{{.Website.ID}}/replays" class="toolbar-search-form">
+    <input type="hidden" name="range" value="{{.Range}}">
+    {{if ne .Timezone "UTC"}}<input type="hidden" name="tz" value="{{.Timezone}}">{{end}}
+    {{if .SavedOnly}}<input type="hidden" name="saved" value="1">{{end}}
+    <select name="device" class="select" aria-label="{{t .Locale "replays.filter.device"}}" data-auto-submit="true">
+      {{range .DeviceOptions}}
+        <option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Label}}</option>
+      {{end}}
+    </select>
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input type="search" name="q" value="{{.SearchQuery}}" placeholder="{{t .Locale "common.search"}}..." aria-label="{{t .Locale "common.search"}}">
+    </div>
+    <button type="submit" class="btn-outline">{{t .Locale "replays.filter.apply"}}</button>
+    {{if or .SearchQuery .Device .SavedOnly}}
+      <a href="{{.ClearFiltersHref}}" class="reset-filters-btn">{{t .Locale "analytics.filter.reset"}}</a>
+    {{end}}
+  </form>
+</div>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "replays.title"}}</span></h2>
+    <span class="nav-badge num"><bdi dir="ltr">{{fmtInt (int64 .TotalCount)}}</bdi></span>
+  </div>
+  {{if .Replays}}
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{t .Locale "replays.col.replay"}}</th>
+            <th>{{t .Locale "analytics.breakdown.entry"}}</th>
+            <th>{{t .Locale "replays.col.device"}}</th>
+            <th>{{t .Locale "replays.col.country"}}</th>
+            <th class="num-col">{{t .Locale "replays.col.events"}}</th>
+            <th class="num-col">{{t .Locale "replays.col.duration"}}</th>
+            <th class="num-col">{{t .Locale "replays.col.captured"}}</th>
+            <th>{{t .Locale "replays.col.saved"}}</th>
+            {{if .Item.CanManage}}
+              <th class="num-col">{{t .Locale "replays.col.actions"}}</th>
+            {{end}}
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Replays}}
+            <tr>
+              <td>
+                <a href="{{.DetailHref}}" class="session-link">
+                  {{if .SavedName}}<span>{{.SavedName}}</span> · {{end}}<bdi dir="ltr">{{.ShortID}}</bdi>
+                </a>
+                {{if .SavedNotes}}<div class="event-sub-label">{{.SavedNotes}}</div>{{end}}
+              </td>
+              <td><bdi dir="ltr">{{.EntryPage}}</bdi></td>
+              <td><bdi dir="ltr">{{.Client}}</bdi></td>
+              <td>{{if .CountryName}}{{.CountryName}}{{if .Country}} (<bdi dir="ltr">{{.Country}}</bdi>){{end}}{{else}}-{{end}}</td>
+              <td class="num-col num"><bdi dir="ltr">{{fmtInt (int64 .EventCount)}}</bdi></td>
+              <td class="num-col num"><bdi dir="ltr">{{fmtDuration .DurationSeconds}}</bdi></td>
+              <td class="num-col num"><bdi dir="ltr">{{fmtTimeSec .StartedAt}}</bdi></td>
+              <td>
+                {{if .IsSaved}}
+                  <span class="status-pill active">{{t $.Locale "replays.savedBadge"}}</span>
+                {{else}}
+                  <span class="field-hint">-</span>
+                {{end}}
+              </td>
+              {{if $.Item.CanManage}}
+                <td class="num-col">
+                  <form method="post" action="{{.DeleteAction}}" class="inline-action-form" data-confirm="{{t $.Locale "replays.confirmDelete"}}">
+                    <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+                    <button type="submit" class="btn-danger btn-compact">{{t $.Locale "common.delete"}}</button>
+                  </form>
+                </td>
+              {{end}}
+            </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination-bar">
+      <span class="num"><bdi dir="ltr">{{.Page}} / {{.TotalPages}}</bdi> (<bdi dir="ltr">{{fmtInt (int64 .TotalCount)}}</bdi>)</span>
+      <div class="pagination-actions">
+        {{if .PrevHref}}<a href="{{.PrevHref}}" class="btn-outline" aria-label="Previous page"><span aria-hidden="true">&larr;</span></a>{{end}}
+        {{if .NextHref}}<a href="{{.NextHref}}" class="btn-outline" aria-label="Next page"><span aria-hidden="true">&rarr;</span></a>{{end}}
+      </div>
+    </div>
+  {{else}}
+    <div class="empty-state">{{t .Locale "replays.empty"}}</div>
+  {{end}}
+</section>
+{{end}}

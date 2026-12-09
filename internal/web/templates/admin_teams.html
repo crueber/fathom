@@ -1,0 +1,55 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{t .Locale "admin.teams.title"}}</h1>
+  </div>
+</div>
+
+<section class="card">
+  {{if .Teams}}
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{t .Locale "teams.name"}}</th>
+            <th>OIDC Group</th>
+            <th>{{t .Locale "teams.accessCode"}}</th>
+            <th class="num-col">{{t .Locale "teams.members"}}</th>
+            <th class="num-col">{{t .Locale "websites.title"}}</th>
+            <th class="num-col">{{t .Locale "common.actions"}}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Teams}}
+          <tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
+                <a href="/teams/{{.Team.ID}}" style="font-weight:700;">{{.Team.Name}}</a>
+                {{if eq .Source "oidc"}}
+                  <span class="status-pill oidc">{{t $.Locale "teams.sourceOidc"}}</span>
+                {{else}}
+                  <span class="status-pill local">{{t $.Locale "teams.sourceLocal"}}</span>
+                {{end}}
+              </div>
+            </td>
+            <td>
+              {{if .Team.OIDCGroup}}
+                <code class="tag-chip"><bdi dir="ltr">{{.Team.OIDCGroup}}</bdi></code>
+              {{else}}
+                <span style="color:var(--text-dim);">—</span>
+              {{end}}
+            </td>
+            <td><code class="tag-chip"><bdi dir="ltr">{{.Team.AccessCode}}</bdi></code></td>
+            <td class="num-col num">{{.MemberCount}}</td>
+            <td class="num-col num">{{.WebsiteCount}}</td>
+            <td class="num-col"><a href="/teams/{{.Team.ID}}" class="btn-outline">{{t $.Locale "websites.open"}}</a></td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  {{else}}
+    <div class="empty-state">{{t .Locale "teams.subtitle"}}</div>
+  {{end}}
+</section>
+{{end}}

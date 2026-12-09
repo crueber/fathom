@@ -1,0 +1,12 @@
+.git
+.github
+.forgejo
+bin
+dist
+reports
+docs/mockups
+.env
+.env.*
+*.md
+!LICENSE
+!NOTICE

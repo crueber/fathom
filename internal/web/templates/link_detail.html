@@ -1,0 +1,215 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{.Link.Name}}</h1>
+    <p class="view-subtitle">{{t .Locale "links.destination"}}: <bdi dir="ltr">{{.Link.URL}}</bdi></p>
+  </div>
+  <div class="header-end">
+    <a href="/links" class="btn-outline">{{t .Locale "links.title"}}</a>
+    <span class="ws-pill {{.Item.WorkspaceKey}}">{{.Item.WorkspaceName}}</span>
+    <span class="role-pill {{if .Item.ViewOnly}}view-only{{end}}">{{t .Locale "websites.role"}}: {{.Item.RoleLabel}}</span>
+  </div>
+</div>
+
+{{if .FlashMessage}}
+  <div class="alert alert-success" role="status">{{.FlashMessage}}</div>
+{{end}}
+{{if .ErrorMessage}}
+  <div class="alert alert-error" role="alert">{{.ErrorMessage}}</div>
+{{end}}
+
+<div class="analytics-toolbar">
+  <div class="toolbar-controls">
+    <div class="range-group" role="group" aria-label="{{t .Locale "analytics.range.label"}}">
+      {{range .Ranges}}
+        <a href="{{.Href}}" class="range-btn" {{if .Active}}aria-current="page"{{end}}>{{.Label}}</a>
+      {{end}}
+    </div>
+  </div>
+  <div class="snippet-row">
+    <code id="linkDetailShortUrl" class="snippet-code"><bdi dir="ltr">{{.ShortURL}}</bdi></code>
+    <button type="button" class="btn-outline" data-copy-target="linkDetailShortUrl" data-copied-label="{{t .Locale "websites.copied"}}">{{t .Locale "links.copyUrl"}}</button>
+  </div>
+</div>
+
+<section class="kpi-grid three-col" aria-label="{{t .Locale "links.title"}}">
+  <article class="kpi-card">
+    <span class="kpi-label">{{t .Locale "links.clicks"}}</span>
+    <div class="kpi-value-row"><span class="kpi-value num"><bdi dir="ltr">{{fmtInt .Stats.Pageviews}}</bdi></span></div>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">{{t .Locale "links.visitors"}}</span>
+    <div class="kpi-value-row"><span class="kpi-value num"><bdi dir="ltr">{{fmtInt .Stats.Visitors}}</bdi></span></div>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">{{t .Locale "analytics.kpi.visits"}}</span>
+    <div class="kpi-value-row"><span class="kpi-value num"><bdi dir="ltr">{{fmtInt .Stats.Visits}}</bdi></span></div>
+  </article>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "analytics.chart.title"}}</span></h2>
+  </div>
+  {{if .TrajectorySVG}}
+    <div class="chart-stage" id="trajectoryStage" data-curr-label="{{t .Locale "links.clicks"}}" data-prev-label="{{t .Locale "analytics.chart.previous"}}">
+      {{.TrajectorySVG}}
+      <div class="floating-tooltip" id="trajectoryTooltip" dir="{{.Dir}}"></div>
+    </div>
+    <script type="application/json" id="trajectoryData">{{safeJSON .TrajectoryJSON}}</script>
+  {{else}}
+    <div class="empty-state">{{t .Locale "analytics.chart.empty"}}</div>
+  {{end}}
+</section>
+
+<section class="reports-two-col">
+  {{range $idx, $card := .MetricCards}}
+    <article class="card">
+      <div class="card-header">
+        <h2 id="linkMetricHeading-{{$idx}}" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{$card.Title}}</span></h2>
+      </div>
+      {{if $card.Rows}}
+        <div class="table-scroll">
+          <table class="data-table" aria-labelledby="linkMetricHeading-{{$idx}}">
+            <thead>
+              <tr>
+                <th scope="col">{{t $.Locale "analytics.table.name"}}</th>
+                <th scope="col" class="num-col">{{t $.Locale "links.clicks"}}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{range $card.Rows}}
+                <tr>
+                  <td class="bar-cell">
+                    <div class="bar-track">
+                      <span class="bar-fill" style="width:{{pctBar .Y $.MaxMetric}}%;"></span>
+                      <span class="bar-label">{{if .IsLTR}}<bdi dir="ltr">{{.Label}}</bdi>{{else}}{{.Label}}{{end}}</span>
+                    </div>
+                  </td>
+                  <td class="num-col num"><bdi dir="ltr">{{fmtInt .Y}}</bdi></td>
+                </tr>
+              {{end}}
+            </tbody>
+          </table>
+        </div>
+      {{else}}
+        <div class="empty-state">{{t $.Locale "analytics.table.empty"}}</div>
+      {{end}}
+    </article>
+  {{end}}
+</section>
+
+{{if .Item.CanManage}}
+<section class="card" aria-labelledby="editLinkHeading">
+  <div class="card-header">
+    <h2 id="editLinkHeading" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "links.edit"}}</span></h2>
+  </div>
+  <form method="post" action="/links/{{.Link.ID}}/update" class="form-grid">
+    <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+    <div class="field">
+      <label for="link-edit-name" class="field-label">{{t .Locale "links.name"}}</label>
+      <input id="link-edit-name" type="text" name="name" class="input" required maxlength="120" value="{{.Link.Name}}" {{if index .FieldErrors "name"}}aria-invalid="true" aria-describedby="link-edit-name-error"{{end}}>
+      {{with index .FieldErrors "name"}}<p id="link-edit-name-error" class="field-error" role="alert">{{.}}</p>{{end}}
+    </div>
+    <div class="field">
+      <label for="link-edit-url" class="field-label">{{t .Locale "links.url"}}</label>
+      <input id="link-edit-url" type="url" name="url" class="input" required maxlength="500" dir="ltr" value="{{.Link.URL}}" {{if index .FieldErrors "url"}}aria-invalid="true" aria-describedby="link-edit-url-error"{{end}}>
+      {{with index .FieldErrors "url"}}<p id="link-edit-url-error" class="field-error" role="alert">{{.}}</p>{{end}}
+    </div>
+    <div class="field">
+      <label for="link-edit-slug" class="field-label">{{t .Locale "links.slug"}}</label>
+      <input id="link-edit-slug" type="text" name="slug" class="input" required maxlength="100" dir="ltr" value="{{.Link.Slug}}" {{if index .FieldErrors "slug"}}aria-invalid="true" aria-describedby="link-edit-slug-error"{{end}}>
+      {{with index .FieldErrors "slug"}}<p id="link-edit-slug-error" class="field-error" role="alert">{{.}}</p>{{end}}
+    </div>
+    <div class="field-full form-actions">
+      <button type="submit" class="btn-primary">{{t .Locale "links.save"}}</button>
+    </div>
+  </form>
+  <form method="post" action="/links/{{.Link.ID}}/delete" class="form-actions" data-confirm="{{t .Locale "links.confirmDelete"}}">
+    <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+    <button type="submit" class="btn-danger">{{t .Locale "links.delete"}}</button>
+  </form>
+</section>
+{{end}}
+
+<section class="card" aria-labelledby="linkSharesHeading">
+  <div class="card-header">
+    <h2 id="linkSharesHeading" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "shares.title"}}</span></h2>
+    <span class="nav-badge num"><bdi dir="ltr">{{len .Shares}}</bdi></span>
+  </div>
+  {{if .Item.CanManage}}
+    <form method="post" action="/links/{{.Link.ID}}/shares" class="form-grid">
+      <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+      <div class="field">
+        <label for="link-share-name" class="field-label">{{t .Locale "shares.name"}}</label>
+        <input id="link-share-name" type="text" name="name" class="input" required maxlength="120" value="{{.ShareFormName}}" placeholder="{{t .Locale "shares.linkNamePlaceholder"}}" {{if index .FieldErrors "shareName"}}aria-invalid="true" aria-describedby="link-share-name-error"{{end}}>
+        {{with index .FieldErrors "shareName"}}<p id="link-share-name-error" class="field-error" role="alert">{{.}}</p>{{end}}
+      </div>
+      <div class="field">
+        <label for="link-share-slug" class="field-label">{{t .Locale "shares.slug"}}</label>
+        <input id="link-share-slug" type="text" name="slug" class="input" maxlength="100" dir="ltr" value="{{.ShareFormSlug}}" placeholder="{{t .Locale "shares.linkSlugPlaceholder"}}" {{if index .FieldErrors "shareSlug"}}aria-invalid="true" aria-describedby="link-share-slug-error"{{end}}>
+        {{with index .FieldErrors "shareSlug"}}<p id="link-share-slug-error" class="field-error" role="alert">{{.}}</p>{{end}}
+      </div>
+      <div class="field">
+        <label for="link-share-theme" class="field-label">{{t .Locale "shares.theme"}}</label>
+        <select id="link-share-theme" name="theme" class="select" {{if index .FieldErrors "shareTheme"}}aria-invalid="true" aria-describedby="link-share-theme-error"{{end}}>
+          <option value="" {{if eq .ShareFormTheme ""}}selected{{end}}>{{t .Locale "shares.themeAuto"}}</option>
+          <option value="dark" {{if eq .ShareFormTheme "dark"}}selected{{end}}>{{t .Locale "shares.themeDark"}}</option>
+          <option value="light" {{if eq .ShareFormTheme "light"}}selected{{end}}>{{t .Locale "shares.themeLight"}}</option>
+        </select>
+        {{with index .FieldErrors "shareTheme"}}<p id="link-share-theme-error" class="field-error" role="alert">{{.}}</p>{{end}}
+      </div>
+      <fieldset class="field checkbox-fieldset">
+        <legend class="sr-only">{{t .Locale "shares.allowFilter"}}</legend>
+        <label class="checkbox-row">
+          <input type="checkbox" name="allowFilter" value="true" {{if .ShareFormAllowFilter}}checked{{end}}>
+          <span>{{t .Locale "shares.allowFilter"}}</span>
+        </label>
+      </fieldset>
+      <div class="field-full form-actions">
+        <button type="submit" class="btn-primary">{{t .Locale "shares.create"}}</button>
+      </div>
+    </form>
+  {{end}}
+
+  {{if .Shares}}
+    <div class="table-scroll">
+      <table class="data-table" aria-labelledby="linkSharesHeading">
+        <thead>
+          <tr>
+            <th scope="col">{{t .Locale "shares.name"}}</th>
+            <th scope="col">{{t .Locale "shares.publicUrl"}}</th>
+            <th scope="col">{{t .Locale "shares.theme"}}</th>
+            {{if .Item.CanManage}}<th scope="col" class="num-col">{{t .Locale "common.actions"}}</th>{{end}}
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Shares}}
+            <tr>
+              <td class="cell-strong">{{.Share.Name}}</td>
+              <td>
+                <div class="snippet-row">
+                  <a href="/share/{{.Share.Slug}}" class="snippet-code"><bdi dir="ltr">{{.PublicURL}}</bdi></a>
+                  <button type="button" class="btn-outline" data-copy-target="linkShareUrl-{{.Share.ID}}" data-copied-label="{{t $.Locale "websites.copied"}}">{{t $.Locale "shares.copyUrl"}}</button>
+                  <span id="linkShareUrl-{{.Share.ID}}" hidden><bdi dir="ltr">{{.PublicURL}}</bdi></span>
+                </div>
+              </td>
+              <td><span class="role-pill">{{.ThemeLabel}}</span></td>
+              {{if $.Item.CanManage}}
+                <td class="num-col">
+                  <form method="post" action="/links/{{$.Link.ID}}/shares/{{.Share.ID}}/delete" data-confirm="{{t $.Locale "shares.confirmDelete"}}">
+                    <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+                    <button type="submit" class="btn-danger">{{t $.Locale "shares.delete"}}</button>
+                  </form>
+                </td>
+              {{end}}
+            </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  {{else}}
+    <div class="empty-state">{{t .Locale "shares.empty"}}</div>
+  {{end}}
+</section>
+{{end}}

@@ -1,0 +1,161 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title"><bdi dir="ltr">{{if .Issue.ErrorType}}{{.Issue.ErrorType}}{{if .Issue.Message}}: {{end}}{{end}}{{.Issue.Message}}</bdi></h1>
+    <p class="view-subtitle"><bdi dir="ltr">{{.Website.Domain}}</bdi> · {{t .Locale "errors.detail.title"}}</p>
+  </div>
+  <div class="header-end">
+    <a href="{{.BackHref}}" class="btn-outline">{{t .Locale "errors.detail.backToList"}}</a>
+    <span class="status-pill {{.StatusPillClass}}">{{.StatusLabel}}</span>
+    <span class="ws-pill {{.Item.WorkspaceKey}}">{{.Item.WorkspaceName}}</span>
+    <span class="role-pill {{if .Item.ViewOnly}}view-only{{end}}">{{t .Locale "websites.role"}}: {{.Item.RoleLabel}}</span>
+  </div>
+</div>
+
+<nav class="view-tabs-strip" role="tablist" aria-label="{{t .Locale "tabs.errors"}}">
+  {{range .SubTabs}}
+    <a href="{{.Href}}" class="view-tab-btn" role="tab" {{if .Active}}aria-selected="true" aria-current="page"{{else}}aria-selected="false"{{end}}>{{.Label}}</a>
+  {{end}}
+</nav>
+
+{{if .FlashMessage}}
+  <div class="alert alert-success" role="status">{{.FlashMessage}}</div>
+{{end}}
+{{if .ErrorMessage}}
+  <div class="alert alert-error" role="alert">{{.ErrorMessage}}</div>
+{{end}}
+
+<section class="card">
+  <div class="card-header">
+    <div class="header-start">
+      <span class="field-label">{{t .Locale "errors.detail.fingerprint"}}:</span>
+      <code class="tag-chip"><bdi dir="ltr">{{.Issue.Fingerprint}}</bdi></code>
+    </div>
+    <div class="form-actions">
+      {{if not .Item.ViewOnly}}
+        {{if ne .Issue.Status "resolved"}}
+          <form method="post" action="{{.StatusAction}}" class="inline-action-form">
+            <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+            <input type="hidden" name="status" value="resolved">
+            <button type="submit" class="btn-primary">{{t .Locale "errors.action.resolve"}}</button>
+          </form>
+        {{end}}
+        {{if ne .Issue.Status "ignored"}}
+          <form method="post" action="{{.StatusAction}}" class="inline-action-form">
+            <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+            <input type="hidden" name="status" value="ignored">
+            <button type="submit" class="btn-outline">{{t .Locale "errors.action.ignore"}}</button>
+          </form>
+        {{end}}
+        {{if ne .Issue.Status "unresolved"}}
+          <form method="post" action="{{.StatusAction}}" class="inline-action-form">
+            <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+            <input type="hidden" name="status" value="unresolved">
+            <button type="submit" class="btn-outline">{{t .Locale "errors.action.reopen"}}</button>
+          </form>
+        {{end}}
+      {{end}}
+      {{if .Item.CanManage}}
+        <form method="post" action="{{.DeleteAction}}" class="inline-action-form" data-confirm="{{t .Locale "errors.confirmDelete"}}">
+          <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+          <button type="submit" class="btn-danger">{{t .Locale "errors.action.delete"}}</button>
+        </form>
+      {{end}}
+    </div>
+  </div>
+
+  <div class="kv-grid">
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "errors.col.occurrences"}}</span>
+      <span class="kv-val num"><bdi dir="ltr">{{fmtInt (int64 .Issue.Occurrences)}}</bdi></span>
+    </div>
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "errors.col.status"}}</span>
+      <span class="kv-val"><span class="status-pill {{.StatusPillClass}}">{{.StatusLabel}}</span></span>
+    </div>
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "errors.col.firstSeen"}}</span>
+      <span class="kv-val num"><bdi dir="ltr">{{fmtTimeSec .Issue.FirstSeenAt}}</bdi></span>
+    </div>
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "errors.col.lastSeen"}}</span>
+      <span class="kv-val num"><bdi dir="ltr">{{fmtTimeSec .Issue.LastSeenAt}}</bdi></span>
+    </div>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="stackTraceTitle">
+  <div class="card-header">
+    <h2 id="stackTraceTitle" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "errors.stack.title"}}</span></h2>
+    <span class="nav-badge num"><bdi dir="ltr">{{len .ParsedFrames}}</bdi></span>
+  </div>
+  {{if .ParsedFrames}}
+    <ol class="stack-frames-list">
+      {{range .ParsedFrames}}
+        <li class="stack-frame-item {{if .InApp}}stack-frame-inapp{{end}}">
+          <div class="stack-frame-main">
+            {{if .InApp}}<span class="status-pill oidc">{{t $.Locale "errors.stack.inAppBadge"}}</span>{{end}}
+            {{if .Function}}<strong class="stack-frame-fn"><bdi dir="ltr">{{.Function}}</bdi></strong>{{end}}
+          </div>
+          <div class="stack-frame-loc num">
+            <bdi dir="ltr">{{.File}}{{if gt .Line 0}}:{{.Line}}{{if gt .Col 0}}:{{.Col}}{{end}}{{end}}</bdi>
+          </div>
+        </li>
+      {{end}}
+    </ol>
+  {{else if not .Issue.SampleStack}}
+    <div class="empty-state">{{t .Locale "errors.stack.empty"}}</div>
+  {{end}}
+
+  {{if .Issue.SampleStack}}
+    <details class="stack-raw-details">
+      <summary class="btn-outline">{{t .Locale "errors.stack.rawToggle"}}</summary>
+      <pre class="code-box"><bdi dir="ltr">{{.Issue.SampleStack}}</bdi></pre>
+    </details>
+  {{end}}
+</section>
+
+<section class="card" aria-labelledby="occurrencesTitle">
+  <div class="card-header">
+    <h2 id="occurrencesTitle" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "errors.occurrences.title"}}</span></h2>
+    <span class="nav-badge num"><bdi dir="ltr">{{fmtInt (int64 .TotalCount)}}</bdi></span>
+  </div>
+  {{if .Occurrences}}
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{t .Locale "errors.occurrences.col.time"}}</th>
+            <th>{{t .Locale "errors.occurrences.col.path"}}</th>
+            <th>{{t .Locale "errors.occurrences.col.client"}}</th>
+            <th>{{t .Locale "errors.occurrences.col.country"}}</th>
+            <th>{{t .Locale "errors.occurrences.col.release"}}</th>
+            <th>{{t .Locale "errors.occurrences.col.environment"}}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Occurrences}}
+            <tr>
+              <td class="num"><bdi dir="ltr">{{fmtTimeSec .CreatedAt}}</bdi></td>
+              <td><bdi dir="ltr">{{.URLPath}}</bdi></td>
+              <td><bdi dir="ltr">{{.Client}}</bdi></td>
+              <td>{{if .CountryName}}{{.CountryName}}{{if .Country}} (<bdi dir="ltr">{{.Country}}</bdi>){{end}}{{else}}-{{end}}</td>
+              <td>{{if .Release}}<code class="tag-chip"><bdi dir="ltr">{{.Release}}</bdi></code>{{else}}-{{end}}</td>
+              <td>{{if .Environment}}<span class="type-badge"><bdi dir="ltr">{{.Environment}}</bdi></span>{{else}}-{{end}}</td>
+            </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination-bar">
+      <span class="num"><bdi dir="ltr">{{.Page}} / {{.TotalPages}}</bdi> (<bdi dir="ltr">{{fmtInt (int64 .TotalCount)}}</bdi>)</span>
+      <div class="pagination-actions">
+        {{if .PrevHref}}<a href="{{.PrevHref}}" class="btn-outline">&larr;</a>{{end}}
+        {{if .NextHref}}<a href="{{.NextHref}}" class="btn-outline">&rarr;</a>{{end}}
+      </div>
+    </div>
+  {{else}}
+    <div class="empty-state">{{t .Locale "errors.occurrences.empty"}}</div>
+  {{end}}
+</section>
+{{end}}

@@ -1,0 +1,120 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{t .Locale "errors.title"}}</h1>
+    <p class="view-subtitle"><bdi dir="ltr">{{.Website.Domain}}</bdi> · {{t .Locale "errors.subtitle"}}</p>
+  </div>
+  <div class="header-end">
+    <span class="ws-pill {{.Item.WorkspaceKey}}">{{.Item.WorkspaceName}}</span>
+    <span class="role-pill {{if .Item.ViewOnly}}view-only{{end}}">{{t .Locale "websites.role"}}: {{.Item.RoleLabel}}</span>
+  </div>
+</div>
+
+<nav class="view-tabs-strip" role="tablist" aria-label="{{t .Locale "tabs.errors"}}">
+  {{range .SubTabs}}
+    <a href="{{.Href}}" class="view-tab-btn" role="tab" {{if .Active}}aria-selected="true" aria-current="page"{{else}}aria-selected="false"{{end}}>{{.Label}}</a>
+  {{end}}
+</nav>
+
+{{if .FlashMessage}}
+  <div class="alert alert-success" role="status">{{.FlashMessage}}</div>
+{{end}}
+
+<div class="analytics-toolbar">
+  <div class="toolbar-controls">
+    <div class="range-group" role="group" aria-label="{{t .Locale "analytics.range.30d"}}">
+      {{range .Ranges}}
+        <a href="{{.Href}}" class="range-btn" {{if .Active}}aria-current="page"{{end}}>{{.Label}}</a>
+      {{end}}
+    </div>
+
+    <div class="range-group" role="group" aria-label="{{t .Locale "errors.filter.status"}}">
+      {{range .StatusTabs}}
+        <a href="{{.Href}}" class="range-btn" {{if .Active}}aria-current="page"{{end}}>{{.Label}}</a>
+      {{end}}
+    </div>
+  </div>
+
+  <form method="get" action="/websites/{{.Website.ID}}/errors" class="toolbar-search-form">
+    <input type="hidden" name="range" value="{{.Range}}">
+    {{if ne .Timezone "UTC"}}<input type="hidden" name="tz" value="{{.Timezone}}">{{end}}
+    {{if .Status}}<input type="hidden" name="status" value="{{.Status}}">{{end}}
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input type="search" name="q" value="{{.SearchQuery}}" placeholder="{{t .Locale "errors.searchPlaceholder"}}" aria-label="{{t .Locale "common.search"}}">
+    </div>
+    <button type="submit" class="btn-outline">{{t .Locale "common.search"}}</button>
+    {{if or .SearchQuery .Status}}
+      <a href="{{.ClearFiltersHref}}" class="reset-filters-btn">{{t .Locale "analytics.filter.reset"}}</a>
+    {{end}}
+  </form>
+</div>
+
+<section class="kpi-grid six-col" aria-label="{{t .Locale "errors.title"}}">
+  {{range .KPIs}}
+    <article class="kpi-card">
+      <span class="kpi-label">{{.Label}}</span>
+      <div class="kpi-value-row">
+        <span class="kpi-value num"><bdi dir="ltr">{{.Value}}</bdi></span>
+      </div>
+    </article>
+  {{end}}
+</section>
+
+<section class="card" aria-labelledby="errorSeriesTitle">
+  <div class="card-header">
+    <h2 id="errorSeriesTitle" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "errors.title"}}</span></h2>
+  </div>
+  {{if .ErrorSeriesSVG}}
+    <div class="chart-stage">{{.ErrorSeriesSVG}}</div>
+  {{else}}
+    <div class="empty-state">{{t .Locale "errors.empty"}}</div>
+  {{end}}
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "errors.col.issue"}}</span></h2>
+    <span class="nav-badge num"><bdi dir="ltr">{{fmtInt (int64 .TotalCount)}}</bdi></span>
+  </div>
+  {{if .Issues}}
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{t .Locale "errors.col.issue"}}</th>
+            <th>{{t .Locale "errors.col.status"}}</th>
+            <th class="num-col">{{t .Locale "errors.col.occurrences"}}</th>
+            <th class="num-col">{{t .Locale "errors.col.firstSeen"}}</th>
+            <th class="num-col">{{t .Locale "errors.col.lastSeen"}}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Issues}}
+            <tr>
+              <td>
+                <a href="{{.DetailHref}}" class="session-link">
+                  <bdi dir="ltr">{{if .ErrorType}}{{.ErrorType}}{{if .Message}}: {{end}}{{end}}{{.Message}}</bdi>
+                </a>
+              </td>
+              <td><span class="status-pill {{.PillClass}}">{{.StatusLabel}}</span></td>
+              <td class="num-col num"><bdi dir="ltr">{{fmtInt (int64 .Occurrences)}}</bdi></td>
+              <td class="num-col num"><bdi dir="ltr">{{fmtTimeSec .FirstSeenAt}}</bdi></td>
+              <td class="num-col num"><bdi dir="ltr">{{fmtTimeSec .LastSeenAt}}</bdi></td>
+            </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination-bar">
+      <span class="num"><bdi dir="ltr">{{.Page}} / {{.TotalPages}}</bdi> (<bdi dir="ltr">{{fmtInt (int64 .TotalCount)}}</bdi>)</span>
+      <div class="pagination-actions">
+        {{if .PrevHref}}<a href="{{.PrevHref}}" class="btn-outline" aria-label="Previous page"><span aria-hidden="true">&larr;</span></a>{{end}}
+        {{if .NextHref}}<a href="{{.NextHref}}" class="btn-outline" aria-label="Next page"><span aria-hidden="true">&rarr;</span></a>{{end}}
+      </div>
+    </div>
+  {{else}}
+    <div class="empty-state">{{t .Locale "errors.empty"}}</div>
+  {{end}}
+</section>
+{{end}}

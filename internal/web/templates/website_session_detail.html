@@ -1,0 +1,190 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{t .Locale "sessions.detailTitle"}}</h1>
+    <p class="view-subtitle"><bdi dir="ltr">{{.Website.Domain}}</bdi> · <bdi dir="ltr">{{.Detail.ID}}</bdi></p>
+  </div>
+  <div class="header-end">
+    <a href="{{.BackHref}}" class="btn-outline">{{t .Locale "sessions.backToSessions"}}</a>
+    {{if .IsStitched}}
+      <span class="stitched-badge">
+        <span class="stitched-dot" aria-hidden="true"></span>
+        <span>{{t .Locale "sessions.stitchedBadge"}}</span>
+        {{if .Detail.DistinctID}}<bdi dir="ltr">{{.Detail.DistinctID}}</bdi>{{end}}
+        {{if gt .Detail.StitchedSessionCount 1}}
+          <span class="num">(<bdi dir="ltr">{{.Detail.StitchedSessionCount}}</bdi>)</span>
+        {{end}}
+      </span>
+    {{end}}
+    <span class="ws-pill {{.Item.WorkspaceKey}}">{{.Item.WorkspaceName}}</span>
+    <span class="role-pill {{if .Item.ViewOnly}}view-only{{end}}">{{t .Locale "websites.role"}}: {{.Item.RoleLabel}}</span>
+  </div>
+</div>
+
+<nav class="view-tabs-strip" role="tablist" aria-label="{{t .Locale "tabs.sessions"}}">
+  {{range .SubTabs}}
+    <a href="{{.Href}}" class="view-tab-btn" role="tab" {{if .Active}}aria-selected="true" aria-current="page"{{else}}aria-selected="false"{{end}}>{{.Label}}</a>
+  {{end}}
+</nav>
+
+{{if .HasCollision}}
+  <div class="alert alert-warning" role="alert">
+    <div><strong>{{t .Locale "sessions.identityCollision"}}</strong></div>
+    <div class="tag-list">
+      {{range .Detail.DistinctIDs}}
+        <span class="tag-chip"><bdi dir="ltr">{{.}}</bdi></span>
+      {{end}}
+    </div>
+  </div>
+{{end}}
+
+<section class="card" aria-label="{{t .Locale "sessions.detailTitle"}}">
+  <div class="session-meta-grid">
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "analytics.breakdown.browsers"}}</span>
+      <span class="kv-val"><bdi dir="ltr">{{if .Detail.Browser}}{{.Detail.Browser}}{{else}}-{{end}}</bdi></span>
+    </div>
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "analytics.breakdown.os"}}</span>
+      <span class="kv-val"><bdi dir="ltr">{{if .Detail.OS}}{{.Detail.OS}}{{else}}-{{end}}</bdi></span>
+    </div>
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "analytics.breakdown.devices"}}</span>
+      <span class="kv-val"><bdi dir="ltr">{{if .Detail.Device}}{{.Detail.Device}}{{else}}-{{end}}</bdi></span>
+    </div>
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "sessions.col.location"}}</span>
+      <span class="kv-val">{{if .CountryName}}{{.CountryName}}{{if .Detail.City}} · <bdi dir="ltr">{{.Detail.City}}</bdi>{{end}}{{else if .Detail.City}}<bdi dir="ltr">{{.Detail.City}}</bdi>{{else}}-{{end}}</span>
+    </div>
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "sessions.referrer"}}</span>
+      <span class="kv-val"><bdi dir="ltr">{{if .Detail.ReferrerDomain}}{{.Detail.ReferrerDomain}}{{else}}-{{end}}</bdi></span>
+    </div>
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "sessions.col.lastSeen"}}</span>
+      <span class="kv-val num"><bdi dir="ltr">{{fmtTimeSec .Detail.FirstAt}}</bdi> &rarr; <bdi dir="ltr">{{fmtTimeSec .Detail.LastAt}}</bdi></span>
+    </div>
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "sessions.totalTime"}}</span>
+      <span class="kv-val num"><bdi dir="ltr">{{fmtDuration .Detail.TotalTime}}</bdi></span>
+    </div>
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "sessions.col.visits"}} / {{t .Locale "sessions.col.views"}} / {{t .Locale "sessions.col.events"}}</span>
+      <span class="kv-val num"><bdi dir="ltr">{{fmtInt .Detail.Visits}} / {{fmtInt .Detail.Views}} / {{fmtInt .Detail.Events}}</bdi></span>
+    </div>
+  </div>
+</section>
+
+{{if .InspectedEventID}}
+<section class="card inspector-card" aria-labelledby="sessionEventInspectHeading">
+  <div class="card-header">
+    <h2 id="sessionEventInspectHeading" class="card-title">
+      <span class="card-title-accent" aria-hidden="true"></span>
+      <span>{{t .Locale "events.inspectData"}}</span>
+      <span class="tag-chip"><bdi dir="ltr">{{.InspectedEventID}}</bdi></span>
+    </h2>
+    <a href="{{.ClearInspectHref}}" class="btn-outline">{{t .Locale "common.cancel"}}</a>
+  </div>
+  {{if .InspectedItems}}
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{t .Locale "data.propertyName"}}</th>
+            <th>{{t .Locale "data.dataType"}}</th>
+            <th>{{t .Locale "data.values"}}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .InspectedItems}}
+            <tr>
+              <td style="font-weight:700;"><bdi dir="ltr">{{.Key}}</bdi></td>
+              <td><span class="type-badge"><bdi dir="ltr">{{.TypeLabel}}</bdi></span></td>
+              <td><bdi dir="ltr">{{.Value}}</bdi></td>
+            </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  {{else}}
+    <div class="empty-state">{{t .Locale "data.empty"}}</div>
+  {{end}}
+</section>
+{{end}}
+
+<section class="dual-grid">
+  <article class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "sessions.timelineTitle"}}</span></h2>
+      <span class="nav-badge num"><bdi dir="ltr">{{len .Activity}}</bdi></span>
+    </div>
+    {{if .Activity}}
+      <ol class="session-timeline">
+        {{range .Activity}}
+          <li class="timeline-item {{if eq .EventType 2}}timeline-custom{{end}} {{if .IsInspected}}timeline-inspected{{end}}">
+            <div class="timeline-head">
+              <div class="timeline-title-wrap">
+                <span class="status-pill {{.PillClass}}">{{.TypeLabel}}</span>
+                <span class="timeline-main"><bdi dir="ltr">{{.DisplayMain}}</bdi></span>
+              </div>
+              <span class="num field-hint"><bdi dir="ltr">{{fmtTimeSec .CreatedAt}}</bdi></span>
+            </div>
+            <div class="timeline-meta">
+              {{if .Hostname}}<span><bdi dir="ltr">{{.Hostname}}</bdi></span>{{end}}
+              {{if .ReferrerDomain}}<span>{{t $.Locale "sessions.referrer"}}: <bdi dir="ltr">{{.ReferrerDomain}}</bdi></span>{{end}}
+              {{if .HasData}}
+                <a href="{{.InspectHref}}" class="btn-outline">{{t $.Locale "events.inspectData"}}</a>
+              {{end}}
+            </div>
+          </li>
+        {{end}}
+      </ol>
+    {{else}}
+      <div class="empty-state">{{t .Locale "events.empty"}}</div>
+    {{end}}
+  </article>
+
+  <article class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "sessions.propertiesTitle"}}</span></h2>
+      <span class="nav-badge num"><bdi dir="ltr">{{len .Properties}}</bdi></span>
+    </div>
+    {{if .Properties}}
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{t .Locale "data.propertyName"}}</th>
+              <th>{{t .Locale "data.dataType"}}</th>
+              <th>{{t .Locale "data.values"}}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .Properties}}
+              <tr>
+                <td style="font-weight:700;"><bdi dir="ltr">{{.Key}}</bdi></td>
+                <td><span class="type-badge"><bdi dir="ltr">{{.TypeLabel}}</bdi></span></td>
+                <td><bdi dir="ltr">{{.Value}}</bdi></td>
+              </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    {{else}}
+      <div class="empty-state">{{t .Locale "sessions.noProperties"}}</div>
+    {{end}}
+  </article>
+</section>
+
+{{if .Item.CanManage}}
+<section class="card" aria-labelledby="deleteSessionHeading">
+  <div class="card-header">
+    <h2 id="deleteSessionHeading" class="card-title">{{t .Locale "sessions.delete"}}</h2>
+  </div>
+  <form method="post" action="{{.DeleteAction}}" data-confirm="{{t .Locale "sessions.confirmDelete"}}">
+    <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+    <button type="submit" class="btn-danger">{{t .Locale "sessions.delete"}}</button>
+  </form>
+</section>
+{{end}}
+{{end}}

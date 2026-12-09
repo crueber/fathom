@@ -1,0 +1,209 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{t .Locale "segments.title"}}</h1>
+    <p class="view-subtitle">{{t .Locale "segments.subtitle"}}</p>
+  </div>
+  <div class="header-end">
+    <span class="ws-pill {{.Item.WorkspaceKey}}">{{.Item.WorkspaceName}}</span>
+    <span class="role-pill {{if .Item.ViewOnly}}view-only{{end}}">{{t .Locale "websites.role"}}: {{.Item.RoleLabel}}</span>
+  </div>
+</div>
+
+<nav class="view-tabs-strip" role="tablist" aria-label="{{t .Locale "tabs.segments"}}">
+  {{range .SubTabs}}
+    <a href="{{.Href}}" class="view-tab-btn" role="tab" {{if .Active}}aria-selected="true" aria-current="page"{{else}}aria-selected="false"{{end}}>{{.Label}}</a>
+  {{end}}
+</nav>
+
+{{if .FlashMessage}}
+  <div class="alert alert-success" role="status">{{.FlashMessage}}</div>
+{{end}}
+{{if .ErrorMessage}}
+  <div class="alert alert-error" role="alert">{{.ErrorMessage}}</div>
+{{end}}
+
+{{if not .Item.ViewOnly}}
+<section class="card" aria-labelledby="createSegmentHeading">
+  <div class="card-header">
+    <h2 id="createSegmentHeading" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "segments.createTitle"}}</span></h2>
+  </div>
+  <form method="post" action="/websites/{{.Website.ID}}/segments" class="form-grid" id="segmentCreateForm">
+    <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+
+    <label class="field">
+      <span class="field-label">{{t .Locale "segments.name"}}</span>
+      <input type="text" name="name" class="input" required maxlength="100" value="{{.FormName}}" placeholder="US Desktop Users">
+    </label>
+
+    <label class="field">
+      <span class="field-label">{{t .Locale "segments.kind"}}</span>
+      <select name="kind" class="select" id="segmentKindSelect">
+        <option value="segment" {{if ne .FormKind "cohort"}}selected{{end}}>{{t .Locale "segments.kind.segment"}}</option>
+        <option value="cohort" {{if eq .FormKind "cohort"}}selected{{end}}>{{t .Locale "segments.kind.cohort"}}</option>
+      </select>
+    </label>
+
+    <label class="field">
+      <span class="field-label">{{t .Locale "segments.field"}}</span>
+      <select name="field" class="select">
+        {{range .FilterFields}}
+          <option value="{{.Value}}" {{if eq $.FormField .Value}}selected{{end}}>{{.Label}}</option>
+        {{end}}
+      </select>
+    </label>
+
+    <label class="field">
+      <span class="field-label">{{t .Locale "segments.operator"}}</span>
+      <select name="operator" class="select">
+        {{range .FilterOps}}
+          <option value="{{.Value}}" {{if eq $.FormOp .Value}}selected{{end}}>{{.Label}}</option>
+        {{end}}
+      </select>
+    </label>
+
+    <label class="field">
+      <span class="field-label">{{t .Locale "segments.value"}}</span>
+      <input type="text" name="value" class="input" value="{{.FormVal}}" placeholder="US, /pricing, Chrome">
+    </label>
+
+    <label class="field">
+      <span class="field-label">{{t .Locale "segments.match"}}</span>
+      <select name="match" class="select">
+        <option value="all" {{if ne .FormMatch "any"}}selected{{end}}>{{t .Locale "analytics.filter.matchAll"}}</option>
+        <option value="any" {{if eq .FormMatch "any"}}selected{{end}}>{{t .Locale "analytics.filter.matchAny"}}</option>
+      </select>
+    </label>
+
+    <div class="field-full form-grid" id="cohortFieldsGroup" {{if ne .FormKind "cohort"}}hidden{{end}}>
+      <label class="field">
+        <span class="field-label">{{t .Locale "segments.dateRange"}}</span>
+        <select name="dateRange" class="select">
+          <option value="24h" {{if eq .FormRange "24h"}}selected{{end}}>{{t .Locale "analytics.range.24h"}}</option>
+          <option value="7d" {{if eq .FormRange "7d"}}selected{{end}}>{{t .Locale "analytics.range.7d"}}</option>
+          <option value="30d" {{if or (eq .FormRange "") (eq .FormRange "30d")}}selected{{end}}>{{t .Locale "analytics.range.30d"}}</option>
+          <option value="90d" {{if eq .FormRange "90d"}}selected{{end}}>{{t .Locale "analytics.range.90d"}}</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span class="field-label">{{t .Locale "segments.actionType"}}</span>
+        <select name="actionType" class="select">
+          <option value="path" {{if ne .FormAction "event"}}selected{{end}}>{{t .Locale "segments.actionType.path"}}</option>
+          <option value="event" {{if eq .FormAction "event"}}selected{{end}}>{{t .Locale "segments.actionType.event"}}</option>
+        </select>
+      </label>
+
+      <label class="field field-full">
+        <span class="field-label">{{t .Locale "segments.actionValue"}}</span>
+        <input type="text" name="actionValue" class="input" dir="ltr" value="{{.FormActVal}}" placeholder="/signup">
+      </label>
+    </div>
+
+    <div class="field-full form-actions">
+      <button type="submit" class="btn-primary">{{t .Locale "segments.create"}}</button>
+    </div>
+  </form>
+</section>
+{{end}}
+
+<section class="two-col-grid">
+  <article class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "segments.title"}}</span></h2>
+      <span class="nav-badge num"><bdi dir="ltr">{{len .Segments}}</bdi></span>
+    </div>
+    {{if .Segments}}
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{t .Locale "segments.name"}}</th>
+              <th>{{t .Locale "common.created"}}</th>
+              <th class="num-col">{{t .Locale "common.actions"}}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .Segments}}
+              <tr>
+                <td>
+                  <div class="cell-strong">{{.Name}}</div>
+                  <div class="tag-list tag-list-sub">
+                    {{range .Parameters.Filters}}
+                      <span class="tag-chip"><bdi dir="ltr">{{.Name}} {{.Operator}} {{.Value}}</bdi></span>
+                    {{end}}
+                  </div>
+                </td>
+                <td class="num"><bdi dir="ltr">{{fmtTime .CreatedAt}}</bdi></td>
+                <td class="num-col">
+                  <div class="form-actions table-actions-end">
+                    <a href="{{.ApplyHref}}" class="btn-outline">{{t $.Locale "segments.apply"}}</a>
+                    {{if not $.Item.ViewOnly}}
+                      <form method="post" action="/websites/{{$.Website.ID}}/segments/{{.ID}}/delete" data-confirm="{{t $.Locale "segments.confirmDelete"}}">
+                        <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+                        <button type="submit" class="btn-danger">{{t $.Locale "segments.delete"}}</button>
+                      </form>
+                    {{end}}
+                  </div>
+                </td>
+              </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    {{else}}
+      <div class="empty-state">{{t .Locale "segments.empty"}}</div>
+    {{end}}
+  </article>
+
+  <article class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "segments.cohortsTitle"}}</span></h2>
+      <span class="nav-badge num"><bdi dir="ltr">{{len .Cohorts}}</bdi></span>
+    </div>
+    {{if .Cohorts}}
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{t .Locale "segments.name"}}</th>
+              <th>{{t .Locale "common.created"}}</th>
+              <th class="num-col">{{t .Locale "common.actions"}}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .Cohorts}}
+              <tr>
+                <td>
+                  <div class="cell-strong">{{.Name}}</div>
+                  <div class="tag-list tag-list-sub">
+                    {{if .Definition.DateRange}}<span class="tag-chip"><bdi dir="ltr">{{.Definition.DateRange}}</bdi></span>{{end}}
+                    {{if .Definition.Action.Value}}<span class="tag-chip"><bdi dir="ltr">{{.Definition.Action.Type}}: {{.Definition.Action.Value}}</bdi></span>{{end}}
+                    {{range .Definition.Filters}}
+                      <span class="tag-chip"><bdi dir="ltr">{{.Name}} {{.Operator}} {{.Value}}</bdi></span>
+                    {{end}}
+                  </div>
+                </td>
+                <td class="num"><bdi dir="ltr">{{fmtTime .CreatedAt}}</bdi></td>
+                <td class="num-col">
+                  <div class="form-actions table-actions-end">
+                    <a href="{{.ApplyHref}}" class="btn-outline">{{t $.Locale "segments.apply"}}</a>
+                    {{if not $.Item.ViewOnly}}
+                      <form method="post" action="/websites/{{$.Website.ID}}/cohorts/{{.ID}}/delete" data-confirm="{{t $.Locale "segments.confirmDelete"}}">
+                        <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+                        <button type="submit" class="btn-danger">{{t $.Locale "segments.delete"}}</button>
+                      </form>
+                    {{end}}
+                  </div>
+                </td>
+              </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    {{else}}
+      <div class="empty-state">{{t .Locale "segments.cohortsEmpty"}}</div>
+    {{end}}
+  </article>
+</section>
+{{end}}

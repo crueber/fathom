@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en-US" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fathom UI Mockups — Critique Round 1</title>
+  <style>
+    :root {
+      --bg: #0f1217;
+      --surface: #171c24;
+      --surface-2: #1f2631;
+      --border: #2c3544;
+      --text: #eef2f6;
+      --muted: #9aa6b8;
+      --accent: #38bdf8;
+      --gold: #d4a24c;
+      --emerald: #10b981;
+      --indigo: #818cf8;
+      --radius: 12px;
+      --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: clamp(1rem, 3vw, 2.5rem);
+    }
+    .container { max-width: 1180px; margin-inline: auto; }
+    header { margin-block-end: 2rem; border-block-end: 1px solid var(--border); padding-block-end: 1.5rem; }
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-block-end: 0.5rem;
+      font-weight: 600;
+    }
+    h1 { margin: 0 0 0.5rem; font-size: clamp(1.6rem, 3vw, 2.25rem); }
+    p.lead { margin: 0; color: var(--muted); max-width: 72ch; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+      margin-block-end: 2.5rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .swatch-row { display: flex; gap: 0.4rem; align-items: center; }
+    .swatch { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2); }
+    .card h2 { margin: 0; font-size: 1.15rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.93rem; flex: 1; }
+    .meta { font-size: 0.84rem; color: var(--text); background: var(--surface-2); padding: 0.65rem 0.8rem; border-radius: 8px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #081018;
+      font-weight: 700;
+      text-decoration: none;
+      transition: opacity 0.15s ease;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+    .rubric {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+    }
+    .rubric h2 { margin-top: 0; font-size: 1.2rem; }
+    .rubric ol { margin: 0; padding-inline-start: 1.25rem; display: grid; gap: 0.6rem; color: var(--muted); }
+    .rubric strong { color: var(--text); }
+    code { background: var(--surface-2); padding: 0.15rem 0.35rem; border-radius: 4px; font-size: 0.88em; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="eyebrow">Fathom • Phase 0.5 • UI Design Exploration</span>
+      <h1>Astral Observatory (Round 2) &amp; Round 1 Archive</h1>
+      <p class="lead">
+        <strong>Critique Round 1 selected 01 — Astral Observatory.</strong> Round 2 below upgrades navigation for
+        <strong>1–2 click cross-account &amp; cross-team website switching</strong> (unified All Websites view,
+        <code>⌘K</code> searchable workspace switcher preserving view &amp; date range, and 1-click pinned rail).
+      </p>
+    </header>
+
+    <section class="card" aria-label="Critique Round 2 Featured Mockup" style="margin-block-end: 2rem; border-color: var(--gold);">
+      <div class="swatch-row">
+        <span class="swatch" style="background:#121727"></span>
+        <span class="swatch" style="background:#e0b05c"></span>
+        <span class="swatch" style="background:#2dd4bf"></span>
+        <span class="swatch" style="background:#818cf8"></span>
+        <span style="font-size:0.78rem;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:0.06em;margin-inline-start:0.35rem;">Critique Round 2 • Active Candidate</span>
+      </div>
+      <h2>Round 2 — Astral Observatory (Unified Cross-Team Access)</h2>
+      <p>
+        Demonstrates 8 websites across Personal + 2 Teams (<code>Example Ops</code>, <code>Client Studio</code>) with
+        a unified <strong>All Websites</strong> portfolio (scope pills, live search, Cards/Table, 1-click Overview/Realtime/Errors),
+        an instant <strong>⌘K / Ctrl+K Site Switcher Popover</strong> preserving active sub-view &amp; date range, and a live
+        <strong>Pinned Sites</strong> quick-switch rail.
+      </p>
+      <div class="meta"><strong>Focus for Round 2 Critique:</strong> 1-click Pinned Rail, 1-click All Websites drill-down, 2-click ⌘K Cross-Team Switcher, RTL/CJK &amp; 320px responsiveness</div>
+      <a class="btn" href="r2-astral-observatory.html" style="background:var(--gold);max-width:320px;">Open Round 2 — Astral Observatory</a>
+    </section>
+
+    <h2 style="font-size:1rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin:0 0 1rem;">Critique Round 1 Archive</h2>
+
+    <section class="grid" aria-label="Mockup directions">
+      <article class="card">
+        <div class="swatch-row">
+          <span class="swatch" style="background:#151a28"></span>
+          <span class="swatch" style="background:#6366f1"></span>
+          <span class="swatch" style="background:#d4a24c"></span>
+        </div>
+        <h2>01 — Astral Observatory</h2>
+        <p>Editorial precision telemetry with refined slate/indigo surfaces and warm-gold signal highlights.</p>
+        <div class="meta"><strong>Layout:</strong> Collapsible left rail + 2-column chart/map grid + tabbed breakdowns</div>
+        <a class="btn" href="01-astral-observatory.html">Open Mockup 01</a>
+      </article>
+
+      <article class="card">
+        <div class="swatch-row">
+          <span class="swatch" style="background:#0d1014"></span>
+          <span class="swatch" style="background:#f59e0b"></span>
+          <span class="swatch" style="background:#22c55e"></span>
+        </div>
+        <h2>02 — Terminal Cartographer</h2>
+        <p>High-density operator command deck with 1px hairline rules, monospace tabular figures, and keyboard shortcuts.</p>
+        <div class="meta"><strong>Layout:</strong> Top command bar + split-pane live detail inspector</div>
+        <a class="btn" href="02-terminal-cartographer.html">Open Mockup 02</a>
+      </article>
+
+      <article class="card">
+        <div class="swatch-row">
+          <span class="swatch" style="background:#faf8f5"></span>
+          <span class="swatch" style="background:#17191c"></span>
+          <span class="swatch" style="background:#2563eb"></span>
+        </div>
+        <h2>03 — Nordic Ledger</h2>
+        <p>Calm Swiss-editorial clarity on warm alabaster paper (and deep ink dark mode) with generous whitespace.</p>
+        <div class="meta"><strong>Layout:</strong> Top horizontal breadcrumb nav (no sidebar) + full-width canvas</div>
+        <a class="btn" href="03-nordic-ledger.html">Open Mockup 03</a>
+      </article>
+
+      <article class="card">
+        <div class="swatch-row">
+          <span class="swatch" style="background:#111413"></span>
+          <span class="swatch" style="background:#10b981"></span>
+          <span class="swatch" style="background:#a78bfa"></span>
+        </div>
+        <h2>04 — Scry Workbench</h2>
+        <p>Modular bento analytical workbench with emerald/jade scrying-glass accents and slide-over drawers.</p>
+        <div class="meta"><strong>Layout:</strong> Dual workspace/section rail + modular bento grid + drawer</div>
+        <a class="btn" href="04-scry-workbench.html">Open Mockup 04</a>
+      </article>
+    </section>
+
+    <section class="rubric">
+      <h2>Critique Round 1 Checklist</h2>
+      <ol>
+        <li><strong>Information hierarchy:</strong> Do KPIs, time-series deltas, and breakdowns scan cleanly in under 3 seconds?</li>
+        <li><strong>Navigation scaling:</strong> Which navigation structure best fits Umami v3.5's ~25 website sub-views?</li>
+        <li><strong>Theme balance:</strong> Toggle Light and Dark in every mockup — do both feel intentional and high-contrast?</li>
+        <li><strong>RTL &amp; CJK integrity:</strong> Switch to <code>he-IL</code> (עברית) and <code>ja-JP</code> (日本語) — verify mirrored layout, <code>&lt;bdi&gt;</code> URLs, and zero text clipping.</li>
+        <li><strong>Mobile (`320px`) &amp; keyboard:</strong> Resize narrow and tab through controls to verify zero horizontal scroll and clear focus rings.</li>
+      </ol>
+    </section>
+  </div>
+</body>
+</html>

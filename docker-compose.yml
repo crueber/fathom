@@ -1,0 +1,68 @@
+services:
+  fathom:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${FATHOM_IMAGE:-ghcr.io/crueber/fathom}:${FATHOM_TAG:-latest}
+    container_name: fathom
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    ports:
+      - "127.0.0.1:${FATHOM_PORT:-8080}:8080"
+    environment:
+      FATHOM_ADDR: ":8080"
+      FATHOM_BASE_URL: ${FATHOM_BASE_URL:-http://localhost:8080}
+      FATHOM_DATABASE_URL: postgres://fathom:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/fathom?sslmode=disable
+      FATHOM_APP_SECRET: ${FATHOM_APP_SECRET:?set FATHOM_APP_SECRET}
+      FATHOM_COOKIE_SECURE: ${FATHOM_COOKIE_SECURE:-auto}
+      FATHOM_TRUSTED_PROXIES: ${FATHOM_TRUSTED_PROXIES:-private,loopback}
+      FATHOM_OIDC_ISSUER: ${FATHOM_OIDC_ISSUER:-}
+      FATHOM_OIDC_CLIENT_ID: ${FATHOM_OIDC_CLIENT_ID:-}
+      FATHOM_OIDC_CLIENT_SECRET: ${FATHOM_OIDC_CLIENT_SECRET:-}
+      FATHOM_OIDC_ADMIN_GROUP: ${FATHOM_OIDC_ADMIN_GROUP:-fathom-admins}
+      FATHOM_OIDC_USER_GROUP: ${FATHOM_OIDC_USER_GROUP:-fathom-users}
+      FATHOM_OIDC_VIEWER_GROUP: ${FATHOM_OIDC_VIEWER_GROUP:-fathom-viewers}
+      FATHOM_OIDC_TEAM_PREFIX: ${FATHOM_OIDC_TEAM_PREFIX:-fathom-team-}
+      FATHOM_MCP_ENABLED: ${FATHOM_MCP_ENABLED:-false}
+      FATHOM_ERRORS_PER_MINUTE: ${FATHOM_ERRORS_PER_MINUTE:-120}
+      FATHOM_RECORD_QUEUE_SIZE: ${FATHOM_RECORD_QUEUE_SIZE:-256}
+      FATHOM_RECORD_WORKERS: ${FATHOM_RECORD_WORKERS:-4}
+      FATHOM_DEFAULT_LOCALE: ${FATHOM_DEFAULT_LOCALE:-en-US}
+      FATHOM_LOG_LEVEL: ${FATHOM_LOG_LEVEL:-info}
+    volumes:
+      - fathom-data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  postgres:
+    image: docker.io/library/postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
+    container_name: fathom-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fathom
+      POSTGRES_USER: fathom
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - fathom-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fathom -d fathom"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  fathom-data:
+  fathom-pgdata:

@@ -1,0 +1,258 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{t .Locale "events.title"}}</h1>
+    <p class="view-subtitle"><bdi dir="ltr">{{.Website.Domain}}</bdi> · {{t .Locale "events.subtitle"}}</p>
+  </div>
+  <div class="header-end">
+    <span class="ws-pill {{.Item.WorkspaceKey}}">{{.Item.WorkspaceName}}</span>
+    <span class="role-pill {{if .Item.ViewOnly}}view-only{{end}}">{{t .Locale "websites.role"}}: {{.Item.RoleLabel}}</span>
+  </div>
+</div>
+
+<nav class="view-tabs-strip" role="tablist" aria-label="{{t .Locale "tabs.events"}}">
+  {{range .SubTabs}}
+    <a href="{{.Href}}" class="view-tab-btn" role="tab" {{if .Active}}aria-selected="true" aria-current="page"{{else}}aria-selected="false"{{end}}>{{.Label}}</a>
+  {{end}}
+</nav>
+
+<div class="analytics-toolbar">
+  <div class="toolbar-controls">
+    <div class="range-group" role="group" aria-label="{{t .Locale "analytics.range.30d"}}">
+      {{range .Ranges}}
+        <a href="{{.Href}}" class="range-btn" aria-pressed="{{if .Active}}true{{else}}false{{end}}">{{.Label}}</a>
+      {{end}}
+    </div>
+
+    <div class="range-group" role="group" aria-label="{{t .Locale "events.col.type"}}">
+      {{range .EventTypes}}
+        <a href="{{.Href}}" class="range-btn" aria-pressed="{{if .Active}}true{{else}}false{{end}}">{{.Label}}</a>
+      {{end}}
+    </div>
+  </div>
+
+  <form method="get" action="/websites/{{.Website.ID}}/events" class="toolbar-search-form">
+    <input type="hidden" name="range" value="{{.Range}}">
+    {{if ne .Timezone "UTC"}}<input type="hidden" name="tz" value="{{.Timezone}}">{{end}}
+    {{if .SelectedProperty}}<input type="hidden" name="property" value="{{.SelectedProperty}}">{{end}}
+    {{if .SelectedEvent}}<input type="hidden" name="event" value="{{.SelectedEvent}}">{{end}}
+    {{if .NumericInspector}}<input type="hidden" name="dataType" value="2">{{else if .SelectedProperty}}{{$emitted := false}}{{range .PropertySummaries}}{{if and .Active (not $emitted)}}{{$emitted = true}}<input type="hidden" name="dataType" value="{{.DataType}}">{{end}}{{end}}{{end}}
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input type="search" name="q" value="{{.SearchQuery}}" placeholder="{{t .Locale "events.searchPlaceholder"}}" aria-label="{{t .Locale "common.search"}}">
+    </div>
+    <select name="eventType" class="select" aria-label="{{t .Locale "events.col.type"}}" data-auto-submit="true">
+      {{range .EventTypes}}
+        <option value="{{.Key}}" {{if .Active}}selected{{end}}>{{.Label}}</option>
+      {{end}}
+    </select>
+    <button type="submit" class="btn-outline">{{t .Locale "common.search"}}</button>
+    {{if or .SearchQuery .EventType}}
+      <a href="{{.ClearFiltersHref}}" class="reset-filters-btn">{{t .Locale "analytics.filter.reset"}}</a>
+    {{end}}
+  </form>
+</div>
+
+<section class="kpi-grid four-col" aria-label="{{t .Locale "events.title"}}">
+  {{range .KPIs}}
+    <article class="kpi-card">
+      <span class="kpi-label">{{.Label}}</span>
+      <div class="kpi-value-row">
+        <span class="kpi-value num"><bdi dir="ltr">{{.Value}}</bdi></span>
+        {{if .Delta}}
+          <span class="delta-badge {{.DeltaCls}} num"><bdi dir="ltr">{{.Delta}}</bdi></span>
+        {{end}}
+      </div>
+      {{if .SubLabel}}<span class="kpi-sub">{{.SubLabel}}</span>{{end}}
+    </article>
+  {{end}}
+</section>
+
+{{if .InspectedEventID}}
+<section class="card inspector-card" aria-labelledby="eventInspectorHeading">
+  <div class="card-header">
+    <h2 id="eventInspectorHeading" class="card-title">
+      <span class="card-title-accent" aria-hidden="true"></span>
+      <span>{{t .Locale "events.inspectData"}}:</span>
+      {{if .InspectedEvent}}<bdi dir="ltr">{{.InspectedEvent}}</bdi>{{end}}
+      <span class="tag-chip"><bdi dir="ltr">{{.InspectedEventID}}</bdi></span>
+    </h2>
+    <a href="{{.ClearInspectHref}}" class="btn-outline">{{t .Locale "common.cancel"}}</a>
+  </div>
+  {{if .InspectedItems}}
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{t .Locale "data.propertyName"}}</th>
+            <th>{{t .Locale "data.dataType"}}</th>
+            <th>{{t .Locale "data.values"}}</th>
+            <th class="num-col">{{t .Locale "events.col.time"}}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .InspectedItems}}
+            <tr>
+              <td style="font-weight:700;"><bdi dir="ltr">{{.Key}}</bdi></td>
+              <td><span class="type-badge"><bdi dir="ltr">{{.TypeLabel}}</bdi></span></td>
+              <td><bdi dir="ltr">{{.Value}}</bdi></td>
+              <td class="num-col num"><bdi dir="ltr">{{fmtTimeSec .CreatedAt}}</bdi></td>
+            </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  {{else}}
+    <div class="empty-state">{{t .Locale "data.empty"}}</div>
+  {{end}}
+</section>
+{{end}}
+
+<section class="dual-grid">
+  <article class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "events.seriesTitle"}}</span></h2>
+    </div>
+    {{if .EventsSeriesSVG}}
+      <div class="chart-stage">
+        {{.EventsSeriesSVG}}
+      </div>
+      {{if .EventsLegend}}
+        <div class="events-legend-row">
+          {{range .EventsLegend}}
+            <span class="events-legend-item">
+              <span class="events-legend-swatch {{.SwatchClass}}" aria-hidden="true"></span>
+              <span><bdi dir="ltr">{{.Name}}</bdi></span>
+              <span class="num field-hint">(<bdi dir="ltr">{{fmtInt .Total}}</bdi>)</span>
+            </span>
+          {{end}}
+        </div>
+      {{end}}
+    {{else}}
+      <div class="empty-state">{{t .Locale "events.empty"}}</div>
+    {{end}}
+  </article>
+
+  <article class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "events.propertiesTitle"}}</span></h2>
+      {{if .SelectedProperty}}
+        <a href="{{.ClearPropertyHref}}" class="reset-filters-btn">{{t .Locale "analytics.filter.reset"}}</a>
+      {{end}}
+    </div>
+
+    {{if .NumericInspector}}
+      <div class="alert alert-info" style="margin-block-end:0.85rem;">
+        <div>
+          <strong>{{t .Locale "data.numericStats"}}:</strong>
+          <bdi dir="ltr">{{if .NumericInspector.EventName}}{{.NumericInspector.EventName}} · {{end}}{{.NumericInspector.PropertyName}}</bdi>
+        </div>
+        <div class="numeric-stats-grid">
+          <div class="kv-item">
+            <span class="kv-key">{{t .Locale "data.total"}}</span>
+            <span class="kv-val num"><bdi dir="ltr">{{fmtFloat .NumericInspector.Stats.Total}}</bdi></span>
+          </div>
+          <div class="kv-item">
+            <span class="kv-key">{{t .Locale "data.average"}}</span>
+            <span class="kv-val num"><bdi dir="ltr">{{fmtFloat .NumericInspector.Stats.Average}}</bdi></span>
+          </div>
+          <div class="kv-item">
+            <span class="kv-key">{{t .Locale "data.median"}}</span>
+            <span class="kv-val num"><bdi dir="ltr">{{fmtFloat .NumericInspector.Stats.Median}}</bdi></span>
+          </div>
+          <div class="kv-item">
+            <span class="kv-key">{{t .Locale "data.min"}}</span>
+            <span class="kv-val num"><bdi dir="ltr">{{fmtFloat .NumericInspector.Stats.Min}}</bdi></span>
+          </div>
+          <div class="kv-item">
+            <span class="kv-key">{{t .Locale "data.max"}}</span>
+            <span class="kv-val num"><bdi dir="ltr">{{fmtFloat .NumericInspector.Stats.Max}}</bdi></span>
+          </div>
+        </div>
+      </div>
+    {{end}}
+
+    {{if .PropertySummaries}}
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{t .Locale "events.col.name"}}</th>
+              <th>{{t .Locale "data.propertyName"}}</th>
+              <th>{{t .Locale "data.dataType"}}</th>
+              <th class="num-col">{{t .Locale "data.total"}}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .PropertySummaries}}
+              <tr {{if .Active}}class="events-row-inspected"{{end}}>
+                <td><bdi dir="ltr">{{.EventName}}</bdi></td>
+                <td><a href="{{.InspectHref}}" class="session-link"><bdi dir="ltr">{{.PropertyName}}</bdi></a></td>
+                <td><span class="type-badge"><bdi dir="ltr">{{.TypeLabel}}</bdi></span></td>
+                <td class="num-col num"><bdi dir="ltr">{{fmtInt .Total}}</bdi></td>
+              </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    {{else}}
+      <div class="empty-state">{{t .Locale "data.empty"}}</div>
+    {{end}}
+  </article>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "events.title"}}</span></h2>
+    <span class="nav-badge num"><bdi dir="ltr">{{fmtInt (int64 .TotalCount)}}{{if .IsCapped}}+{{end}}</bdi></span>
+  </div>
+  {{if .Events}}
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{t .Locale "events.col.time"}}</th>
+            <th>{{t .Locale "events.col.type"}}</th>
+            <th>{{t .Locale "events.col.name"}} / {{t .Locale "events.col.path"}}</th>
+            <th>{{t .Locale "events.col.country"}}</th>
+            <th>{{t .Locale "events.col.client"}}</th>
+            <th class="num-col">{{t .Locale "events.col.data"}}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Events}}
+            <tr {{if .IsInspected}}class="events-row-inspected"{{end}}>
+              <td class="num"><bdi dir="ltr">{{fmtTimeSec .CreatedAt}}</bdi></td>
+              <td><span class="status-pill {{.PillClass}}">{{.TypeLabel}}</span></td>
+              <td>
+                <div class="event-main-cell">
+                  <span class="event-main-label"><bdi dir="ltr">{{.DisplayMain}}</bdi></span>
+                  {{if .DisplaySub}}<span class="event-sub-label"><bdi dir="ltr">{{.DisplaySub}}</bdi></span>{{end}}
+                </div>
+              </td>
+              <td>{{if .CountryName}}{{.CountryName}}{{if .Country}} (<bdi dir="ltr">{{.Country}}</bdi>){{end}}{{else}}-{{end}}</td>
+              <td><bdi dir="ltr">{{.Client}}</bdi></td>
+              <td class="num-col">
+                {{if .HasData}}
+                  <a href="{{.InspectHref}}" class="btn-outline">{{t $.Locale "events.inspectData"}}</a>
+                {{else}}
+                  <span class="field-hint">-</span>
+                {{end}}
+              </td>
+            </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination-bar">
+      <span class="num"><bdi dir="ltr">{{.Page}} / {{.TotalPages}}</bdi> (<bdi dir="ltr">{{fmtInt (int64 .TotalCount)}}{{if .IsCapped}}+{{end}}</bdi>)</span>
+      <div class="pagination-actions">
+        {{if .PrevHref}}<a href="{{.PrevHref}}" class="btn-outline">&larr;</a>{{end}}
+        {{if .NextHref}}<a href="{{.NextHref}}" class="btn-outline">&rarr;</a>{{end}}
+      </div>
+    </div>
+  {{else}}
+    <div class="empty-state">{{t .Locale "events.empty"}}</div>
+  {{end}}
+</section>
+{{end}}

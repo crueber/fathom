@@ -1,0 +1,23 @@
+# Binaries and build outputs
+bin/
+dist/
+reports/
+*.out
+*.prof
+*.test
+
+# Local environment & secrets
+.env
+.env.*
+!.env.example
+
+# GeoIP databases (mounted or downloaded by operator)
+geo/*.mmdb
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/

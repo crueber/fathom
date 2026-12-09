@@ -1,0 +1,3392 @@
+<!DOCTYPE html>
+<html lang="en-US" dir="ltr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fathom — 02: Terminal Cartographer</title>
+  <style>
+    :root {
+      --bg: #0d1014;
+      --surface: #141920;
+      --surface-2: #1b222c;
+      --surface-3: #222b38;
+      --border: #26303d;
+      --border-strong: #354356;
+      --text: #e8edf4;
+      --text-muted: #8b98ab;
+      --text-dim: #637083;
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --amber-glow: rgba(245, 158, 11, 0.35);
+      --emerald: #22c55e;
+      --emerald-soft: rgba(34, 197, 94, 0.14);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.14);
+      --sky: #38bdf8;
+      --sky-soft: rgba(56, 189, 248, 0.14);
+      --map-land: #1a212b;
+      --map-stroke: #2c3847;
+      --grid-line: rgba(139, 152, 171, 0.12);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans JP", "Noto Sans Hebrew", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --radius: 4px;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f5f4ef;
+      --surface: #fbfaf7;
+      --surface-2: #eeece4;
+      --surface-3: #e3e0d5;
+      --border: #d5d0c3;
+      --border-strong: #b9b2a1;
+      --text: #14181f;
+      --text-muted: #4f5968;
+      --text-dim: #6e7785;
+      --amber: #b45309;
+      --amber-soft: rgba(180, 83, 9, 0.12);
+      --amber-glow: rgba(180, 83, 9, 0.25);
+      --emerald: #15803d;
+      --emerald-soft: rgba(21, 128, 61, 0.12);
+      --rose: #be123c;
+      --rose-soft: rgba(190, 18, 60, 0.11);
+      --sky: #0369a1;
+      --sky-soft: rgba(3, 105, 161, 0.12);
+      --map-land: #e3dfd3;
+      --map-stroke: #c4beae;
+      --grid-line: rgba(20, 24, 31, 0.08);
+      --shadow: 0 10px 26px rgba(20, 24, 31, 0.12);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      overflow-x: clip;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.45;
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--amber);
+      outline-offset: 2px;
+    }
+
+    button, input, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: none;
+      border: 1px solid transparent;
+    }
+
+    /* Mockup Preview Controls */
+    .preview-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      padding-block: 0.4rem;
+      padding-inline: 1rem;
+      background: var(--surface-2);
+      border-block-end: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .preview-bar__group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .preview-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--amber);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .preview-label::before {
+      content: "";
+      inline-size: 7px;
+      block-size: 7px;
+      border-radius: 50%;
+      background: var(--amber);
+      display: inline-block;
+    }
+
+    .preview-link {
+      color: var(--text-muted);
+      text-decoration: none;
+      padding-block: 0.25rem;
+      padding-inline: 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+    }
+
+    .preview-link:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .seg-control {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .seg-btn {
+      padding-block: 0.25rem;
+      padding-inline: 0.6rem;
+      font-size: 12px;
+      color: var(--text-muted);
+      border: none;
+      border-inline-end: 1px solid var(--border);
+      min-height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .seg-btn:last-child {
+      border-inline-end: none;
+    }
+
+    .seg-btn:hover {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    .seg-btn[aria-pressed="true"],
+    .seg-btn.is-active {
+      background: var(--amber-soft);
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    /* Top Command Bar */
+    .cmd-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 0.75rem;
+      padding-block: 0.55rem;
+      padding-inline: 1rem;
+      background: var(--surface);
+      border-block-end: 1px solid var(--border);
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      min-inline-size: 0;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .brand-icon {
+      inline-size: 20px;
+      block-size: 20px;
+      color: var(--amber);
+      flex-shrink: 0;
+    }
+
+    .workspace-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding-block: 0.15rem;
+      padding-inline: 0.45rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--emerald);
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      white-space: nowrap;
+    }
+
+    .select-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .cmd-select {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding-block: 0.35rem;
+      padding-inline-start: 0.6rem;
+      padding-inline-end: 1.75rem;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      min-height: 32px;
+      appearance: none;
+    }
+
+    .cmd-select:hover {
+      border-color: var(--border-strong);
+    }
+
+    .select-caret {
+      position: absolute;
+      inset-inline-end: 0.55rem;
+      pointer-events: none;
+      color: var(--text-muted);
+      font-size: 10px;
+    }
+
+    .cmd-spacer {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+    }
+
+    .filter-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      flex: 1 1 200px;
+      max-inline-size: 320px;
+      min-inline-size: 150px;
+    }
+
+    .filter-input {
+      inline-size: 100%;
+      min-height: 32px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding-block: 0.3rem;
+      padding-inline-start: 0.65rem;
+      padding-inline-end: 2.2rem;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .filter-input::placeholder {
+      color: var(--text-dim);
+    }
+
+    .filter-input:focus {
+      border-color: var(--amber);
+    }
+
+    .kbd-hint {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      line-height: 1;
+      padding-block: 0.2rem;
+      padding-inline: 0.35rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      background: var(--surface-2);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .filter-box .kbd-hint {
+      position: absolute;
+      inset-inline-end: 0.45rem;
+      pointer-events: none;
+    }
+
+    .shortcut-strip {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      color: var(--text-muted);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .shortcut-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .btn-deck {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      min-height: 32px;
+      padding-block: 0.3rem;
+      padding-inline: 0.65rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 12px;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .btn-deck:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-3);
+    }
+
+    .btn-deck[aria-expanded="true"] {
+      border-color: var(--amber);
+      color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+    /* Navigation Tabs Bar */
+    .view-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding-inline: 1rem;
+      background: var(--surface);
+      border-block-end: 1px solid var(--border);
+    }
+
+    .tablist {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: 0;
+    }
+
+    .tab-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding-block: 0.65rem;
+      padding-inline: 0.9rem;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      border: none;
+      border-inline-end: 1px solid var(--border);
+      min-height: 38px;
+      transition: color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .tab-btn:first-child {
+      border-inline-start: 1px solid var(--border);
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      color: var(--amber);
+      background: var(--bg);
+    }
+
+    .tab-btn[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      inset-block-end: -1px;
+      block-size: 2px;
+      background: var(--amber);
+    }
+
+    .tab-count {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding-block: 0.1rem;
+      padding-inline: 0.35rem;
+      border-radius: 3px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .tab-count.is-live {
+      border-color: var(--emerald);
+      color: var(--emerald);
+      background: var(--emerald-soft);
+    }
+
+    .tab-count.is-alert {
+      border-color: var(--rose);
+      color: var(--rose);
+      background: var(--rose-soft);
+    }
+
+    .active-filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+      padding-block: 0.35rem;
+    }
+
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding-block: 0.2rem;
+      padding-inline: 0.5rem;
+      border: 1px solid var(--amber);
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-radius: var(--radius);
+    }
+
+    /* Split-Pane Layout */
+    .deck-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      min-height: calc(100vh - 125px);
+    }
+
+    .deck-shell.is-collapsed {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .main-pane {
+      padding: 0.9rem 1rem 1.5rem;
+      min-inline-size: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .inspector-pane {
+      border-inline-start: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      min-inline-size: 0;
+    }
+
+    .deck-shell.is-collapsed .inspector-pane {
+      display: none;
+    }
+
+    .inspector-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding-block: 0.65rem;
+      padding-inline: 0.85rem;
+      border-block-end: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .inspector-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--amber);
+      margin: 0;
+    }
+
+    .inspector-body {
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      overflow-y: auto;
+    }
+
+    .inspector-empty {
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 1.25rem 0.9rem;
+      color: var(--text-muted);
+      text-align: center;
+      font-size: 12px;
+    }
+
+    /* Panel Primitives */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      min-inline-size: 0;
+    }
+
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding-block: 0.55rem;
+      padding-inline: 0.8rem;
+      border-block-end: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .panel-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* KPI Ledger Strip */
+    .kpi-ledger {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .kpi-cell {
+      padding: 0.7rem 0.8rem;
+      border-inline-end: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      min-inline-size: 0;
+    }
+
+    .kpi-cell:last-child {
+      border-inline-end: none;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kpi-val-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(1.1rem, 1.8vw, 1.45rem);
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--text);
+    }
+
+    .delta-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding-block: 0.1rem;
+      padding-inline: 0.35rem;
+      border-radius: 3px;
+      white-space: nowrap;
+    }
+
+    .delta-pill.is-up {
+      color: var(--emerald);
+      background: var(--emerald-soft);
+    }
+
+    .delta-pill.is-down {
+      color: var(--rose);
+      background: var(--rose-soft);
+    }
+
+    .delta-pill.is-neutral {
+      color: var(--text-muted);
+      background: var(--surface-2);
+    }
+
+    .kpi-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .sparkline {
+      inline-size: 64px;
+      block-size: 18px;
+      flex-shrink: 0;
+    }
+
+    /* Overview Grid: Chart + Map */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 0.9rem;
+    }
+
+    .chart-box {
+      position: relative;
+      padding: 0.75rem 0.8rem 0.65rem;
+    }
+
+    .chart-svg {
+      display: block;
+      inline-size: 100%;
+      block-size: auto;
+      overflow: visible;
+      user-select: none;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.85rem;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .legend-swatch {
+      inline-size: 12px;
+      block-size: 2px;
+      display: inline-block;
+    }
+
+    .legend-swatch.is-dashed {
+      border-block-start: 2px dashed var(--sky);
+      block-size: 0;
+    }
+
+    /* World Map */
+    .map-box {
+      position: relative;
+      padding: 0.65rem 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .map-svg {
+      display: block;
+      inline-size: 100%;
+      block-size: auto;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .country-shape {
+      stroke: var(--map-stroke);
+      stroke-width: 0.9;
+      transition: fill 0.15s ease, stroke 0.15s ease, opacity 0.15s ease;
+      cursor: pointer;
+    }
+
+    .country-shape:hover,
+    .country-shape:focus-visible {
+      stroke: var(--amber);
+      stroke-width: 1.8;
+      outline: none;
+    }
+
+    .country-shape.is-selected {
+      stroke: var(--amber);
+      stroke-width: 2.1;
+    }
+
+    .map-scale {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .scale-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .scale-stops {
+      display: flex;
+      gap: 2px;
+    }
+
+    .scale-stop {
+      inline-size: 14px;
+      block-size: 8px;
+      border-radius: 1px;
+    }
+
+    /* Breakdown Dual Columns */
+    .breakdown-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.9rem;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      max-inline-size: 100%;
+    }
+
+    table.ledger-table {
+      inline-size: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: start;
+    }
+
+    .ledger-table th {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      padding-block: 0.45rem;
+      padding-inline: 0.7rem;
+      border-block-end: 1px solid var(--border);
+      text-align: start;
+      white-space: nowrap;
+    }
+
+    .ledger-table th.is-num,
+    .ledger-table td.is-num {
+      text-align: end;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ledger-table td {
+      padding-block: 0.45rem;
+      padding-inline: 0.7rem;
+      border-block-end: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    .ledger-table tbody tr:last-child td {
+      border-block-end: none;
+    }
+
+    .ledger-table tbody tr.is-clickable {
+      cursor: pointer;
+      transition: background-color 0.1s ease;
+    }
+
+    .ledger-table tbody tr.is-clickable:hover {
+      background: var(--surface-2);
+    }
+
+    .ledger-table tbody tr.is-selected {
+      background: var(--amber-soft);
+    }
+
+    .bar-cell {
+      position: relative;
+    }
+
+    .bar-fill {
+      position: absolute;
+      inset-block: 3px;
+      inset-inline-start: 0.4rem;
+      background: var(--amber-soft);
+      border-radius: 2px;
+      pointer-events: none;
+    }
+
+    .bar-fill.is-emerald {
+      background: var(--emerald-soft);
+    }
+
+    .bar-label {
+      position: relative;
+      z-index: 1;
+      display: inline-block;
+      max-inline-size: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      vertical-align: bottom;
+    }
+
+    /* Realtime View */
+    .realtime-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .pulse-dot {
+      display: inline-block;
+      inline-size: 8px;
+      block-size: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+      animation: pulse-ring 1.8s infinite;
+    }
+
+    .pulse-dot.is-paused {
+      background: var(--amber);
+      animation: none;
+      box-shadow: none;
+    }
+
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+      70% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .pulse-dot { animation: none; }
+    }
+
+    .histogram-wrap {
+      padding: 0.75rem 0.8rem;
+    }
+
+    /* Events View */
+    .events-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: 0.9rem;
+    }
+
+    .prop-card {
+      padding: 0.75rem 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .prop-group-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--amber);
+      margin: 0 0 0.4rem;
+    }
+
+    .prop-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.35rem 0.6rem;
+      align-items: center;
+      margin-block-end: 0.35rem;
+      font-size: 12px;
+    }
+
+    .prop-meter {
+      grid-column: 1 / -1;
+      block-size: 5px;
+      background: var(--surface-2);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .prop-meter > span {
+      display: block;
+      block-size: 100%;
+      background: var(--emerald);
+    }
+
+    /* Funnels View */
+    .funnel-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.75rem 0.85rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .funnel-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      padding: 0.85rem;
+    }
+
+    .funnel-step {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg);
+      padding: 0.7rem 0.85rem;
+      display: grid;
+      grid-template-columns: minmax(0, 220px) minmax(0, 1fr) auto;
+      gap: 0.75rem;
+      align-items: center;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .funnel-step:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+
+    .funnel-step.is-selected {
+      border-color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+    .funnel-bar-track {
+      block-size: 24px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .funnel-bar-fill {
+      block-size: 100%;
+      background: linear-gradient(90deg, var(--amber), var(--emerald));
+      transition: inline-size 0.25s ease;
+    }
+
+    .funnel-metrics {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    /* Errors View */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding-block: 0.15rem;
+      padding-inline: 0.45rem;
+      border-radius: 3px;
+      border: 1px solid transparent;
+    }
+
+    .status-badge.is-unresolved {
+      color: var(--rose);
+      background: var(--rose-soft);
+      border-color: var(--rose);
+    }
+
+    .status-badge.is-resolved {
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      border-color: var(--emerald);
+    }
+
+    .status-badge.is-ignored {
+      color: var(--text-muted);
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+    }
+
+    /* Inspector Details */
+    .insp-kv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem;
+    }
+
+    .insp-stat {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.5rem 0.6rem;
+    }
+
+    .insp-stat-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .insp-stat-val {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      margin-block-start: 0.15rem;
+    }
+
+    .stack-trace {
+      margin: 0;
+      padding: 0.65rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.5;
+      overflow-x: auto;
+      white-space: pre;
+      color: var(--text);
+    }
+
+    .insp-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .btn-action {
+      min-height: 32px;
+      padding-block: 0.3rem;
+      padding-inline: 0.65rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .btn-action:hover {
+      background: var(--surface-3);
+    }
+
+    .btn-action.is-primary {
+      border-color: var(--emerald);
+      background: var(--emerald-soft);
+      color: var(--emerald);
+    }
+
+    .btn-action.is-amber {
+      border-color: var(--amber);
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    /* Floating Tooltip */
+    .floating-tip {
+      position: fixed;
+      z-index: 50;
+      pointer-events: none;
+      background: var(--surface);
+      border: 1px solid var(--amber);
+      border-radius: var(--radius);
+      padding: 0.45rem 0.6rem;
+      box-shadow: var(--shadow);
+      font-size: 11px;
+      min-inline-size: 150px;
+      display: none;
+    }
+
+    .floating-tip.is-visible {
+      display: block;
+    }
+
+    .sr-only {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    /* Responsive Rules */
+    @media (max-width: 1160px) {
+      .deck-shell {
+        grid-template-columns: minmax(0, 1fr) 310px;
+      }
+      .kpi-ledger {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .kpi-cell {
+        border-block-end: 1px solid var(--border);
+      }
+      .telemetry-grid,
+      .events-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 920px) {
+      .deck-shell {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .inspector-pane {
+        border-inline-start: none;
+        border-block-start: 1px solid var(--border);
+      }
+      .breakdown-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .shortcut-strip {
+        display: none;
+      }
+      .funnel-step {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.45rem;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .preview-bar,
+      .cmd-bar,
+      .view-nav {
+        padding-inline: 0.65rem;
+      }
+      .main-pane {
+        padding: 0.65rem;
+      }
+      .seg-btn,
+      .btn-deck,
+      .tab-btn,
+      .cmd-select,
+      .filter-input,
+      .btn-action,
+      .preview-link,
+      .filter-chip,
+      .funnel-step {
+        min-height: 44px;
+        min-width: 44px;
+      }
+      .ledger-table tbody tr.is-clickable td {
+        padding-block: 0.7rem;
+      }
+      .kpi-ledger {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .realtime-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .realtime-strip .kpi-cell {
+        border-block-end: 1px solid var(--border);
+      }
+      .filter-box {
+        max-inline-size: none;
+        flex: 1 1 100%;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .kpi-ledger,
+      .realtime-strip {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .kpi-cell {
+        border-inline-end: none;
+      }
+      .insp-kv-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Mockup Preview Controls -->
+  <div class="preview-bar" role="region" aria-label="Mockup Preview Controls">
+    <div class="preview-bar__group">
+      <span class="preview-label" data-i18n="previewControls">Mockup Preview Controls</span>
+      <a class="preview-link" href="index.html" data-i18n="allMockups">All Mockups</a>
+    </div>
+    <div class="preview-bar__group">
+      <div class="seg-control" role="group" aria-label="Theme">
+        <button type="button" class="seg-btn" id="themeDarkBtn" data-theme-choice="dark" aria-pressed="true">Dark</button>
+        <button type="button" class="seg-btn" id="themeLightBtn" data-theme-choice="light" aria-pressed="false">Light</button>
+      </div>
+      <div class="seg-control" role="group" aria-label="Locale">
+        <button type="button" class="seg-btn" data-locale-choice="en-US" aria-pressed="true">en-US</button>
+        <button type="button" class="seg-btn" data-locale-choice="ja-JP" aria-pressed="false">日本語</button>
+        <button type="button" class="seg-btn" data-locale-choice="he-IL" aria-pressed="false">עברית (RTL)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Command Bar -->
+  <header class="cmd-bar">
+    <div class="brand-cluster">
+      <span class="brand-mark">
+        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path>
+        </svg>
+        <span data-i18n="brandTitle">FATHOM // CARTOGRAPHER</span>
+      </span>
+      <div class="select-wrap">
+        <label class="sr-only" for="siteSelect" data-i18n="siteLabel">Site</label>
+        <select id="siteSelect" class="cmd-select">
+          <option value="example">example.com</option>
+          <option value="docs">docs.example.com</option>
+          <option value="api">api.fathom.sh</option>
+        </select>
+        <span class="select-caret" aria-hidden="true">▾</span>
+      </div>
+      <span class="workspace-badge" id="workspaceBadge">PROD · US-EAST</span>
+    </div>
+
+    <div class="filter-box">
+      <label class="sr-only" for="filterInput" data-i18n="filterLabel">Filter</label>
+      <input id="filterInput" class="filter-input" type="search" autocomplete="off" spellcheck="false" placeholder="Filter paths, countries, events…">
+      <span class="kbd-hint" aria-hidden="true">/</span>
+    </div>
+
+    <div class="seg-control" role="group" id="rangeControl" aria-label="Date Range">
+      <button type="button" class="seg-btn" data-range="24h" aria-pressed="false">24h</button>
+      <button type="button" class="seg-btn" data-range="7d" aria-pressed="true">7d</button>
+      <button type="button" class="seg-btn" data-range="30d" aria-pressed="false">30d</button>
+      <button type="button" class="seg-btn" data-range="90d" aria-pressed="false">90d</button>
+    </div>
+
+    <div class="cmd-spacer"></div>
+
+    <div class="shortcut-strip" aria-hidden="true">
+      <span class="shortcut-item"><span class="kbd-hint">/</span> <span data-i18n="kbdFilter">Filter</span></span>
+      <span class="shortcut-item"><span class="kbd-hint">1-4</span> <span data-i18n="kbdRange">Range</span></span>
+      <span class="shortcut-item"><span class="kbd-hint">T</span> <span data-i18n="kbdTheme">Theme</span></span>
+    </div>
+
+    <button type="button" class="btn-deck" id="inspectorToggleBtn" aria-expanded="true" aria-controls="inspectorPane">
+      <span data-i18n="inspectorBtn">Inspector</span>
+      <span class="kbd-hint" aria-hidden="true">I</span>
+    </button>
+  </header>
+
+  <!-- Product Views Navigation -->
+  <nav class="view-nav" aria-label="Telemetry Views">
+    <div class="tablist" role="tablist" id="viewTablist">
+      <button type="button" class="tab-btn" role="tab" data-view="overview" aria-selected="true">
+        <span data-i18n="tabOverview">Overview</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" data-view="realtime" aria-selected="false">
+        <span data-i18n="tabRealtime">Realtime</span>
+        <span class="tab-count is-live mono" id="navLiveCount">42</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" data-view="events" aria-selected="false">
+        <span data-i18n="tabEvents">Events</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" data-view="funnels" aria-selected="false">
+        <span data-i18n="tabFunnels">Funnels</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" data-view="errors" aria-selected="false">
+        <span data-i18n="tabErrors">Errors</span>
+        <span class="tab-count is-alert mono" id="navErrorCount">4</span>
+      </button>
+    </div>
+    <div class="active-filters" id="activeFilters"></div>
+  </nav>
+
+  <!-- Split-Pane Deck Shell -->
+  <div class="deck-shell" id="deckShell">
+    <main class="main-pane" id="mainPane" tabindex="-1"></main>
+
+    <aside class="inspector-pane" id="inspectorPane" aria-label="Live Inspector">
+      <div class="inspector-head">
+        <h2 class="inspector-title" data-i18n="inspectorTitle">Live Inspector</h2>
+        <button type="button" class="btn-deck" id="inspectorCloseBtn" data-i18n="closeBtn">Close</button>
+      </div>
+      <div class="inspector-body" id="inspectorBody"></div>
+    </aside>
+  </div>
+
+  <div class="floating-tip" id="floatingTip" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* -----------------------------
+         1. Internationalization (3 Locales)
+      ------------------------------ */
+      var I18N = {
+        "en-US": {
+          previewControls: "Mockup Preview Controls",
+          allMockups: "All Mockups",
+          themeDark: "Dark",
+          themeLight: "Light",
+          brandTitle: "FATHOM // CARTOGRAPHER",
+          siteLabel: "Site",
+          filterLabel: "Filter telemetry",
+          filterPlaceholder: "Filter paths, countries, events…",
+          kbdFilter: "Filter",
+          kbdRange: "Range",
+          kbdTheme: "Theme",
+          inspectorBtn: "Inspector",
+          inspectorTitle: "Live Inspector",
+          closeBtn: "Close",
+          inspectorEmpty: "Select any country on the map, table row, custom event, funnel step, or error issue to inspect full telemetry here.",
+          tabOverview: "Overview",
+          tabRealtime: "Realtime",
+          tabEvents: "Events",
+          tabFunnels: "Funnels",
+          tabErrors: "Errors",
+          ranges: { "24h": "24h", "7d": "7d", "30d": "30d", "90d": "90d" },
+          kpiVisitors: "Unique Visitors",
+          kpiPageviews: "Pageviews",
+          kpiBounce: "Bounce Rate",
+          kpiDuration: "Avg. Duration",
+          kpiConversion: "Conversion Rate",
+          vsPrev: "vs prev.",
+          trafficChartTitle: "Traffic Telemetry",
+          seriesCurrent: "Current",
+          seriesPrev: "Previous",
+          metricVisitors: "Visitors",
+          metricPageviews: "Pageviews",
+          worldMapTitle: "Global Telemetry Map",
+          mapHint: "Click country to inspect",
+          mapLow: "Low",
+          mapHigh: "High",
+          shareLabel: "Share",
+          latencyLabel: "Latency",
+          topPages: "Top Pages",
+          referrers: "Referrers",
+          browsers: "Browsers",
+          countries: "Countries",
+          colPath: "Path",
+          colSource: "Source",
+          colBrowser: "Browser",
+          colCountry: "Country",
+          colVisitors: "Visitors",
+          colShare: "Share",
+          colDelta: "Delta",
+          noMatches: "No matching records for active filter.",
+          clearFilter: "Clear filter",
+          filterByItem: "Filter dashboard by item",
+          rtActiveNow: "Active Now",
+          rtEventsMin: "Events / min",
+          rtAvgLatency: "Avg. Latency",
+          rtStreamStatus: "Stream Status",
+          rtLive: "LIVE",
+          rtPaused: "PAUSED",
+          rtPause: "Pause",
+          rtResume: "Resume",
+          rtHistogram: "30-Minute Pulse Histogram",
+          rtStreamLog: "Live Telemetry Stream",
+          rtColTime: "Time",
+          rtColType: "Type",
+          rtColPath: "Path",
+          rtColCountry: "Country",
+          rtColLatency: "Latency",
+          evTotal: "Total Events",
+          evTypes: "Event Types",
+          evPerSession: "Events / Session",
+          evGoalRate: "Goal Rate",
+          evMatrix: "Custom Event Matrix",
+          evExplorer: "Property Key-Value Explorer",
+          evColEvent: "Event",
+          evColCount: "Count",
+          evColUsers: "Users",
+          evColProps: "Avg. Props",
+          evColTrend: "Trend",
+          fnSelect: "Funnel",
+          fnMode: "Evaluation",
+          fnStrict: "Strict Ordered",
+          fnAny: "Any Order",
+          fnOverall: "Overall Conversion",
+          fnMedian: "Median Time",
+          fnStep: "Step",
+          fnEntered: "Entered",
+          fnConverted: "Converted",
+          fnDropoff: "Drop-off",
+          erAll: "All",
+          erUnresolved: "Unresolved",
+          erResolved: "Resolved",
+          erIgnored: "Ignored",
+          errorHint: "Click issue to inspect",
+          erColIssue: "Issue",
+          erColRoute: "Route",
+          erColStatus: "Status",
+          erColEvents: "Events",
+          erColUsers: "Users",
+          erColLastSeen: "Last Seen",
+          erResolve: "Resolve",
+          erIgnore: "Ignore",
+          erReopen: "Reopen",
+          erStackTrace: "Stack Trace",
+          erMetadata: "Environment Metadata",
+          erCopied: "Copied!",
+          erCopyStack: "Copy Trace",
+          inspCountry: "Country Telemetry",
+          inspPage: "Page Telemetry",
+          inspReferrer: "Referrer Telemetry",
+          inspBrowser: "Browser Telemetry",
+          inspEvent: "Custom Event Telemetry",
+          inspFunnel: "Funnel Step Diagnostics",
+          inspRealtime: "Live Request Frame",
+          inspError: "Error Issue Inspector",
+          inspTopExit: "Top Exit Paths",
+          inspProperties: "Observed Properties",
+          countryNames: {
+            US: "United States", CA: "Canada", MX: "Mexico", BR: "Brazil", AR: "Argentina",
+            GB: "United Kingdom", FR: "France", DE: "Germany", NL: "Netherlands", SE: "Sweden",
+            ES: "Spain", IT: "Italy", PL: "Poland", IL: "Israel", IN: "India",
+            CN: "China", JP: "Japan", KR: "South Korea", SG: "Singapore", AU: "Australia",
+            ZA: "South Africa"
+          },
+          funnelNames: {
+            onboarding: "Onboarding & First Site",
+            upgrade: "Checkout & Pro Upgrade",
+            cli: "CLI Auth & Token Flow"
+          },
+          funnelSteps: {
+            onboarding: ["Landing Visit", "Sign Up Form", "Verify Email", "Install Snippet", "First Event Received"],
+            upgrade: ["Pricing View", "Select Pro Plan", "Billing Details", "Confirm Payment"],
+            cli: ["CLI Install Docs", "Run fathom login", "Browser Authorize", "First Push"]
+          },
+          workspaces: {
+            example: "PROD · US-EAST",
+            docs: "CDN · GLOBAL",
+            api: "EDGE · EU-CENTRAL"
+          }
+        },
+        "ja-JP": {
+          previewControls: "モックアップ表示コントロール",
+          allMockups: "モックアップ一覧",
+          themeDark: "ダーク",
+          themeLight: "ライト",
+          brandTitle: "FATHOM // カルトグラファー",
+          siteLabel: "サイト",
+          filterLabel: "テレメトリを絞り込む",
+          filterPlaceholder: "パス・国・イベントで絞り込み…",
+          kbdFilter: "検索",
+          kbdRange: "期間",
+          kbdTheme: "テーマ",
+          inspectorBtn: "インスペクタ",
+          inspectorTitle: "ライブインスペクタ",
+          closeBtn: "閉じる",
+          inspectorEmpty: "地図上の国、表の行、イベント、ファネル段階、またはエラーを選択すると詳細テレメトリが表示されます。",
+          tabOverview: "概要",
+          tabRealtime: "リアルタイム",
+          tabEvents: "イベント",
+          tabFunnels: "ファネル",
+          tabErrors: "エラー",
+          ranges: { "24h": "24時間", "7d": "7日間", "30d": "30日間", "90d": "90日間" },
+          kpiVisitors: "ユニーク訪問者",
+          kpiPageviews: "ページビュー",
+          kpiBounce: "直帰率",
+          kpiDuration: "平均滞在時間",
+          kpiConversion: "コンバージョン率",
+          vsPrev: "前期比",
+          trafficChartTitle: "トラフィック推移",
+          seriesCurrent: "当期",
+          seriesPrev: "前期",
+          metricVisitors: "訪問者数",
+          metricPageviews: "PV数",
+          worldMapTitle: "世界トラフィック地図",
+          mapHint: "国をクリックして詳細表示",
+          mapLow: "低",
+          mapHigh: "高",
+          shareLabel: "シェア",
+          latencyLabel: "レイテンシ",
+          topPages: "人気ページ",
+          referrers: "リファラー",
+          browsers: "ブラウザ",
+          countries: "国・地域",
+          colPath: "パス",
+          colSource: "参照元",
+          colBrowser: "ブラウザ",
+          colCountry: "国・地域",
+          colVisitors: "訪問者",
+          colShare: "割合",
+          colDelta: "増減",
+          noMatches: "一致するレコードがありません。",
+          clearFilter: "フィルタ解除",
+          filterByItem: "この項目で絞り込む",
+          rtActiveNow: "現在のアクティブ",
+          rtEventsMin: "イベント / 分",
+          rtAvgLatency: "平均レイテンシ",
+          rtStreamStatus: "ストリーム状態",
+          rtLive: "ライブ",
+          rtPaused: "一時停止",
+          rtPause: "一時停止",
+          rtResume: "再開",
+          rtHistogram: "過去30分パルス推移",
+          rtStreamLog: "ライブテレメトリログ",
+          rtColTime: "時刻",
+          rtColType: "種別",
+          rtColPath: "パス",
+          rtColCountry: "国",
+          rtColLatency: "レイテンシ",
+          evTotal: "総イベント数",
+          evTypes: "イベント種別",
+          evPerSession: "イベント / セッション",
+          evGoalRate: "目標達成率",
+          evMatrix: "カスタムイベント一覧",
+          evExplorer: "プロパティ値エクスプローラー",
+          evColEvent: "イベント名",
+          evColCount: "回数",
+          evColUsers: "ユーザー",
+          evColProps: "平均プロパティ",
+          evColTrend: "推移",
+          fnSelect: "ファネル",
+          fnMode: "評価モード",
+          fnStrict: "厳密な順序",
+          fnAny: "順不同",
+          fnOverall: "全体コンバージョン",
+          fnMedian: "中央値時間",
+          fnStep: "ステップ",
+          fnEntered: "到達",
+          fnConverted: "通過",
+          fnDropoff: "離脱率",
+          erAll: "すべて",
+          erUnresolved: "未解決",
+          erResolved: "解決済み",
+          erIgnored: "無視",
+          errorHint: "エラーをクリックして詳細表示",
+          erColIssue: "エラー概要",
+          erColRoute: "ルート",
+          erColStatus: "状態",
+          erColEvents: "発生数",
+          erColUsers: "影響ユーザー",
+          erColLastSeen: "最終発生",
+          erResolve: "解決済みにする",
+          erIgnore: "無視する",
+          erReopen: "再オープン",
+          erStackTrace: "スタックトレース",
+          erMetadata: "環境メタデータ",
+          erCopied: "コピー完了",
+          erCopyStack: "トレースをコピー",
+          inspCountry: "国別テレメトリ",
+          inspPage: "ページ詳細",
+          inspReferrer: "リファラー詳細",
+          inspBrowser: "ブラウザ詳細",
+          inspEvent: "イベント詳細",
+          inspFunnel: "ファネル段階診断",
+          inspRealtime: "ライブリクエスト詳細",
+          inspError: "エラー詳細インスペクタ",
+          inspTopExit: "主な離脱パス",
+          inspProperties: "観測プロパティ",
+          countryNames: {
+            US: "アメリカ合衆国", CA: "カナダ", MX: "メキシコ", BR: "ブラジル", AR: "アルゼンチン",
+            GB: "イギリス", FR: "フランス", DE: "ドイツ", NL: "オランダ", SE: "スウェーデン",
+            ES: "スペイン", IT: "イタリア", PL: "ポーランド", IL: "イスラエル", IN: "インド",
+            CN: "中国", JP: "日本", KR: "韓国", SG: "シンガポール", AU: "オーストラリア",
+            ZA: "南アフリカ"
+          },
+          funnelNames: {
+            onboarding: "オンボーディングと初回計測",
+            upgrade: "Proプラン購入フロー",
+            cli: "CLI認証とトークン発行"
+          },
+          funnelSteps: {
+            onboarding: ["LP訪問", "登録フォーム", "メール認証", "スニペット設置", "初回イベント受信"],
+            upgrade: ["料金ページ閲覧", "Proプラン選択", "請求情報入力", "決済完了"],
+            cli: ["CLIドキュメント閲覧", "fathom login 実行", "ブラウザ承認", "初回デプロイ"]
+          },
+          workspaces: {
+            example: "本番 · 米国東部",
+            docs: "CDN · グローバル",
+            api: "エッジ · 欧州中央"
+          }
+        },
+        "he-IL": {
+          previewControls: "בקרי תצוגה מקדימה",
+          allMockups: "כל הדגמים",
+          themeDark: "כהה",
+          themeLight: "בהיר",
+          brandTitle: "FATHOM // קרטוגרף",
+          siteLabel: "אתר",
+          filterLabel: "סינון טלמטריה",
+          filterPlaceholder: "סינון נתיבים, מדינות, אירועים…",
+          kbdFilter: "סינון",
+          kbdRange: "טווח",
+          kbdTheme: "ערכת נושא",
+          inspectorBtn: "מפקח",
+          inspectorTitle: "מפקח חי",
+          closeBtn: "סגור",
+          inspectorEmpty: "בחר מדינה במפה, שורה בטבלה, אירוע מותאם, שלב במשפך או שגיאה כדי לבדוק את הטלמטריה המלאה.",
+          tabOverview: "סקירה כללית",
+          tabRealtime: "זמן אמת",
+          tabEvents: "אירועים",
+          tabFunnels: "משפכים",
+          tabErrors: "שגיאות",
+          ranges: { "24h": "24ש", "7d": "7י", "30d": "30י", "90d": "90י" },
+          kpiVisitors: "מבקרים ייחודיים",
+          kpiPageviews: "צפיות בדף",
+          kpiBounce: "שיעור נטישה",
+          kpiDuration: "משך ממוצע",
+          kpiConversion: "שיעור המרה",
+          vsPrev: "מול תקופה קודמת",
+          trafficChartTitle: "טלמטריית תנועה",
+          seriesCurrent: "נוכחי",
+          seriesPrev: "קודם",
+          metricVisitors: "מבקרים",
+          metricPageviews: "צפיות",
+          worldMapTitle: "מפת טלמטריה עולמית",
+          mapHint: "לחץ על מדינה לבדיקה",
+          mapLow: "נמוך",
+          mapHigh: "גבוה",
+          shareLabel: "נתח",
+          latencyLabel: "השהיה",
+          topPages: "דפים מובילים",
+          referrers: "מקורות הפניה",
+          browsers: "דפדפנים",
+          countries: "מדינות",
+          colPath: "נתיב",
+          colSource: "מקור",
+          colBrowser: "דפדפן",
+          colCountry: "מדינה",
+          colVisitors: "מבקרים",
+          colShare: "נתח",
+          colDelta: "שינוי",
+          noMatches: "לא נמצאו רשומות תואמות לסינון.",
+          clearFilter: "נקה סינון",
+          filterByItem: "סנן לוח לפי פריט זה",
+          rtActiveNow: "פעילים כעת",
+          rtEventsMin: "אירועים / דקה",
+          rtAvgLatency: "השהיה ממוצעת",
+          rtStreamStatus: "מצב זרימה",
+          rtLive: "שידור חי",
+          rtPaused: "מושהה",
+          rtPause: "השהה",
+          rtResume: "המשך",
+          rtHistogram: "היסטוגרמת פולס 30 דקות",
+          rtStreamLog: "יומן טלמטריה חי",
+          rtColTime: "שעה",
+          rtColType: "סוג",
+          rtColPath: "נתיב",
+          rtColCountry: "מדינה",
+          rtColLatency: "השהיה",
+          evTotal: "סה״כ אירועים",
+          evTypes: "סוגי אירועים",
+          evPerSession: "אירועים / ביקור",
+          evGoalRate: "שיעור יעדים",
+          evMatrix: "מטריצת אירועים מותאמים",
+          evExplorer: "חוקר מאפייני ערך-מפתח",
+          evColEvent: "אירוע",
+          evColCount: "כמות",
+          evColUsers: "משתמשים",
+          evColProps: "ממוצע מאפיינים",
+          evColTrend: "מגמה",
+          fnSelect: "משפך",
+          fnMode: "מצב הערכה",
+          fnStrict: "סדר קפדני",
+          fnAny: "כל סדר",
+          fnOverall: "המרה כוללת",
+          fnMedian: "זמן חציוני",
+          fnStep: "שלב",
+          fnEntered: "נכנסו",
+          fnConverted: "הומרו",
+          fnDropoff: "נשירה",
+          erAll: "הכל",
+          erUnresolved: "לא פתור",
+          erResolved: "נפתר",
+          erIgnored: "התעלמות",
+          errorHint: "לחץ על תקלה לבדיקה",
+          erColIssue: "תקלה",
+          erColRoute: "נתיב",
+          erColStatus: "סטטוס",
+          erColEvents: "אירועים",
+          erColUsers: "משתמשים",
+          erColLastSeen: "נצפה לאחרונה",
+          erResolve: "סמן כפתור",
+          erIgnore: "התעלם",
+          erReopen: "פתח מחדש",
+          erStackTrace: "עקבת מחסנית",
+          erMetadata: "מטא-נתוני סביבה",
+          erCopied: "הועתק!",
+          erCopyStack: "העתק עקבה",
+          inspCountry: "טלמטריית מדינה",
+          inspPage: "טלמטריית דף",
+          inspReferrer: "טלמטריית מקור הפניה",
+          inspBrowser: "טלמטריית דפדפן",
+          inspEvent: "טלמטריית אירוע מותאם",
+          inspFunnel: "אבחון שלב במשפך",
+          inspRealtime: "מסגרת בקשה חיה",
+          inspError: "מפקח שגיאה",
+          inspTopExit: "נתיבי יציאה מובילים",
+          inspProperties: "מאפיינים שנצפו",
+          countryNames: {
+            US: "ארצות הברית", CA: "קנדה", MX: "מקסיקו", BR: "ברזיל", AR: "ארגנטינה",
+            GB: "בריטניה", FR: "צרפת", DE: "גרמניה", NL: "הולנד", SE: "שוודיה",
+            ES: "ספרד", IT: "איטליה", PL: "פולין", IL: "ישראל", IN: "הודו",
+            CN: "סין", JP: "יפן", KR: "דרום קוריאה", SG: "סינגפור", AU: "אוסטרליה",
+            ZA: "דרום אפריקה"
+          },
+          funnelNames: {
+            onboarding: "קליטה והתקנת אתר ראשון",
+            upgrade: "תהליך רכישת תוכנית Pro",
+            cli: "אימות CLI והנפקת אסימון"
+          },
+          funnelSteps: {
+            onboarding: ["ביקור בדף נחיתה", "טופס הרשמה", "אימות דוא״ל", "התקנת סקריפט", "קבלת אירוע ראשון"],
+            upgrade: ["צפייה בתמחור", "בחירת תוכנית Pro", "פרטי חיוב", "אישור תשלום"],
+            cli: ["תיעוד CLI", "הרצת fathom login", "אישור בדפדפן", "דחיפה ראשונה"]
+          },
+          workspaces: {
+            example: "ייצור · מזרח ארה״ב",
+            docs: "CDN · גלובלי",
+            api: "קצה · מרכז אירופה"
+          }
+        }
+      };
+
+      /* -----------------------------
+         2. Cartographer World Map Polygons (viewBox 0 0 1000 470)
+      ------------------------------ */
+      var WORLD_BACKDROP = [
+        "M55,95 L180,60 L265,78 L250,155 L205,190 L165,245 L135,235 L95,180 Z",
+        "M215,248 L272,262 L322,315 L292,402 L245,440 L224,380 L212,300 Z",
+        "M435,72 L565,62 L608,112 L578,162 L458,164 L428,125 Z",
+        "M442,182 L542,186 L588,242 L565,332 L525,388 L475,355 L455,270 L424,225 Z",
+        "M585,68 L855,68 L915,135 L865,220 L775,260 L675,262 L605,205 L580,130 Z",
+        "M785,310 L895,305 L920,382 L845,405 L778,365 Z"
+      ];
+
+      var COUNTRY_SHAPES = [
+        { code: "CA", cx: 165, cy: 105, d: "M78,86 L172,64 L248,76 L236,125 L108,125 L82,110 Z" },
+        { code: "US", cx: 160, cy: 156, d: "M88,127 L234,127 L226,178 L175,188 L120,178 L92,158 Z" },
+        { code: "MX", cx: 145, cy: 205, d: "M118,180 L172,188 L166,225 L134,218 Z" },
+        { code: "BR", cx: 276, cy: 318, d: "M242,272 L306,288 L318,342 L282,368 L244,335 Z" },
+        { code: "AR", cx: 255, cy: 392, d: "M242,365 L278,372 L262,434 L240,428 Z" },
+        { code: "GB", cx: 446, cy: 112, d: "M436,98 L456,96 L458,125 L438,125 Z" },
+        { code: "FR", cx: 468, cy: 138, d: "M452,126 L484,126 L482,152 L452,148 Z" },
+        { code: "ES", cx: 448, cy: 158, d: "M434,148 L464,150 L460,170 L432,168 Z" },
+        { code: "NL", cx: 484, cy: 116, d: "M474,108 L492,108 L492,124 L474,124 Z" },
+        { code: "DE", cx: 500, cy: 124, d: "M486,112 L516,112 L514,142 L486,140 Z" },
+        { code: "SE", cx: 516, cy: 86, d: "M504,68 L528,68 L526,106 L504,104 Z" },
+        { code: "PL", cx: 530, cy: 120, d: "M518,110 L544,110 L544,134 L518,134 Z" },
+        { code: "IT", cx: 504, cy: 154, d: "M492,142 L516,144 L518,170 L498,168 Z" },
+        { code: "IL", cx: 568, cy: 186, d: "M560,176 L576,176 L576,198 L560,198 Z" },
+        { code: "ZA", cx: 530, cy: 362, d: "M508,344 L552,344 L544,382 L512,378 Z" },
+        { code: "IN", cx: 682, cy: 214, d: "M652,180 L712,184 L702,248 L674,256 L656,222 Z" },
+        { code: "CN", cx: 760, cy: 162, d: "M702,122 L818,124 L824,188 L754,202 L704,174 Z" },
+        { code: "KR", cx: 834, cy: 162, d: "M826,152 L842,152 L842,174 L826,174 Z" },
+        { code: "JP", cx: 866, cy: 156, d: "M852,134 L878,136 L876,178 L854,174 Z" },
+        { code: "SG", cx: 758, cy: 266, d: "M746,256 L770,256 L770,276 L746,276 Z" },
+        { code: "AU", cx: 848, cy: 348, d: "M792,314 L892,310 L906,368 L858,392 L796,368 Z" }
+      ];
+
+      /* -----------------------------
+         3. Telemetry Data Store
+      ------------------------------ */
+      var SITE_BASE = {
+        example: {
+          visitors: 148920,
+          pageviews: 492310,
+          bounce: 34.2,
+          durationSec: 214,
+          conversion: 4.82,
+          deltas: { visitors: 14.2, pageviews: 18.7, bounce: -2.4, duration: 9.1, conversion: 0.64 },
+          activeNow: 42,
+          eventsMin: 184,
+          avgLatency: 38,
+          pages: [
+            { path: "/", share: 0.28, delta: 11.4, avgTime: 164, bounce: 31.2 },
+            { path: "/docs/getting-started", share: 0.19, delta: 24.8, avgTime: 292, bounce: 22.1 },
+            { path: "/pricing", share: 0.14, delta: 8.6, avgTime: 188, bounce: 36.4 },
+            { path: "/changelog", share: 0.11, delta: 31.2, avgTime: 245, bounce: 28.0 },
+            { path: "/blog/privacy-first-telemetry", share: 0.09, delta: -4.1, avgTime: 318, bounce: 41.5 },
+            { path: "/login", share: 0.07, delta: 5.3, avgTime: 64, bounce: 18.2 }
+          ],
+          referrers: [
+            { source: "github.com", share: 0.31, delta: 19.4, conv: 6.2 },
+            { source: "google.com", share: 0.24, delta: 9.8, conv: 4.1 },
+            { source: "news.ycombinator.com", share: 0.16, delta: 42.1, conv: 5.7 },
+            { source: "lobste.rs", share: 0.09, delta: 12.0, conv: 7.4 },
+            { source: "x.com", share: 0.08, delta: -3.2, conv: 2.9 },
+            { source: "(direct)", share: 0.12, delta: 6.1, conv: 5.1 }
+          ],
+          browsers: [
+            { name: "Firefox", share: 0.34, delta: 4.8, ver: "133.0" },
+            { name: "Chrome", share: 0.32, delta: -1.2, ver: "131.0" },
+            { name: "Safari", share: 0.18, delta: 2.9, ver: "18.2" },
+            { name: "Edge", share: 0.09, delta: 0.8, ver: "131.0" },
+            { name: "Arc / Brave", share: 0.07, delta: 14.5, ver: "1.72" }
+          ],
+          countryWeights: {
+            US: 0.31, DE: 0.13, JP: 0.11, GB: 0.09, IL: 0.07, CA: 0.06, FR: 0.05,
+            NL: 0.04, AU: 0.04, IN: 0.03, SE: 0.02, BR: 0.02, SG: 0.015, KR: 0.015
+          }
+        },
+        docs: {
+          visitors: 84210,
+          pageviews: 312450,
+          bounce: 26.8,
+          durationSec: 278,
+          conversion: 6.15,
+          deltas: { visitors: 22.5, pageviews: 27.3, bounce: -4.1, duration: 12.4, conversion: 1.12 },
+          activeNow: 29,
+          eventsMin: 122,
+          avgLatency: 24,
+          pages: [
+            { path: "/docs/api/events", share: 0.25, delta: 28.4, avgTime: 340, bounce: 19.8 },
+            { path: "/docs/self-hosting/docker", share: 0.22, delta: 16.9, avgTime: 312, bounce: 24.0 },
+            { path: "/docs/cli/reference", share: 0.18, delta: 19.2, avgTime: 265, bounce: 21.3 },
+            { path: "/docs/sdk/typescript", share: 0.14, delta: 34.0, avgTime: 294, bounce: 25.4 },
+            { path: "/docs/migrations/v3", share: 0.12, delta: -2.6, avgTime: 215, bounce: 29.1 }
+          ],
+          referrers: [
+            { source: "google.com", share: 0.39, delta: 15.1, conv: 6.8 },
+            { source: "github.com", share: 0.29, delta: 26.2, conv: 7.5 },
+            { source: "example.com", share: 0.19, delta: 18.0, conv: 8.1 },
+            { source: "stackoverflow.com", share: 0.07, delta: 4.5, conv: 4.9 },
+            { source: "(direct)", share: 0.06, delta: 3.1, conv: 5.4 }
+          ],
+          browsers: [
+            { name: "Chrome", share: 0.41, delta: 2.1, ver: "131.0" },
+            { name: "Firefox", share: 0.31, delta: 7.4, ver: "133.0" },
+            { name: "Safari", share: 0.15, delta: 1.4, ver: "18.2" },
+            { name: "Edge", share: 0.08, delta: -0.9, ver: "131.0" },
+            { name: "Arc / Brave", share: 0.05, delta: 9.8, ver: "1.72" }
+          ],
+          countryWeights: {
+            US: 0.27, JP: 0.15, DE: 0.14, GB: 0.08, IN: 0.07, IL: 0.06, CA: 0.05,
+            FR: 0.04, NL: 0.04, AU: 0.03, KR: 0.03, SG: 0.02, BR: 0.02
+          }
+        },
+        api: {
+          visitors: 31480,
+          pageviews: 118940,
+          bounce: 18.4,
+          durationSec: 192,
+          conversion: 8.94,
+          deltas: { visitors: 7.8, pageviews: 11.2, bounce: -1.3, duration: 5.6, conversion: 0.42 },
+          activeNow: 18,
+          eventsMin: 410,
+          avgLatency: 19,
+          pages: [
+            { path: "/v1/collect", share: 0.36, delta: 9.1, avgTime: 120, bounce: 12.1 },
+            { path: "/v1/funnels/query", share: 0.21, delta: 14.3, avgTime: 245, bounce: 16.4 },
+            { path: "/status", share: 0.16, delta: 2.2, avgTime: 95, bounce: 22.8 },
+            { path: "/openapi.json", share: 0.15, delta: 18.5, avgTime: 180, bounce: 19.0 },
+            { path: "/webhooks/verify", share: 0.12, delta: -1.8, avgTime: 210, bounce: 20.5 }
+          ],
+          referrers: [
+            { source: "docs.example.com", share: 0.44, delta: 12.4, conv: 9.8 },
+            { source: "github.com", share: 0.24, delta: 8.9, conv: 8.4 },
+            { source: "(direct)", share: 0.21, delta: 5.2, conv: 9.1 },
+            { source: "postman.com", share: 0.11, delta: 16.7, conv: 7.2 }
+          ],
+          browsers: [
+            { name: "Chrome", share: 0.48, delta: 1.5, ver: "131.0" },
+            { name: "Firefox", share: 0.26, delta: 3.1, ver: "133.0" },
+            { name: "Safari", share: 0.12, delta: -0.5, ver: "18.2" },
+            { name: "Edge", share: 0.08, delta: 2.0, ver: "131.0" },
+            { name: "Curl / SDK", share: 0.06, delta: 21.0, ver: "8.10" }
+          ],
+          countryWeights: {
+            DE: 0.22, US: 0.21, NL: 0.12, GB: 0.11, JP: 0.09, IL: 0.08, FR: 0.06,
+            SE: 0.04, SG: 0.04, CA: 0.03
+          }
+        }
+      };
+
+      var RANGE_FACTOR = {
+        "24h": { mult: 0.16, points: 24, unit: "h" },
+        "7d":  { mult: 1.0,  points: 14, unit: "d" },
+        "30d": { mult: 4.15, points: 30, unit: "d" },
+        "90d": { mult: 11.8, points: 18, unit: "w" }
+      };
+
+      var COUNTRY_LATENCY = {
+        US: 34, CA: 41, MX: 68, BR: 112, AR: 134, GB: 28, FR: 31, DE: 24,
+        NL: 21, SE: 29, ES: 39, IT: 36, PL: 33, IL: 48, IN: 84, CN: 142,
+        JP: 44, KR: 49, SG: 52, AU: 78, ZA: 118
+      };
+
+      var CUSTOM_EVENTS = [
+        {
+          name: "site_created", count: 14820, users: 11240, avgProps: 3.4, trend: 18.4,
+          props: {
+            plan: [["pro", 58], ["free", 31], ["team", 11]],
+            region: [["us-east", 49], ["eu-central", 34], ["ap-northeast", 17]]
+          }
+        },
+        {
+          name: "snippet_verified", count: 12190, users: 9810, avgProps: 4.1, trend: 12.7,
+          props: {
+            framework: [["nextjs", 42], ["astro", 24], ["sveltekit", 19], ["static", 15]],
+            transport: [["beacon", 76], ["fetch", 24]]
+          }
+        },
+        {
+          name: "checkout_started", count: 4380, users: 3920, avgProps: 2.8, trend: 9.2,
+          props: {
+            billing: [["annual", 67], ["monthly", 33]],
+            currency: [["USD", 61], ["EUR", 24], ["JPY", 15]]
+          }
+        },
+        {
+          name: "cli_token_issued", count: 3640, users: 2410, avgProps: 3.0, trend: 26.1,
+          props: {
+            os: [["linux", 52], ["macos", 39], ["windows", 9]],
+            scope: [["read:metrics", 62], ["admin:write", 38]]
+          }
+        },
+        {
+          name: "export_csv_clicked", count: 1920, users: 1180, avgProps: 2.2, trend: -3.4,
+          props: {
+            range: [["30d", 48], ["7d", 34], ["90d", 18]],
+            format: [["csv", 71], ["json", 29]]
+          }
+        }
+      ];
+
+      var FUNNEL_BASE = {
+        onboarding: {
+          medianSec: 412,
+          strict: [42500, 19840, 16120, 11480, 9410],
+          any:    [42500, 22410, 18900, 13840, 11620],
+          exits:  ["/pricing", "/docs/privacy", "/login", "/docs/install", "/dashboard"]
+        },
+        upgrade: {
+          medianSec: 238,
+          strict: [18400, 7420, 4180, 3290],
+          any:    [18400, 8110, 4760, 3680],
+          exits:  ["/pricing", "/compare", "/checkout/card", "/billing/confirm"]
+        },
+        cli: {
+          medianSec: 165,
+          strict: [9800, 6120, 4980, 4110],
+          any:    [9800, 6680, 5420, 4490],
+          exits:  ["/docs/cli", "/auth/device", "/auth/callback", "/projects"]
+        }
+      };
+
+      var INITIAL_ERRORS = [
+        {
+          id: "ERR-4091",
+          title: "TypeError: Cannot read properties of undefined (reading 'buckets')",
+          route: "/api/v1/series/query",
+          status: "unresolved",
+          events: 1482,
+          users: 314,
+          lastSeenMin: 4,
+          severity: "critical",
+          browser: "Firefox 133.0",
+          os: "Linux x86_64",
+          release: "v3.5.2-rc4 (8f2a91c)",
+          region: "eu-central",
+          stack: [
+            "TypeError: Cannot read properties of undefined (reading 'buckets')",
+            "    at normalizeHistogram (/srv/app/src/telemetry/series.ts:142:28)",
+            "    at aggregateWindow (/srv/app/src/telemetry/series.ts:89:14)",
+            "    at async handleSeriesQuery (/srv/app/src/routes/api/v1/series.ts:54:19)",
+            "    at async routerDispatch (/srv/app/src/server/router.ts:211:9)"
+          ].join("\n")
+        },
+        {
+          id: "ERR-4088",
+          title: "RangeError: Invalid time value in Intl.DateTimeFormat",
+          route: "/dashboard/realtime",
+          status: "unresolved",
+          events: 642,
+          users: 189,
+          lastSeenMin: 11,
+          severity: "high",
+          browser: "Safari 18.2",
+          os: "macOS 15.2",
+          release: "v3.5.2-rc4 (8f2a91c)",
+          region: "ap-northeast",
+          stack: [
+            "RangeError: Invalid time value",
+            "    at DateTimeFormat.format (<anonymous>)",
+            "    at formatBucketStamp (/srv/web/src/lib/format.ts:38:19)",
+            "    at renderPulseBar (/srv/web/src/views/realtime.ts:116:22)"
+          ].join("\n")
+        },
+        {
+          id: "ERR-4079",
+          title: "AbortError: The user aborted a request during site switch",
+          route: "/api/v1/map/choropleth",
+          status: "ignored",
+          events: 419,
+          users: 204,
+          lastSeenMin: 27,
+          severity: "low",
+          browser: "Chrome 131.0",
+          os: "Windows 11",
+          release: "v3.5.1 (4d19c0a)",
+          region: "us-east",
+          stack: [
+            "DOMException: The user aborted a request.",
+            "    at fetchChoropleth (/srv/web/src/api/client.ts:74:11)",
+            "    at switchActiveSite (/srv/web/src/state/store.ts:193:5)"
+          ].join("\n")
+        },
+        {
+          id: "ERR-4064",
+          title: "SQLITE_BUSY: database is locked on WAL checkpoint",
+          route: "/internal/ingest/batch",
+          status: "resolved",
+          events: 93,
+          users: 12,
+          lastSeenMin: 184,
+          severity: "medium",
+          browser: "Node/Worker 22.11",
+          os: "Debian 12",
+          release: "v3.5.1 (4d19c0a)",
+          region: "us-east",
+          stack: [
+            "SqliteError: database is locked",
+            "    at Database.pragma (/srv/ingest/src/db/sqlite.ts:61:15)",
+            "    at flushTelemetryBatch (/srv/ingest/src/worker/flush.ts:104:9)"
+          ].join("\n")
+        },
+        {
+          id: "ERR-4058",
+          title: "CSPViolation: Blocked inline eval in legacy browser extension",
+          route: "/docs/getting-started",
+          status: "unresolved",
+          events: 287,
+          users: 141,
+          lastSeenMin: 43,
+          severity: "medium",
+          browser: "Chrome 131.0",
+          os: "macOS 14.7",
+          release: "v3.5.2-rc4 (8f2a91c)",
+          region: "us-west",
+          stack: [
+            "SecurityPolicyViolationEvent: blockedURI='eval'",
+            "    at reportCspViolation (/srv/web/src/security/csp.ts:29:7)",
+            "    at Document.evalListener (/srv/web/src/security/csp.ts:12:4)"
+          ].join("\n")
+        }
+      ];
+
+      /* -----------------------------
+         4. Application State
+      ------------------------------ */
+      var state = {
+        theme: "dark",
+        locale: "en-US",
+        site: "example",
+        range: "7d",
+        view: "overview",
+        filterText: "",
+        countryFilter: null,
+        chartMetric: "visitors",
+        inspectorOpen: true,
+        inspected: { type: "country", code: "US" },
+        realtimePaused: false,
+        realtimeBuckets: [28, 31, 29, 34, 33, 38, 36, 40, 39, 35, 37, 42, 44, 41, 39, 43, 46, 45, 42, 48, 47, 50, 44, 41, 43, 46, 49, 45, 44, 42],
+        realtimeLog: [
+          { id: "rt-1", time: "12:42:48", type: "pageview", path: "/docs/getting-started", country: "JP", latency: 41 },
+          { id: "rt-2", time: "12:42:45", type: "event", path: "/pricing", country: "DE", latency: 26 },
+          { id: "rt-3", time: "12:42:41", type: "pageview", path: "/", country: "US", latency: 33 },
+          { id: "rt-4", time: "12:42:37", type: "pageview", path: "/changelog", country: "IL", latency: 47 },
+          { id: "rt-5", time: "12:42:32", type: "event", path: "/docs/api/events", country: "GB", latency: 29 },
+          { id: "rt-6", time: "12:42:29", type: "pageview", path: "/blog/privacy-first-telemetry", country: "CA", latency: 39 }
+        ],
+        selectedEvent: "site_created",
+        funnelId: "onboarding",
+        funnelStrict: true,
+        errorFilter: "all",
+        errors: JSON.parse(JSON.stringify(INITIAL_ERRORS))
+      };
+
+      /* -----------------------------
+         5. Helpers & Formatting
+      ------------------------------ */
+      function t(key) {
+        var pack = I18N[state.locale] || I18N["en-US"];
+        return pack[key] !== undefined ? pack[key] : key;
+      }
+
+      function fmtInt(n) {
+        return new Intl.NumberFormat(state.locale, { maximumFractionDigits: 0 }).format(Math.round(n));
+      }
+
+      function fmtDec(n, digits) {
+        return new Intl.NumberFormat(state.locale, {
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits
+        }).format(n);
+      }
+
+      function fmtPct(n, digits) {
+        var d = digits === undefined ? 1 : digits;
+        return fmtDec(n, d) + "%";
+      }
+
+      function fmtSignedPct(n) {
+        var sign = n > 0 ? "+" : "";
+        return sign + fmtDec(n, 1) + "%";
+      }
+
+      function fmtDuration(sec) {
+        var m = Math.floor(sec / 60);
+        var s = Math.round(sec % 60);
+        return m + "m " + (s < 10 ? "0" + s : s) + "s";
+      }
+
+      function esc(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function countryName(code) {
+        var names = (I18N[state.locale] || I18N["en-US"]).countryNames;
+        return names[code] || code;
+      }
+
+      function getScaledSiteData() {
+        var base = SITE_BASE[state.site];
+        var rf = RANGE_FACTOR[state.range];
+        var cf = state.countryFilter ? (base.countryWeights[state.countryFilter] || 0.05) : 1;
+        var mult = rf.mult * cf;
+
+        var visitors = Math.round(base.visitors * mult);
+        var pageviews = Math.round(base.pageviews * mult);
+
+        var countries = Object.keys(base.countryWeights).map(function (code) {
+          var w = base.countryWeights[code];
+          return {
+            code: code,
+            name: countryName(code),
+            visitors: Math.round(base.visitors * rf.mult * w),
+            share: w * 100,
+            delta: ((code.charCodeAt(0) + code.charCodeAt(1)) % 19) - 5.4,
+            latency: COUNTRY_LATENCY[code] || 48
+          };
+        }).sort(function (a, b) { return b.visitors - a.visitors; });
+
+        var pages = base.pages.map(function (p, idx) {
+          return {
+            path: p.path,
+            visitors: Math.max(12, Math.round(visitors * p.share)),
+            share: p.share * 100,
+            delta: p.delta,
+            avgTime: p.avgTime,
+            bounce: p.bounce,
+            rank: idx + 1
+          };
+        });
+
+        var referrers = base.referrers.map(function (r) {
+          return {
+            source: r.source,
+            visitors: Math.max(8, Math.round(visitors * r.share)),
+            share: r.share * 100,
+            delta: r.delta,
+            conv: r.conv
+          };
+        });
+
+        var browsers = base.browsers.map(function (b) {
+          return {
+            name: b.name,
+            ver: b.ver,
+            visitors: Math.max(8, Math.round(visitors * b.share)),
+            share: b.share * 100,
+            delta: b.delta
+          };
+        });
+
+        return {
+          base: base,
+          visitors: visitors,
+          pageviews: pageviews,
+          bounce: base.bounce,
+          durationSec: base.durationSec,
+          conversion: base.conversion,
+          deltas: base.deltas,
+          countries: countries,
+          pages: pages,
+          referrers: referrers,
+          browsers: browsers
+        };
+      }
+
+      function matchesFilter(text) {
+        if (!state.filterText) return true;
+        return String(text).toLowerCase().indexOf(state.filterText.toLowerCase()) !== -1;
+      }
+
+      function buildSeriesPoints(data) {
+        var rf = RANGE_FACTOR[state.range];
+        var count = rf.points;
+        var baseVal = (state.chartMetric === "visitors" ? data.visitors : data.pageviews) / count;
+        var pts = [];
+        var seed = state.site.charCodeAt(0) * 7 + state.range.charCodeAt(0);
+        for (var i = 0; i < count; i++) {
+          var wave = Math.sin((i + seed) * 0.65) * 0.22 + Math.cos(i * 0.4) * 0.12;
+          var trend = (i / Math.max(1, count - 1)) * 0.16;
+          var curr = Math.max(10, Math.round(baseVal * (0.92 + wave + trend)));
+          var prev = Math.max(10, Math.round(curr * (0.84 + Math.sin((i + 2) * 0.8) * 0.08)));
+          var label = rf.unit === "h" ? ((i < 10 ? "0" + i : i) + ":00") : (rf.unit === "w" ? "W" + (i + 1) : "D" + (i + 1));
+          pts.push({ label: label, current: curr, prev: prev });
+        }
+        return pts;
+      }
+
+      /* -----------------------------
+         6. DOM References
+      ------------------------------ */
+      var htmlEl = document.documentElement;
+      var mainPane = document.getElementById("mainPane");
+      var inspectorBody = document.getElementById("inspectorBody");
+      var deckShell = document.getElementById("deckShell");
+      var inspectorToggleBtn = document.getElementById("inspectorToggleBtn");
+      var inspectorCloseBtn = document.getElementById("inspectorCloseBtn");
+      var filterInput = document.getElementById("filterInput");
+      var siteSelect = document.getElementById("siteSelect");
+      var workspaceBadge = document.getElementById("workspaceBadge");
+      var activeFiltersEl = document.getElementById("activeFilters");
+      var floatingTip = document.getElementById("floatingTip");
+      var navLiveCount = document.getElementById("navLiveCount");
+      var navErrorCount = document.getElementById("navErrorCount");
+
+      function showTooltip(x, y, html) {
+        floatingTip.innerHTML = html;
+        floatingTip.classList.add("is-visible");
+        var tipRect = floatingTip.getBoundingClientRect();
+        var left = x + 14;
+        if (left + tipRect.width > window.innerWidth - 10) {
+          left = x - tipRect.width - 14;
+        }
+        var top = y - tipRect.height - 10;
+        if (top < 8) top = y + 16;
+        floatingTip.style.left = Math.max(8, left) + "px";
+        floatingTip.style.top = Math.max(8, top) + "px";
+      }
+
+      function hideTooltip() {
+        floatingTip.classList.remove("is-visible");
+      }
+
+      /* -----------------------------
+         7. Chrome & Locale Sync
+      ------------------------------ */
+      function syncChrome() {
+        htmlEl.setAttribute("data-theme", state.theme);
+        htmlEl.setAttribute("lang", state.locale === "he-IL" ? "he" : state.locale);
+        htmlEl.setAttribute("dir", state.locale === "he-IL" ? "rtl" : "ltr");
+
+        document.querySelectorAll("[data-theme-choice]").forEach(function (btn) {
+          var isMatch = btn.getAttribute("data-theme-choice") === state.theme;
+          btn.setAttribute("aria-pressed", String(isMatch));
+          btn.textContent = btn.getAttribute("data-theme-choice") === "dark" ? t("themeDark") : t("themeLight");
+        });
+
+        document.querySelectorAll("[data-locale-choice]").forEach(function (btn) {
+          btn.setAttribute("aria-pressed", String(btn.getAttribute("data-locale-choice") === state.locale));
+        });
+
+        document.querySelectorAll("[data-range]").forEach(function (btn) {
+          var r = btn.getAttribute("data-range");
+          btn.setAttribute("aria-pressed", String(r === state.range));
+          btn.textContent = t("ranges")[r];
+        });
+
+        document.querySelectorAll("[data-view]").forEach(function (btn) {
+          btn.setAttribute("aria-selected", String(btn.getAttribute("data-view") === state.view));
+        });
+
+        document.querySelectorAll("[data-i18n]").forEach(function (el) {
+          el.textContent = t(el.getAttribute("data-i18n"));
+        });
+
+        filterInput.placeholder = t("filterPlaceholder");
+        workspaceBadge.textContent = t("workspaces")[state.site];
+        deckShell.classList.toggle("is-collapsed", !state.inspectorOpen);
+        inspectorToggleBtn.setAttribute("aria-expanded", String(state.inspectorOpen));
+
+        var unresolvedCount = state.errors.filter(function (e) { return e.status === "unresolved"; }).length;
+        navErrorCount.textContent = fmtInt(unresolvedCount);
+        navLiveCount.textContent = fmtInt(SITE_BASE[state.site].activeNow + (state.realtimeBuckets[state.realtimeBuckets.length - 1] - 42));
+
+        // Active filter chips
+        var chips = "";
+        if (state.countryFilter) {
+          chips += '<button type="button" class="filter-chip" id="clearCountryChip">' +
+            esc(t("colCountry") + ": " + countryName(state.countryFilter) + " (" + state.countryFilter + ")") +
+            ' <span aria-hidden="true">×</span></button>';
+        }
+        if (state.filterText) {
+          chips += '<button type="button" class="filter-chip" id="clearTextChip">' +
+            esc(t("kbdFilter") + ": ") + '<bdi dir="ltr">' + esc(state.filterText) + '</bdi> <span aria-hidden="true">×</span></button>';
+        }
+        activeFiltersEl.innerHTML = chips;
+        var cc = document.getElementById("clearCountryChip");
+        if (cc) cc.addEventListener("click", function () { state.countryFilter = null; renderAll(); });
+        var ct = document.getElementById("clearTextChip");
+        if (ct) ct.addEventListener("click", function () { state.filterText = ""; filterInput.value = ""; renderAll(); });
+      }
+
+      /* -----------------------------
+         8. Renderers: Overview
+      ------------------------------ */
+      function renderSparkline(values, colorVar) {
+        var max = Math.max.apply(null, values);
+        var min = Math.min.apply(null, values);
+        var span = Math.max(1, max - min);
+        var pts = values.map(function (v, i) {
+          var x = (i / (values.length - 1)) * 60 + 2;
+          var y = 16 - ((v - min) / span) * 12;
+          return x.toFixed(1) + "," + y.toFixed(1);
+        }).join(" ");
+        return '<svg class="sparkline" viewBox="0 0 64 18" aria-hidden="true">' +
+          '<polyline fill="none" stroke="' + colorVar + '" stroke-width="1.6" points="' + pts + '" />' +
+          '</svg>';
+      }
+
+      function renderOverview(data) {
+        var kpis = [
+          { label: t("kpiVisitors"), val: fmtInt(data.visitors), delta: data.deltas.visitors, spark: [42, 48, 45, 53, 58, 56, 65], color: "var(--amber)", goodUp: true },
+          { label: t("kpiPageviews"), val: fmtInt(data.pageviews), delta: data.deltas.pageviews, spark: [120, 134, 128, 152, 160, 174, 190], color: "var(--emerald)", goodUp: true },
+          { label: t("kpiBounce"), val: fmtPct(data.bounce, 1), delta: data.deltas.bounce, spark: [38, 37, 36, 36, 35, 34, 34], color: "var(--emerald)", goodUp: false },
+          { label: t("kpiDuration"), val: fmtDuration(data.durationSec), delta: data.deltas.duration, spark: [180, 192, 190, 205, 208, 212, 214], color: "var(--amber)", goodUp: true },
+          { label: t("kpiConversion"), val: fmtPct(data.conversion, 2), delta: data.deltas.conversion, spark: [4.1, 4.3, 4.2, 4.5, 4.6, 4.7, 4.8], color: "var(--emerald)", goodUp: true }
+        ];
+
+        var kpiHtml = '<section class="kpi-ledger" aria-label="KPI Ledger">' + kpis.map(function (k) {
+          var isPos = k.goodUp ? k.delta >= 0 : k.delta <= 0;
+          var cls = isPos ? "is-up" : "is-down";
+          return '<div class="kpi-cell">' +
+            '<div class="kpi-label">' + esc(k.label) + '</div>' +
+            '<div class="kpi-val-row">' +
+              '<span class="kpi-value">' + esc(k.val) + '</span>' +
+              '<span class="delta-pill ' + cls + '"><bdi dir="ltr">' + esc(fmtSignedPct(k.delta)) + '</bdi></span>' +
+            '</div>' +
+            '<div class="kpi-foot">' +
+              '<span>' + esc(t("vsPrev")) + '</span>' +
+              renderSparkline(k.spark, k.color) +
+            '</div>' +
+          '</div>';
+        }).join("") + '</section>';
+
+        // Chart + Map
+        var series = buildSeriesPoints(data);
+        var chartSvg = buildTimeSeriesSvg(series);
+        var mapSvg = buildWorldMapSvg(data.countries);
+
+        var telemetryHtml = '<section class="telemetry-grid">' +
+          '<article class="panel">' +
+            '<div class="panel-head">' +
+              '<h3 class="panel-title">' + esc(t("trafficChartTitle")) + '</h3>' +
+              '<div class="seg-control" role="group" aria-label="Chart Metric">' +
+                '<button type="button" class="seg-btn" data-chart-metric="visitors" aria-pressed="' + (state.chartMetric === "visitors") + '">' + esc(t("metricVisitors")) + '</button>' +
+                '<button type="button" class="seg-btn" data-chart-metric="pageviews" aria-pressed="' + (state.chartMetric === "pageviews") + '">' + esc(t("metricPageviews")) + '</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="chart-box">' +
+              '<div class="legend-row" style="margin-block-end:0.45rem;">' +
+                '<span class="legend-item"><span class="legend-swatch" style="background:var(--amber);"></span>' + esc(t("seriesCurrent")) + '</span>' +
+                '<span class="legend-item"><span class="legend-swatch is-dashed"></span>' + esc(t("seriesPrev")) + '</span>' +
+              '</div>' +
+              chartSvg +
+            '</div>' +
+          '</article>' +
+          '<article class="panel">' +
+            '<div class="panel-head">' +
+              '<h3 class="panel-title">' + esc(t("worldMapTitle")) + '</h3>' +
+              '<span class="panel-sub">' + esc(t("mapHint")) + '</span>' +
+            '</div>' +
+            '<div class="map-box">' +
+              mapSvg +
+              '<div class="map-scale">' +
+                '<span>' + esc(t("colVisitors")) + '</span>' +
+                '<div class="scale-bar">' +
+                  '<span>' + esc(t("mapLow")) + '</span>' +
+                  '<div class="scale-stops">' +
+                    '<span class="scale-stop" style="background:var(--map-land)"></span>' +
+                    '<span class="scale-stop" style="background:rgba(34,197,94,0.28)"></span>' +
+                    '<span class="scale-stop" style="background:rgba(34,197,94,0.58)"></span>' +
+                    '<span class="scale-stop" style="background:rgba(245,158,11,0.65)"></span>' +
+                    '<span class="scale-stop" style="background:var(--amber)"></span>' +
+                  '</div>' +
+                  '<span>' + esc(t("mapHigh")) + '</span>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</article>' +
+        '</section>';
+
+        // Breakdowns 2x2
+        var pages = data.pages.filter(function (p) { return matchesFilter(p.path); });
+        var refs = data.referrers.filter(function (r) { return matchesFilter(r.source); });
+        var browsers = data.browsers.filter(function (b) { return matchesFilter(b.name); });
+        var countries = data.countries.filter(function (c) { return matchesFilter(c.name + " " + c.code); }).slice(0, 6);
+
+        var breakdownsHtml = '<section class="breakdown-grid">' +
+          renderBreakdownPanel(t("topPages"), t("colPath"), pages, "page", function (item) {
+            return '<bdi dir="ltr">' + esc(item.path) + '</bdi>';
+          }, function (item) { return item.path; }) +
+          renderBreakdownPanel(t("referrers"), t("colSource"), refs, "referrer", function (item) {
+            return '<bdi dir="ltr">' + esc(item.source) + '</bdi>';
+          }, function (item) { return item.source; }) +
+          renderBreakdownPanel(t("browsers"), t("colBrowser"), browsers, "browser", function (item) {
+            return esc(item.name) + ' <span class="panel-sub"><bdi dir="ltr">' + esc(item.ver) + '</bdi></span>';
+          }, function (item) { return item.name; }) +
+          renderBreakdownPanel(t("countries"), t("colCountry"), countries, "country", function (item) {
+            return '<span class="mono" style="color:var(--text-muted);margin-inline-end:0.35rem;"><bdi dir="ltr">' + esc(item.code) + '</bdi></span>' + esc(item.name);
+          }, function (item) { return item.code; }) +
+        '</section>';
+
+        mainPane.innerHTML = kpiHtml + telemetryHtml + breakdownsHtml;
+        bindOverviewEvents(series, data);
+      }
+
+      function renderBreakdownPanel(title, colLabel, rows, kind, labelFn, idFn) {
+        var maxShare = rows.length ? Math.max.apply(null, rows.map(function (r) { return r.share; })) : 1;
+        var body = "";
+        if (!rows.length) {
+          body = '<tr><td colspan="4" style="color:var(--text-muted);text-align:center;padding:1rem;">' + esc(t("noMatches")) + '</td></tr>';
+        } else {
+          body = rows.map(function (r) {
+            var id = idFn(r);
+            var selected = state.inspected && state.inspected.type === kind && state.inspected.id === id;
+            if (kind === "country" && state.inspected && state.inspected.type === "country" && state.inspected.code === id) {
+              selected = true;
+            }
+            var barW = Math.max(4, Math.round((r.share / Math.max(1, maxShare)) * 90));
+            var deltaCls = r.delta >= 0 ? "is-up" : "is-down";
+            return '<tr class="is-clickable' + (selected ? ' is-selected' : '') + '" data-inspect-kind="' + kind + '" data-inspect-id="' + esc(id) + '" tabindex="0">' +
+              '<td class="bar-cell"><span class="bar-fill' + (kind === "country" ? " is-emerald" : "") + '" style="inline-size:' + barW + '%"></span><span class="bar-label">' + labelFn(r) + '</span></td>' +
+              '<td class="is-num">' + esc(fmtInt(r.visitors)) + '</td>' +
+              '<td class="is-num">' + esc(fmtPct(r.share, 1)) + '</td>' +
+              '<td class="is-num"><span class="delta-pill ' + deltaCls + '"><bdi dir="ltr">' + esc(fmtSignedPct(r.delta)) + '</bdi></span></td>' +
+            '</tr>';
+          }).join("");
+        }
+
+        return '<article class="panel">' +
+          '<div class="panel-head"><h3 class="panel-title">' + esc(title) + '</h3></div>' +
+          '<div class="table-wrap">' +
+            '<table class="ledger-table">' +
+              '<thead><tr>' +
+                '<th>' + esc(colLabel) + '</th>' +
+                '<th class="is-num">' + esc(t("colVisitors")) + '</th>' +
+                '<th class="is-num">' + esc(t("colShare")) + '</th>' +
+                '<th class="is-num">' + esc(t("colDelta")) + '</th>' +
+              '</tr></thead>' +
+              '<tbody>' + body + '</tbody>' +
+            '</table>' +
+          '</div>' +
+        '</article>';
+      }
+
+      function buildTimeSeriesSvg(series) {
+        var W = 560, H = 220, padL = 44, padR = 14, padT = 14, padB = 28;
+        var plotW = W - padL - padR;
+        var plotH = H - padT - padB;
+        var maxV = Math.max.apply(null, series.map(function (p) { return Math.max(p.current, p.prev); })) * 1.12;
+        maxV = Math.max(10, maxV);
+
+        var gridLines = "";
+        for (var g = 0; g <= 4; g++) {
+          var y = padT + (plotH * g) / 4;
+          var val = maxV * (1 - g / 4);
+          gridLines += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y.toFixed(1) + '" stroke="var(--grid-line)" stroke-width="1" />' +
+            '<text x="' + (padL - 6) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end" fill="var(--text-dim)" font-family="var(--font-mono)" font-size="10">' + esc(fmtInt(val)) + '</text>';
+        }
+
+        var currPts = [], prevPts = [], xLabels = "";
+        var stepX = plotW / Math.max(1, series.length - 1);
+        series.forEach(function (pt, i) {
+          var x = padL + i * stepX;
+          var yC = padT + plotH - (pt.current / maxV) * plotH;
+          var yP = padT + plotH - (pt.prev / maxV) * plotH;
+          currPts.push(x.toFixed(1) + "," + yC.toFixed(1));
+          prevPts.push(x.toFixed(1) + "," + yP.toFixed(1));
+          if (i === 0 || i === series.length - 1 || i % Math.ceil(series.length / 6) === 0) {
+            xLabels += '<text x="' + x.toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" fill="var(--text-dim)" font-family="var(--font-mono)" font-size="10">' + esc(pt.label) + '</text>';
+          }
+        });
+
+        var areaD = "M" + padL + "," + (padT + plotH) + " L" + currPts.join(" L") + " L" + (padL + (series.length - 1) * stepX).toFixed(1) + "," + (padT + plotH) + " Z";
+
+        return '<svg class="chart-svg" id="tsChartSvg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(t("trafficChartTitle")) + '">' +
+          '<defs><linearGradient id="amberArea" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0%" stop-color="var(--amber)" stop-opacity="0.28" />' +
+            '<stop offset="100%" stop-color="var(--amber)" stop-opacity="0.01" />' +
+          '</linearGradient></defs>' +
+          gridLines + xLabels +
+          '<path d="' + areaD + '" fill="url(#amberArea)" />' +
+          '<polyline fill="none" stroke="var(--sky)" stroke-width="1.5" stroke-dasharray="4 3" points="' + prevPts.join(" ") + '" />' +
+          '<polyline fill="none" stroke="var(--amber)" stroke-width="2" points="' + currPts.join(" ") + '" />' +
+          '<line id="tsCrosshair" x1="0" y1="' + padT + '" x2="0" y2="' + (padT + plotH) + '" stroke="var(--amber)" stroke-width="1" stroke-dasharray="2 2" style="display:none" />' +
+          '<circle id="tsDotCurr" r="4" fill="var(--amber)" stroke="var(--surface)" stroke-width="1.5" style="display:none" />' +
+          '<circle id="tsDotPrev" r="3.5" fill="var(--sky)" stroke="var(--surface)" stroke-width="1.5" style="display:none" />' +
+          '<rect id="tsHitRect" x="' + padL + '" y="' + padT + '" width="' + plotW + '" height="' + plotH + '" fill="transparent" style="cursor:crosshair" />' +
+        '</svg>';
+      }
+
+      function buildWorldMapSvg(countries) {
+        var lookup = {};
+        var maxShare = 1;
+        countries.forEach(function (c) {
+          lookup[c.code] = c;
+          if (c.share > maxShare) maxShare = c.share;
+        });
+
+        var graticule = "";
+        for (var gx = 100; gx < 1000; gx += 100) {
+          graticule += '<line x1="' + gx + '" y1="0" x2="' + gx + '" y2="470" stroke="var(--grid-line)" stroke-width="0.7" />';
+        }
+        for (var gy = 80; gy < 470; gy += 80) {
+          graticule += '<line x1="0" y1="' + gy + '" x2="1000" y2="' + gy + '" stroke="var(--grid-line)" stroke-width="0.7" />';
+        }
+
+        var backdrop = WORLD_BACKDROP.map(function (d) {
+          return '<path d="' + d + '" fill="var(--map-land)" opacity="0.55" />';
+        }).join("");
+
+        var polygons = COUNTRY_SHAPES.map(function (shape) {
+          var c = lookup[shape.code];
+          var fill = "var(--map-land)";
+          if (c) {
+            var ratio = c.share / maxShare;
+            if (ratio > 0.72) fill = "var(--amber)";
+            else if (ratio > 0.42) fill = "rgba(245, 158, 11, 0.65)";
+            else if (ratio > 0.2) fill = "rgba(34, 197, 94, 0.58)";
+            else fill = "rgba(34, 197, 94, 0.28)";
+          }
+          var isSel = state.inspected && state.inspected.type === "country" && state.inspected.code === shape.code;
+          return '<path class="country-shape' + (isSel ? " is-selected" : "") + '" tabindex="0" role="button" aria-label="' + esc(countryName(shape.code)) + '" data-country="' + shape.code + '" d="' + shape.d + '" fill="' + fill + '" />';
+        }).join("");
+
+        return '<svg class="map-svg" id="worldMapSvg" viewBox="0 0 1000 470" role="group" aria-label="' + esc(t("worldMapTitle")) + '">' +
+          graticule + backdrop + polygons +
+        '</svg>';
+      }
+
+      function bindOverviewEvents(series, data) {
+        document.querySelectorAll("[data-chart-metric]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            state.chartMetric = btn.getAttribute("data-chart-metric");
+            renderAll();
+          });
+        });
+
+        var hit = document.getElementById("tsHitRect");
+        var svg = document.getElementById("tsChartSvg");
+        var crosshair = document.getElementById("tsCrosshair");
+        var dotC = document.getElementById("tsDotCurr");
+        var dotP = document.getElementById("tsDotPrev");
+        if (hit && svg) {
+          var W = 560, H = 220, padL = 44, padR = 14, padT = 14, padB = 28;
+          var plotW = W - padL - padR;
+          var plotH = H - padT - padB;
+          var maxV = Math.max.apply(null, series.map(function (p) { return Math.max(p.current, p.prev); })) * 1.12;
+          maxV = Math.max(10, maxV);
+
+          hit.addEventListener("mousemove", function (e) {
+            var rect = svg.getBoundingClientRect();
+            var svgX = ((e.clientX - rect.left) / rect.width) * W;
+            var rel = Math.max(0, Math.min(1, (svgX - padL) / plotW));
+            var idx = Math.round(rel * (series.length - 1));
+            var pt = series[idx];
+            var x = padL + (idx / Math.max(1, series.length - 1)) * plotW;
+            var yC = padT + plotH - (pt.current / maxV) * plotH;
+            var yP = padT + plotH - (pt.prev / maxV) * plotH;
+
+            crosshair.setAttribute("x1", x);
+            crosshair.setAttribute("x2", x);
+            crosshair.style.display = "block";
+            dotC.setAttribute("cx", x);
+            dotC.setAttribute("cy", yC);
+            dotC.style.display = "block";
+            dotP.setAttribute("cx", x);
+            dotP.setAttribute("cy", yP);
+            dotP.style.display = "block";
+
+            var pct = pt.prev ? ((pt.current - pt.prev) / pt.prev) * 100 : 0;
+            showTooltip(e.clientX, e.clientY,
+              '<div class="mono" style="color:var(--amber);font-weight:700;">' + esc(pt.label) + '</div>' +
+              '<div class="mono">' + esc(t("seriesCurrent")) + ': <strong>' + esc(fmtInt(pt.current)) + '</strong></div>' +
+              '<div class="mono" style="color:var(--sky)">' + esc(t("seriesPrev")) + ': ' + esc(fmtInt(pt.prev)) + '</div>' +
+              '<div class="mono" style="color:var(--emerald)"><bdi dir="ltr">' + esc(fmtSignedPct(pct)) + '</bdi></div>'
+            );
+          });
+          hit.addEventListener("mouseleave", function () {
+            crosshair.style.display = "none";
+            dotC.style.display = "none";
+            dotP.style.display = "none";
+            hideTooltip();
+          });
+        }
+
+        var mapLookup = {};
+        data.countries.forEach(function (c) { mapLookup[c.code] = c; });
+
+        document.querySelectorAll("[data-country]").forEach(function (el) {
+          var code = el.getAttribute("data-country");
+          el.addEventListener("mousemove", function (e) {
+            var c = mapLookup[code] || { code: code, name: countryName(code), visitors: 0, share: 0, latency: COUNTRY_LATENCY[code] || 52 };
+            showTooltip(e.clientX, e.clientY,
+              '<div style="font-weight:700;">' + esc(c.name) + ' <span class="mono" style="color:var(--amber)">(<bdi dir="ltr">' + esc(code) + '</bdi>)</span></div>' +
+              '<div class="mono">' + esc(t("colVisitors")) + ': <strong>' + esc(fmtInt(c.visitors)) + '</strong></div>' +
+              '<div class="mono">' + esc(t("shareLabel")) + ': ' + esc(fmtPct(c.share, 1)) + ' · ' + esc(t("latencyLabel")) + ': <bdi dir="ltr">' + esc(fmtInt(c.latency)) + 'ms</bdi></div>'
+            );
+          });
+          el.addEventListener("mouseleave", hideTooltip);
+          el.addEventListener("click", function () {
+            selectInspection({ type: "country", code: code });
+          });
+          el.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              selectInspection({ type: "country", code: code });
+            }
+          });
+        });
+
+        bindInspectableRows();
+      }
+
+      /* -----------------------------
+         9. Renderers: Realtime
+      ------------------------------ */
+      function renderRealtime() {
+        var base = SITE_BASE[state.site];
+        var currentActive = base.activeNow + (state.realtimeBuckets[state.realtimeBuckets.length - 1] - 42);
+        var strip = '<section class="realtime-strip">' +
+          '<div class="kpi-cell">' +
+            '<div class="kpi-label">' + esc(t("rtActiveNow")) + '</div>' +
+            '<div class="kpi-val-row"><span class="kpi-value" style="display:inline-flex;align-items:center;gap:0.45rem;"><span class="pulse-dot' + (state.realtimePaused ? ' is-paused' : '') + '"></span>' + esc(fmtInt(currentActive)) + '</span></div>' +
+          '</div>' +
+          '<div class="kpi-cell">' +
+            '<div class="kpi-label">' + esc(t("rtEventsMin")) + '</div>' +
+            '<div class="kpi-val-row"><span class="kpi-value">' + esc(fmtInt(base.eventsMin)) + '</span></div>' +
+          '</div>' +
+          '<div class="kpi-cell">' +
+            '<div class="kpi-label">' + esc(t("rtAvgLatency")) + '</div>' +
+            '<div class="kpi-val-row"><span class="kpi-value"><bdi dir="ltr">' + esc(fmtInt(base.avgLatency)) + 'ms</bdi></span></div>' +
+          '</div>' +
+          '<div class="kpi-cell">' +
+            '<div class="kpi-label">' + esc(t("rtStreamStatus")) + '</div>' +
+            '<div class="kpi-val-row">' +
+              '<span class="status-badge ' + (state.realtimePaused ? 'is-ignored' : 'is-resolved') + '">' + esc(state.realtimePaused ? t("rtPaused") : t("rtLive")) + '</span>' +
+              '<button type="button" class="btn-deck" id="rtToggleBtn">' + esc(state.realtimePaused ? t("rtResume") : t("rtPause")) + '</button>' +
+            '</div>' +
+          '</div>' +
+        '</section>';
+
+        // 30-min Histogram SVG
+        var buckets = state.realtimeBuckets;
+        var maxB = Math.max.apply(null, buckets.concat([10]));
+        var W = 760, H = 170, padL = 36, padR = 12, padT = 14, padB = 26;
+        var bw = (W - padL - padR) / buckets.length;
+        var bars = buckets.map(function (v, i) {
+          var bh = ((v / maxB) * (H - padT - padB));
+          var x = padL + i * bw + 2;
+          var y = H - padB - bh;
+          var isLast = i === buckets.length - 1;
+          var minAgo = buckets.length - 1 - i;
+          return '<rect class="rt-bar" data-min-ago="' + minAgo + '" data-val="' + v + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + Math.max(4, bw - 4).toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="1.5" fill="' + (isLast ? 'var(--amber)' : 'var(--emerald)') + '" opacity="' + (isLast ? '1' : '0.78') + '" style="cursor:pointer" />';
+        }).join("");
+
+        var histHtml = '<article class="panel">' +
+          '<div class="panel-head"><h3 class="panel-title">' + esc(t("rtHistogram")) + '</h3><span class="panel-sub"><bdi dir="ltr">T-30m → Now</bdi></span></div>' +
+          '<div class="histogram-wrap">' +
+            '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '">' +
+              '<line x1="' + padL + '" y1="' + (H - padB) + '" x2="' + (W - padR) + '" y2="' + (H - padB) + '" stroke="var(--border-strong)" stroke-width="1" />' +
+              '<text x="' + padL + '" y="' + (H - 8) + '" fill="var(--text-dim)" font-family="var(--font-mono)" font-size="10">-30m</text>' +
+              '<text x="' + (padL + (W - padL - padR) / 2) + '" y="' + (H - 8) + '" text-anchor="middle" fill="var(--text-dim)" font-family="var(--font-mono)" font-size="10">-15m</text>' +
+              '<text x="' + (W - padR) + '" y="' + (H - 8) + '" text-anchor="end" fill="var(--amber)" font-family="var(--font-mono)" font-size="10">Now</text>' +
+              bars +
+            '</svg>' +
+          '</div>' +
+        '</article>';
+
+        // Streaming Log
+        var filteredLogs = state.realtimeLog.filter(function (row) {
+          return matchesFilter(row.path + " " + row.country + " " + row.type);
+        });
+
+        var logRows = filteredLogs.length ? filteredLogs.map(function (row) {
+          var isSel = state.inspected && state.inspected.type === "realtime" && state.inspected.id === row.id;
+          return '<tr class="is-clickable' + (isSel ? ' is-selected' : '') + '" data-inspect-kind="realtime" data-inspect-id="' + esc(row.id) + '" tabindex="0">' +
+            '<td class="mono" style="color:var(--text-muted)"><bdi dir="ltr">' + esc(row.time) + '</bdi></td>' +
+            '<td><span class="status-badge ' + (row.type === "event" ? "is-resolved" : "is-ignored") + '">' + esc(row.type) + '</span></td>' +
+            '<td class="mono"><bdi dir="ltr">' + esc(row.path) + '</bdi></td>' +
+            '<td><span class="mono" style="color:var(--amber)"><bdi dir="ltr">' + esc(row.country) + '</bdi></span> ' + esc(countryName(row.country)) + '</td>' +
+            '<td class="is-num"><bdi dir="ltr">' + esc(fmtInt(row.latency)) + 'ms</bdi></td>' +
+          '</tr>';
+        }).join("") : '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:1rem;">' + esc(t("noMatches")) + '</td></tr>';
+
+        var logHtml = '<article class="panel">' +
+          '<div class="panel-head"><h3 class="panel-title">' + esc(t("rtStreamLog")) + '</h3><span class="panel-sub">' + esc(fmtInt(filteredLogs.length)) + '</span></div>' +
+          '<div class="table-wrap"><table class="ledger-table">' +
+            '<thead><tr>' +
+              '<th>' + esc(t("rtColTime")) + '</th>' +
+              '<th>' + esc(t("rtColType")) + '</th>' +
+              '<th>' + esc(t("rtColPath")) + '</th>' +
+              '<th>' + esc(t("rtColCountry")) + '</th>' +
+              '<th class="is-num">' + esc(t("rtColLatency")) + '</th>' +
+            '</tr></thead>' +
+            '<tbody>' + logRows + '</tbody>' +
+          '</table></div>' +
+        '</article>';
+
+        mainPane.innerHTML = strip + histHtml + logHtml;
+
+        var toggleBtn = document.getElementById("rtToggleBtn");
+        if (toggleBtn) {
+          toggleBtn.addEventListener("click", function () {
+            state.realtimePaused = !state.realtimePaused;
+            renderRealtime();
+          });
+        }
+        document.querySelectorAll(".rt-bar").forEach(function (bar) {
+          bar.addEventListener("mousemove", function (e) {
+            var ago = bar.getAttribute("data-min-ago");
+            var val = bar.getAttribute("data-val");
+            showTooltip(e.clientX, e.clientY,
+              '<div class="mono" style="color:var(--amber)"><bdi dir="ltr">T-' + esc(ago) + 'm</bdi></div>' +
+              '<div class="mono">' + esc(t("colVisitors")) + ': <strong>' + esc(fmtInt(val)) + '</strong></div>'
+            );
+          });
+          bar.addEventListener("mouseleave", hideTooltip);
+        });
+        bindInspectableRows();
+      }
+
+      /* -----------------------------
+         10. Renderers: Events
+      ------------------------------ */
+      function renderEvents() {
+        var mult = RANGE_FACTOR[state.range].mult;
+        var filtered = CUSTOM_EVENTS.filter(function (ev) { return matchesFilter(ev.name); });
+        var totalEvents = CUSTOM_EVENTS.reduce(function (sum, e) { return sum + Math.round(e.count * mult); }, 0);
+
+        var strip = '<section class="realtime-strip">' +
+          '<div class="kpi-cell"><div class="kpi-label">' + esc(t("evTotal")) + '</div><div class="kpi-val-row"><span class="kpi-value">' + esc(fmtInt(totalEvents)) + '</span></div></div>' +
+          '<div class="kpi-cell"><div class="kpi-label">' + esc(t("evTypes")) + '</div><div class="kpi-val-row"><span class="kpi-value">' + esc(fmtInt(CUSTOM_EVENTS.length)) + '</span></div></div>' +
+          '<div class="kpi-cell"><div class="kpi-label">' + esc(t("evPerSession")) + '</div><div class="kpi-val-row"><span class="kpi-value">' + esc(fmtDec(2.84, 2)) + '</span></div></div>' +
+          '<div class="kpi-cell"><div class="kpi-label">' + esc(t("evGoalRate")) + '</div><div class="kpi-val-row"><span class="kpi-value">' + esc(fmtPct(14.6, 1)) + '</span></div></div>' +
+        '</section>';
+
+        var rows = filtered.length ? filtered.map(function (ev) {
+          var isSel = state.selectedEvent === ev.name;
+          var cls = ev.trend >= 0 ? "is-up" : "is-down";
+          return '<tr class="is-clickable' + (isSel ? ' is-selected' : '') + '" data-event-name="' + esc(ev.name) + '" data-inspect-kind="event" data-inspect-id="' + esc(ev.name) + '" tabindex="0">' +
+            '<td class="mono" style="font-weight:600"><bdi dir="ltr">' + esc(ev.name) + '</bdi></td>' +
+            '<td class="is-num">' + esc(fmtInt(ev.count * mult)) + '</td>' +
+            '<td class="is-num">' + esc(fmtInt(ev.users * mult)) + '</td>' +
+            '<td class="is-num">' + esc(fmtDec(ev.avgProps, 1)) + '</td>' +
+            '<td class="is-num"><span class="delta-pill ' + cls + '"><bdi dir="ltr">' + esc(fmtSignedPct(ev.trend)) + '</bdi></span></td>' +
+          '</tr>';
+        }).join("") : '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:1rem;">' + esc(t("noMatches")) + '</td></tr>';
+
+        var activeEv = CUSTOM_EVENTS.find(function (e) { return e.name === state.selectedEvent; }) || CUSTOM_EVENTS[0];
+        var propHtml = Object.keys(activeEv.props).map(function (propKey) {
+          var dist = activeEv.props[propKey];
+          return '<div>' +
+            '<h4 class="prop-group-title"><bdi dir="ltr">' + esc(activeEv.name + "." + propKey) + '</bdi></h4>' +
+            dist.map(function (pair) {
+              return '<div class="prop-row">' +
+                '<span class="mono"><bdi dir="ltr">' + esc(pair[0]) + '</bdi></span>' +
+                '<span class="mono" style="color:var(--text-muted)">' + esc(fmtPct(pair[1], 0)) + '</span>' +
+                '<div class="prop-meter"><span style="inline-size:' + pair[1] + '%"></span></div>' +
+              '</div>';
+            }).join("") +
+          '</div>';
+        }).join("");
+
+        mainPane.innerHTML = strip +
+          '<section class="events-grid">' +
+            '<article class="panel">' +
+              '<div class="panel-head"><h3 class="panel-title">' + esc(t("evMatrix")) + '</h3></div>' +
+              '<div class="table-wrap"><table class="ledger-table">' +
+                '<thead><tr>' +
+                  '<th>' + esc(t("evColEvent")) + '</th>' +
+                  '<th class="is-num">' + esc(t("evColCount")) + '</th>' +
+                  '<th class="is-num">' + esc(t("evColUsers")) + '</th>' +
+                  '<th class="is-num">' + esc(t("evColProps")) + '</th>' +
+                  '<th class="is-num">' + esc(t("evColTrend")) + '</th>' +
+                '</tr></thead>' +
+                '<tbody>' + rows + '</tbody>' +
+              '</table></div>' +
+            '</article>' +
+            '<article class="panel">' +
+              '<div class="panel-head"><h3 class="panel-title">' + esc(t("evExplorer")) + '</h3><span class="panel-sub mono"><bdi dir="ltr">' + esc(activeEv.name) + '</bdi></span></div>' +
+              '<div class="prop-card">' + propHtml + '</div>' +
+            '</article>' +
+          '</section>';
+
+        document.querySelectorAll("[data-event-name]").forEach(function (tr) {
+          tr.addEventListener("click", function () {
+            state.selectedEvent = tr.getAttribute("data-event-name");
+            selectInspection({ type: "event", id: state.selectedEvent });
+          });
+        });
+        bindInspectableRows();
+      }
+
+      /* -----------------------------
+         11. Renderers: Funnels
+      ------------------------------ */
+      function renderFunnels() {
+        var fData = FUNNEL_BASE[state.funnelId];
+        var mult = RANGE_FACTOR[state.range].mult;
+        var rawCounts = state.funnelStrict ? fData.strict : fData.any;
+        var counts = rawCounts.map(function (c) { return Math.round(c * mult); });
+        var stepNames = (I18N[state.locale] || I18N["en-US"]).funnelSteps[state.funnelId];
+        var overall = counts.length ? (counts[counts.length - 1] / counts[0]) * 100 : 0;
+
+        var controls = '<section class="funnel-controls">' +
+          '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.6rem;">' +
+            '<label for="funnelSelect" class="panel-title">' + esc(t("fnSelect")) + '</label>' +
+            '<div class="select-wrap">' +
+              '<select id="funnelSelect" class="cmd-select">' +
+                Object.keys(FUNNEL_BASE).map(function (fid) {
+                  return '<option value="' + fid + '"' + (fid === state.funnelId ? ' selected' : '') + '>' + esc(t("funnelNames")[fid]) + '</option>';
+                }).join("") +
+              '</select>' +
+              '<span class="select-caret" aria-hidden="true">▾</span>' +
+            '</div>' +
+            '<div class="seg-control" role="group" aria-label="' + esc(t("fnMode")) + '">' +
+              '<button type="button" class="seg-btn" data-funnel-mode="strict" aria-pressed="' + state.funnelStrict + '">' + esc(t("fnStrict")) + '</button>' +
+              '<button type="button" class="seg-btn" data-funnel-mode="any" aria-pressed="' + (!state.funnelStrict) + '">' + esc(t("fnAny")) + '</button>' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:1rem;" class="mono">' +
+            '<span>' + esc(t("fnOverall")) + ': <strong style="color:var(--emerald)">' + esc(fmtPct(overall, 1)) + '</strong></span>' +
+            '<span>' + esc(t("fnMedian")) + ': <strong style="color:var(--amber)">' + esc(fmtDuration(fData.medianSec * (state.funnelStrict ? 1 : 0.86))) + '</strong></span>' +
+          '</div>' +
+        '</section>';
+
+        var stepsHtml = counts.map(function (cnt, idx) {
+          var prevCnt = idx === 0 ? cnt : counts[idx - 1];
+          var convFromStart = (cnt / Math.max(1, counts[0])) * 100;
+          var dropFromPrev = idx === 0 ? 0 : ((prevCnt - cnt) / Math.max(1, prevCnt)) * 100;
+          var isSel = state.inspected && state.inspected.type === "funnel" && state.inspected.stepIdx === idx && state.inspected.funnelId === state.funnelId;
+          return '<div class="funnel-step' + (isSel ? ' is-selected' : '') + '" data-funnel-step="' + idx + '" tabindex="0" role="button">' +
+            '<div>' +
+              '<div class="mono" style="font-size:10px;color:var(--amber)">' + esc(t("fnStep")) + ' ' + (idx + 1) + '</div>' +
+              '<div style="font-weight:600">' + esc(stepNames[idx]) + '</div>' +
+            '</div>' +
+            '<div class="funnel-bar-track" aria-hidden="true">' +
+              '<div class="funnel-bar-fill" style="inline-size:' + convFromStart.toFixed(1) + '%"></div>' +
+            '</div>' +
+            '<div class="funnel-metrics">' +
+              '<span>' + esc(fmtInt(cnt)) + '</span>' +
+              '<span style="color:var(--emerald)">' + esc(fmtPct(convFromStart, 1)) + '</span>' +
+              (idx > 0 ? '<span class="delta-pill is-down"><bdi dir="ltr">-' + esc(fmtPct(dropFromPrev, 1)) + '</bdi></span>' : '<span class="delta-pill is-neutral">—</span>') +
+            '</div>' +
+          '</div>';
+        }).join("");
+
+        mainPane.innerHTML = controls +
+          '<article class="panel">' +
+            '<div class="panel-head"><h3 class="panel-title">' + esc(t("funnelNames")[state.funnelId]) + '</h3><span class="panel-sub">' + esc(state.funnelStrict ? t("fnStrict") : t("fnAny")) + '</span></div>' +
+            '<div class="funnel-steps">' + stepsHtml + '</div>' +
+          '</article>';
+
+        document.getElementById("funnelSelect").addEventListener("change", function (e) {
+          state.funnelId = e.target.value;
+          selectInspection({ type: "funnel", funnelId: state.funnelId, stepIdx: 0 });
+        });
+        document.querySelectorAll("[data-funnel-mode]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            state.funnelStrict = btn.getAttribute("data-funnel-mode") === "strict";
+            renderAll();
+          });
+        });
+        document.querySelectorAll("[data-funnel-step]").forEach(function (el) {
+          var handler = function () {
+            var idx = parseInt(el.getAttribute("data-funnel-step"), 10);
+            selectInspection({ type: "funnel", funnelId: state.funnelId, stepIdx: idx });
+          };
+          el.addEventListener("click", handler);
+          el.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handler(); }
+          });
+        });
+      }
+
+      /* -----------------------------
+         12. Renderers: Errors
+      ------------------------------ */
+      function renderErrors() {
+        var counts = {
+          all: state.errors.length,
+          unresolved: state.errors.filter(function (e) { return e.status === "unresolved"; }).length,
+          resolved: state.errors.filter(function (e) { return e.status === "resolved"; }).length,
+          ignored: state.errors.filter(function (e) { return e.status === "ignored"; }).length
+        };
+
+        var controls = '<section class="funnel-controls">' +
+          '<div class="seg-control" role="group" aria-label="Error Status Filter">' +
+            ["all", "unresolved", "resolved", "ignored"].map(function (st) {
+              var lbl = st === "all" ? t("erAll") : st === "unresolved" ? t("erUnresolved") : st === "resolved" ? t("erResolved") : t("erIgnored");
+              return '<button type="button" class="seg-btn" data-err-filter="' + st + '" aria-pressed="' + (state.errorFilter === st) + '">' + esc(lbl) + ' <span class="mono">(' + esc(fmtInt(counts[st])) + ')</span></button>';
+            }).join("") +
+          '</div>' +
+          '<span class="panel-sub">' + esc(t("errorHint")) + '</span>' +
+        '</section>';
+
+        var visible = state.errors.filter(function (err) {
+          var okStatus = state.errorFilter === "all" || err.status === state.errorFilter;
+          return okStatus && matchesFilter(err.title + " " + err.route + " " + err.id);
+        });
+
+        var rows = visible.length ? visible.map(function (err) {
+          var isSel = state.inspected && state.inspected.type === "error" && state.inspected.id === err.id;
+          var badgeCls = err.status === "unresolved" ? "is-unresolved" : err.status === "resolved" ? "is-resolved" : "is-ignored";
+          var statusLbl = err.status === "unresolved" ? t("erUnresolved") : err.status === "resolved" ? t("erResolved") : t("erIgnored");
+          return '<tr class="is-clickable' + (isSel ? ' is-selected' : '') + '" data-inspect-kind="error" data-inspect-id="' + esc(err.id) + '" tabindex="0">' +
+            '<td><div class="mono" style="font-size:10px;color:var(--amber)"><bdi dir="ltr">' + esc(err.id) + '</bdi></div><div class="mono" style="font-weight:600"><bdi dir="ltr">' + esc(err.title) + '</bdi></div></td>' +
+            '<td class="mono"><bdi dir="ltr">' + esc(err.route) + '</bdi></td>' +
+            '<td><span class="status-badge ' + badgeCls + '">' + esc(statusLbl) + '</span></td>' +
+            '<td class="is-num">' + esc(fmtInt(err.events)) + '</td>' +
+            '<td class="is-num">' + esc(fmtInt(err.users)) + '</td>' +
+            '<td class="is-num"><bdi dir="ltr">' + esc(fmtInt(err.lastSeenMin)) + 'm</bdi></td>' +
+          '</tr>';
+        }).join("") : '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:1rem;">' + esc(t("noMatches")) + '</td></tr>';
+
+        mainPane.innerHTML = controls +
+          '<article class="panel">' +
+            '<div class="panel-head"><h3 class="panel-title">' + esc(t("tabErrors")) + '</h3><span class="panel-sub">' + esc(fmtInt(visible.length)) + '</span></div>' +
+            '<div class="table-wrap"><table class="ledger-table">' +
+              '<thead><tr>' +
+                '<th>' + esc(t("erColIssue")) + '</th>' +
+                '<th>' + esc(t("erColRoute")) + '</th>' +
+                '<th>' + esc(t("erColStatus")) + '</th>' +
+                '<th class="is-num">' + esc(t("erColEvents")) + '</th>' +
+                '<th class="is-num">' + esc(t("erColUsers")) + '</th>' +
+                '<th class="is-num">' + esc(t("erColLastSeen")) + '</th>' +
+              '</tr></thead>' +
+              '<tbody>' + rows + '</tbody>' +
+            '</table></div>' +
+          '</article>';
+
+        document.querySelectorAll("[data-err-filter]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            state.errorFilter = btn.getAttribute("data-err-filter");
+            renderErrors();
+          });
+        });
+        bindInspectableRows();
+      }
+
+      /* -----------------------------
+         13. Live Inspector Renderer
+      ------------------------------ */
+      function bindInspectableRows() {
+        document.querySelectorAll("[data-inspect-kind]").forEach(function (el) {
+          var handler = function () {
+            var kind = el.getAttribute("data-inspect-kind");
+            var id = el.getAttribute("data-inspect-id");
+            if (kind === "country") selectInspection({ type: "country", code: id });
+            else selectInspection({ type: kind, id: id });
+          };
+          el.addEventListener("click", handler);
+          el.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              handler();
+            }
+          });
+        });
+      }
+
+      function selectInspection(item) {
+        state.inspected = item;
+        state.inspectorOpen = true;
+        renderAll();
+      }
+
+      function renderInspector(data) {
+        if (!state.inspected) {
+          inspectorBody.innerHTML = '<div class="inspector-empty">' + esc(t("inspectorEmpty")) + '</div>';
+          return;
+        }
+
+        var item = state.inspected;
+        var html = "";
+
+        if (item.type === "country") {
+          var c = data.countries.find(function (x) { return x.code === item.code; }) || {
+            code: item.code, name: countryName(item.code), visitors: 0, share: 0, delta: 0, latency: COUNTRY_LATENCY[item.code] || 52
+          };
+          var isFiltered = state.countryFilter === c.code;
+          html = '<div><div class="panel-sub">' + esc(t("inspCountry")) + '</div>' +
+            '<h3 style="margin:0.2rem 0 0;font-size:16px;">' + esc(c.name) + ' <span class="mono" style="color:var(--amber)"><bdi dir="ltr">(' + esc(c.code) + ')</bdi></span></h3></div>' +
+            '<div class="insp-kv-grid">' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("colVisitors")) + '</div><div class="insp-stat-val">' + esc(fmtInt(c.visitors)) + '</div></div>' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("shareLabel")) + '</div><div class="insp-stat-val">' + esc(fmtPct(c.share, 1)) + '</div></div>' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("latencyLabel")) + '</div><div class="insp-stat-val"><bdi dir="ltr">' + esc(fmtInt(c.latency)) + 'ms</bdi></div></div>' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("colDelta")) + '</div><div class="insp-stat-val"><bdi dir="ltr">' + esc(fmtSignedPct(c.delta)) + '</bdi></div></div>' +
+            '</div>' +
+            '<div class="insp-actions">' +
+              '<button type="button" class="btn-action is-amber" id="inspCountryFilterBtn">' + esc(isFiltered ? t("clearFilter") : t("filterByItem")) + '</button>' +
+            '</div>';
+          inspectorBody.innerHTML = html;
+          document.getElementById("inspCountryFilterBtn").addEventListener("click", function () {
+            state.countryFilter = isFiltered ? null : c.code;
+            renderAll();
+          });
+          return;
+        }
+
+        if (item.type === "page") {
+          var p = data.pages.find(function (x) { return x.path === item.id; }) || data.pages[0];
+          html = '<div><div class="panel-sub">' + esc(t("inspPage")) + '</div>' +
+            '<h3 class="mono" style="margin:0.2rem 0 0;font-size:14px;word-break:break-all;"><bdi dir="ltr">' + esc(p.path) + '</bdi></h3></div>' +
+            '<div class="insp-kv-grid">' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("colVisitors")) + '</div><div class="insp-stat-val">' + esc(fmtInt(p.visitors)) + '</div></div>' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("shareLabel")) + '</div><div class="insp-stat-val">' + esc(fmtPct(p.share, 1)) + '</div></div>' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("kpiDuration")) + '</div><div class="insp-stat-val">' + esc(fmtDuration(p.avgTime)) + '</div></div>' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("kpiBounce")) + '</div><div class="insp-stat-val">' + esc(fmtPct(p.bounce, 1)) + '</div></div>' +
+            '</div>';
+          inspectorBody.innerHTML = html;
+          return;
+        }
+
+        if (item.type === "referrer") {
+          var r = data.referrers.find(function (x) { return x.source === item.id; }) || data.referrers[0];
+          html = '<div><div class="panel-sub">' + esc(t("inspReferrer")) + '</div>' +
+            '<h3 class="mono" style="margin:0.2rem 0 0;font-size:14px;"><bdi dir="ltr">' + esc(r.source) + '</bdi></h3></div>' +
+            '<div class="insp-kv-grid">' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("colVisitors")) + '</div><div class="insp-stat-val">' + esc(fmtInt(r.visitors)) + '</div></div>' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("shareLabel")) + '</div><div class="insp-stat-val">' + esc(fmtPct(r.share, 1)) + '</div></div>' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("kpiConversion")) + '</div><div class="insp-stat-val">' + esc(fmtPct(r.conv, 1)) + '</div></div>' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("colDelta")) + '</div><div class="insp-stat-val"><bdi dir="ltr">' + esc(fmtSignedPct(r.delta)) + '</bdi></div></div>' +
+            '</div>';
+          inspectorBody.innerHTML = html;
+          return;
+        }
+
+        if (item.type === "browser") {
+          var b = data.browsers.find(function (x) { return x.name === item.id; }) || data.browsers[0];
+          html = '<div><div class="panel-sub">' + esc(t("inspBrowser")) + '</div>' +
+            '<h3 style="margin:0.2rem 0 0;font-size:15px;">' + esc(b.name) + ' <span class="mono" style="color:var(--amber)"><bdi dir="ltr">' + esc(b.ver) + '</bdi></span></h3></div>' +
+            '<div class="insp-kv-grid">' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("colVisitors")) + '</div><div class="insp-stat-val">' + esc(fmtInt(b.visitors)) + '</div></div>' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("shareLabel")) + '</div><div class="insp-stat-val">' + esc(fmtPct(b.share, 1)) + '</div></div>' +
+            '</div>';
+          inspectorBody.innerHTML = html;
+          return;
+        }
+
+        if (item.type === "realtime") {
+          var rt = state.realtimeLog.find(function (x) { return x.id === item.id; }) || state.realtimeLog[0];
+          html = '<div><div class="panel-sub">' + esc(t("inspRealtime")) + '</div>' +
+            '<h3 class="mono" style="margin:0.2rem 0 0;font-size:14px;"><bdi dir="ltr">' + esc(rt.path) + '</bdi></h3></div>' +
+            '<div class="insp-kv-grid">' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("rtColTime")) + '</div><div class="insp-stat-val"><bdi dir="ltr">' + esc(rt.time) + '</bdi></div></div>' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("rtColType")) + '</div><div class="insp-stat-val">' + esc(rt.type) + '</div></div>' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("colCountry")) + '</div><div class="insp-stat-val">' + esc(countryName(rt.country)) + '</div></div>' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("rtColLatency")) + '</div><div class="insp-stat-val"><bdi dir="ltr">' + esc(fmtInt(rt.latency)) + 'ms</bdi></div></div>' +
+            '</div>';
+          inspectorBody.innerHTML = html;
+          return;
+        }
+
+        if (item.type === "event") {
+          var ev = CUSTOM_EVENTS.find(function (x) { return x.name === item.id; }) || CUSTOM_EVENTS[0];
+          var mult = RANGE_FACTOR[state.range].mult;
+          html = '<div><div class="panel-sub">' + esc(t("inspEvent")) + '</div>' +
+            '<h3 class="mono" style="margin:0.2rem 0 0;font-size:14px;"><bdi dir="ltr">' + esc(ev.name) + '</bdi></h3></div>' +
+            '<div class="insp-kv-grid">' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("evColCount")) + '</div><div class="insp-stat-val">' + esc(fmtInt(ev.count * mult)) + '</div></div>' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("evColUsers")) + '</div><div class="insp-stat-val">' + esc(fmtInt(ev.users * mult)) + '</div></div>' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("evColProps")) + '</div><div class="insp-stat-val">' + esc(fmtDec(ev.avgProps, 1)) + '</div></div>' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("evColTrend")) + '</div><div class="insp-stat-val"><bdi dir="ltr">' + esc(fmtSignedPct(ev.trend)) + '</bdi></div></div>' +
+            '</div>' +
+            '<div><div class="panel-sub" style="margin-block-end:0.35rem;">' + esc(t("inspProperties")) + '</div>' +
+              '<pre class="stack-trace"><bdi dir="ltr">' + esc(JSON.stringify(ev.props, null, 2)) + '</bdi></pre>' +
+            '</div>';
+          inspectorBody.innerHTML = html;
+          return;
+        }
+
+        if (item.type === "funnel") {
+          var fData = FUNNEL_BASE[item.funnelId || state.funnelId];
+          var mult = RANGE_FACTOR[state.range].mult;
+          var rawCounts = state.funnelStrict ? fData.strict : fData.any;
+          var idx = item.stepIdx || 0;
+          var entered = Math.round(rawCounts[idx] * mult);
+          var next = idx < rawCounts.length - 1 ? Math.round(rawCounts[idx + 1] * mult) : entered;
+          var stepNames = (I18N[state.locale] || I18N["en-US"]).funnelSteps[item.funnelId || state.funnelId];
+          html = '<div><div class="panel-sub">' + esc(t("inspFunnel")) + '</div>' +
+            '<h3 style="margin:0.2rem 0 0;font-size:15px;">' + esc(t("fnStep")) + ' ' + (idx + 1) + ': ' + esc(stepNames[idx]) + '</h3></div>' +
+            '<div class="insp-kv-grid">' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("fnEntered")) + '</div><div class="insp-stat-val">' + esc(fmtInt(entered)) + '</div></div>' +
+              '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("fnConverted")) + '</div><div class="insp-stat-val">' + esc(fmtInt(next)) + '</div></div>' +
+            '</div>' +
+            '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("inspTopExit")) + '</div><div class="insp-stat-val mono"><bdi dir="ltr">' + esc(fData.exits[idx] || "/") + '</bdi></div></div>';
+          inspectorBody.innerHTML = html;
+          return;
+        }
+
+        if (item.type === "error") {
+          var err = state.errors.find(function (x) { return x.id === item.id; }) || state.errors[0];
+          var badgeCls = err.status === "unresolved" ? "is-unresolved" : err.status === "resolved" ? "is-resolved" : "is-ignored";
+          var statusLbl = err.status === "unresolved" ? t("erUnresolved") : err.status === "resolved" ? t("erResolved") : t("erIgnored");
+          html = '<div>' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">' +
+              '<span class="mono" style="color:var(--amber);font-size:11px;"><bdi dir="ltr">' + esc(err.id) + '</bdi></span>' +
+              '<span class="status-badge ' + badgeCls + '">' + esc(statusLbl) + '</span>' +
+            '</div>' +
+            '<h3 class="mono" style="margin:0.35rem 0 0;font-size:13px;word-break:break-word;"><bdi dir="ltr">' + esc(err.title) + '</bdi></h3>' +
+          '</div>' +
+          '<div class="insp-actions">' +
+            (err.status !== "resolved" ? '<button type="button" class="btn-action is-primary" data-err-action="resolved">' + esc(t("erResolve")) + '</button>' : '') +
+            (err.status !== "ignored" ? '<button type="button" class="btn-action" data-err-action="ignored">' + esc(t("erIgnore")) + '</button>' : '') +
+            (err.status !== "unresolved" ? '<button type="button" class="btn-action is-amber" data-err-action="unresolved">' + esc(t("erReopen")) + '</button>' : '') +
+            '<button type="button" class="btn-action" id="copyStackBtn">' + esc(t("erCopyStack")) + '</button>' +
+          '</div>' +
+          '<div class="insp-kv-grid">' +
+            '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("erColRoute")) + '</div><div class="insp-stat-val" style="font-size:12px;"><bdi dir="ltr">' + esc(err.route) + '</bdi></div></div>' +
+            '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("erColEvents")) + '</div><div class="insp-stat-val">' + esc(fmtInt(err.events)) + '</div></div>' +
+            '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("erColUsers")) + '</div><div class="insp-stat-val">' + esc(fmtInt(err.users)) + '</div></div>' +
+            '<div class="insp-stat"><div class="insp-stat-label">' + esc(t("erColLastSeen")) + '</div><div class="insp-stat-val"><bdi dir="ltr">' + esc(fmtInt(err.lastSeenMin)) + 'm</bdi></div></div>' +
+          '</div>' +
+          '<div>' +
+            '<div class="panel-sub" style="margin-block-end:0.3rem;">' + esc(t("erStackTrace")) + '</div>' +
+            '<pre class="stack-trace"><bdi dir="ltr">' + esc(err.stack) + '</bdi></pre>' +
+          '</div>' +
+          '<div>' +
+            '<div class="panel-sub" style="margin-block-end:0.3rem;">' + esc(t("erMetadata")) + '</div>' +
+            '<pre class="stack-trace"><bdi dir="ltr">' + esc(
+              "release: " + err.release + "\n" +
+              "region:  " + err.region + "\n" +
+              "browser: " + err.browser + "\n" +
+              "os:      " + err.os
+            ) + '</bdi></pre>' +
+          '</div>';
+          inspectorBody.innerHTML = html;
+
+          document.querySelectorAll("[data-err-action]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              err.status = btn.getAttribute("data-err-action");
+              renderAll();
+            });
+          });
+          var copyBtn = document.getElementById("copyStackBtn");
+          if (copyBtn) {
+            copyBtn.addEventListener("click", function () {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(err.stack).catch(function () {});
+              }
+              copyBtn.textContent = t("erCopied");
+              setTimeout(function () { copyBtn.textContent = t("erCopyStack"); }, 1200);
+            });
+          }
+          return;
+        }
+      }
+
+      /* -----------------------------
+         14. Master Render & Event Wiring
+      ------------------------------ */
+      function renderAll() {
+        syncChrome();
+        var data = getScaledSiteData();
+
+        if (state.view === "overview") renderOverview(data);
+        else if (state.view === "realtime") renderRealtime();
+        else if (state.view === "events") renderEvents();
+        else if (state.view === "funnels") renderFunnels();
+        else if (state.view === "errors") renderErrors();
+
+        renderInspector(data);
+      }
+
+      // Theme Switcher
+      document.querySelectorAll("[data-theme-choice]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.theme = btn.getAttribute("data-theme-choice");
+          syncChrome();
+        });
+      });
+
+      // Locale Switcher
+      document.querySelectorAll("[data-locale-choice]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.locale = btn.getAttribute("data-locale-choice");
+          renderAll();
+        });
+      });
+
+      // Site Switcher
+      siteSelect.addEventListener("change", function (e) {
+        state.site = e.target.value;
+        renderAll();
+      });
+
+      // Date Range Buttons
+      document.querySelectorAll("[data-range]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.range = btn.getAttribute("data-range");
+          renderAll();
+        });
+      });
+
+      // View Tabs
+      document.querySelectorAll("[data-view]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.view = btn.getAttribute("data-view");
+          if (state.view === "errors" && (!state.inspected || state.inspected.type !== "error")) {
+            state.inspected = { type: "error", id: state.errors[0].id };
+          } else if (state.view === "events" && (!state.inspected || state.inspected.type !== "event")) {
+            state.inspected = { type: "event", id: state.selectedEvent };
+          } else if (state.view === "funnels" && (!state.inspected || state.inspected.type !== "funnel")) {
+            state.inspected = { type: "funnel", funnelId: state.funnelId, stepIdx: 0 };
+          }
+          renderAll();
+        });
+      });
+
+      // Filter Input
+      filterInput.addEventListener("input", function (e) {
+        state.filterText = e.target.value.trim();
+        renderAll();
+      });
+
+      // Inspector Toggle / Close
+      inspectorToggleBtn.addEventListener("click", function () {
+        state.inspectorOpen = !state.inspectorOpen;
+        syncChrome();
+      });
+      inspectorCloseBtn.addEventListener("click", function () {
+        state.inspectorOpen = false;
+        syncChrome();
+      });
+
+      // Keyboard Shortcuts
+      document.addEventListener("keydown", function (e) {
+        var tag = document.activeElement ? document.activeElement.tagName.toLowerCase() : "";
+        var isTyping = tag === "input" || tag === "textarea" || tag === "select";
+
+        if (e.key === "Escape") {
+          if (document.activeElement === filterInput) {
+            filterInput.blur();
+          } else if (state.inspectorOpen) {
+            state.inspectorOpen = false;
+            syncChrome();
+          }
+          return;
+        }
+
+        if (isTyping || e.metaKey || e.ctrlKey || e.altKey) return;
+
+        if (e.key === "/") {
+          e.preventDefault();
+          filterInput.focus();
+          filterInput.select();
+        } else if (e.key === "1") {
+          state.range = "24h"; renderAll();
+        } else if (e.key === "2") {
+          state.range = "7d"; renderAll();
+        } else if (e.key === "3") {
+          state.range = "30d"; renderAll();
+        } else if (e.key === "4") {
+          state.range = "90d"; renderAll();
+        } else if (e.key === "t" || e.key === "T") {
+          state.theme = state.theme === "dark" ? "light" : "dark";
+          syncChrome();
+        } else if (e.key === "i" || e.key === "I") {
+          state.inspectorOpen = !state.inspectorOpen;
+          syncChrome();
+        }
+      });
+
+      // Simulated Live Pulse Tick
+      var SAMPLE_PATHS = ["/", "/docs/getting-started", "/pricing", "/docs/api/events", "/changelog", "/docs/cli/reference"];
+      var SAMPLE_COUNTRIES = ["US", "DE", "JP", "GB", "IL", "CA", "FR", "NL", "AU"];
+      var tickCounter = 10;
+      setInterval(function () {
+        if (state.realtimePaused) return;
+        tickCounter++;
+        var nextVal = Math.max(20, Math.min(62, state.realtimeBuckets[state.realtimeBuckets.length - 1] + ((tickCounter % 5) - 2)));
+        state.realtimeBuckets.shift();
+        state.realtimeBuckets.push(nextVal);
+
+        var now = new Date();
+        var hh = String(now.getHours()).padStart(2, "0");
+        var mm = String(now.getMinutes()).padStart(2, "0");
+        var ss = String(now.getSeconds()).padStart(2, "0");
+        state.realtimeLog.unshift({
+          id: "rt-" + tickCounter,
+          time: hh + ":" + mm + ":" + ss,
+          type: tickCounter % 3 === 0 ? "event" : "pageview",
+          path: SAMPLE_PATHS[tickCounter % SAMPLE_PATHS.length],
+          country: SAMPLE_COUNTRIES[(tickCounter * 3) % SAMPLE_COUNTRIES.length],
+          latency: 22 + (tickCounter * 7) % 34
+        });
+        if (state.realtimeLog.length > 14) state.realtimeLog.pop();
+
+        navLiveCount.textContent = fmtInt(SITE_BASE[state.site].activeNow + (nextVal - 42));
+        if (state.view === "realtime") {
+          renderRealtime();
+        }
+      }, 2800);
+
+      // Initial Paint
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

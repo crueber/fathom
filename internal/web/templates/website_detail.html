@@ -1,0 +1,331 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title"><bdi dir="ltr">{{.Website.Domain}}</bdi></h1>
+    <p class="view-subtitle">{{.Website.Name}}</p>
+  </div>
+  <div class="header-end">
+    <span class="pulse-indicator">
+      <span class="pulse-dot" aria-hidden="true"></span>
+      <span class="num"><bdi dir="ltr">{{fmtInt .ActiveVisitors}}</bdi></span>
+      <span>{{t .Locale "analytics.kpi.activeNow"}}</span>
+    </span>
+    <span class="ws-pill {{.Item.WorkspaceKey}}">{{.Item.WorkspaceName}}</span>
+    <span class="role-pill {{if .Item.ViewOnly}}view-only{{end}}">{{t .Locale "websites.role"}}: {{.Item.RoleLabel}}</span>
+    <form method="post" action="/websites/{{.Website.ID}}/pin">
+      <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+      <input type="hidden" name="pinned" value="{{if .Item.Pinned}}false{{else}}true{{end}}">
+      <input type="hidden" name="redirect" value="{{$.CurrentPath}}">
+      <button type="submit" class="btn-outline">
+        <span>{{if .Item.Pinned}}★{{else}}☆{{end}}</span>
+        <span>{{if .Item.Pinned}}{{t .Locale "websites.unpin"}}{{else}}{{t .Locale "websites.pin"}}{{end}}</span>
+      </button>
+    </form>
+  </div>
+</div>
+
+<nav class="view-tabs-strip" role="tablist" aria-label="{{t .Locale "tabs.overview"}}">
+  {{range .SubTabs}}
+    <a href="{{.Href}}" class="view-tab-btn" role="tab" {{if .Active}}aria-selected="true" aria-current="page"{{else}}aria-selected="false"{{end}}>{{.Label}}</a>
+  {{end}}
+</nav>
+
+{{if .FlashMessage}}
+  <div class="alert alert-success" role="status">{{.FlashMessage}}</div>
+{{end}}
+{{if .ErrorMessage}}
+  <div class="alert alert-error" role="alert">{{.ErrorMessage}}</div>
+{{end}}
+
+<div class="analytics-toolbar">
+  <div class="toolbar-controls">
+    <div class="range-group" role="group" aria-label="{{t .Locale "analytics.range.30d"}}">
+      {{range .Ranges}}
+        <a href="{{.Href}}" class="range-btn" aria-pressed="{{if .Active}}true{{else}}false{{end}}">{{.Label}}</a>
+      {{end}}
+    </div>
+
+    <form method="get" action="/websites/{{.Website.ID}}" class="compare-select-wrap" id="analyticsCompareForm">
+      <input type="hidden" name="range" value="{{.Range}}">
+      {{if ne .ChartMode "visitors"}}<input type="hidden" name="chart" value="{{.ChartMode}}">{{end}}
+      {{if ne .BreakdownTab "pages"}}<input type="hidden" name="tab" value="{{.BreakdownTab}}">{{end}}
+      {{if eq .MatchMode "any"}}<input type="hidden" name="match" value="any">{{end}}
+      {{if .ExcludeBounce}}<input type="hidden" name="excludeBounce" value="1">{{end}}
+      {{if .SelectedSegment}}<input type="hidden" name="segmentId" value="{{.SelectedSegment}}">{{end}}
+      {{if .SelectedCohort}}<input type="hidden" name="cohortId" value="{{.SelectedCohort}}">{{end}}
+      {{range .RawFilters}}
+        <input type="hidden" name="filter" value="{{.Field}}:{{.Operator}}:{{.Value}}">
+      {{end}}
+      <label class="compare-select-wrap">
+        <span>{{t .Locale "analytics.compare.label"}}</span>
+        <select name="compare" class="select" data-auto-submit="true">
+          {{range .CompareOptions}}
+            <option value="{{.Key}}" {{if .Selected}}selected{{end}}>{{.Label}}</option>
+          {{end}}
+        </select>
+      </label>
+    </form>
+  </div>
+
+  <div class="toolbar-controls">
+    <a href="{{.ExportHref}}" class="btn-outline" title="{{t .Locale "analytics.export.hint"}}">{{t .Locale "analytics.export.zip"}}</a>
+  </div>
+</div>
+
+<div class="filter-bar" id="filterBar">
+  <span class="filter-bar-title">{{t .Locale "analytics.filter.field"}}</span>
+  {{range .ActiveFilters}}
+    <span class="filter-chip {{if eq .Kind "segment"}}segment-chip{{else if eq .Kind "cohort"}}cohort-chip{{end}}">
+      <span class="filter-chip-key">{{.FieldLabel}}{{if .OperatorLabel}} ({{.OperatorLabel}}){{end}}{{if .Value}}:{{end}}</span>
+      {{if .Value}}<bdi dir="ltr">{{.Value}}</bdi>{{end}}
+      <a href="{{.RemoveHref}}" class="filter-chip-remove" aria-label="{{t $.Locale "analytics.filter.remove"}}" title="{{t $.Locale "analytics.filter.remove"}}">&times;</a>
+    </span>
+  {{end}}
+
+  <div class="add-filter-wrap">
+    <button type="button" class="add-filter-btn" id="addFilterBtn" aria-expanded="false" aria-controls="filterPopover">+ {{t .Locale "analytics.filter.add"}}</button>
+    <div class="filter-popover" id="filterPopover" role="dialog" aria-label="{{t .Locale "analytics.filter.add"}}">
+      <form method="get" action="/websites/{{.Website.ID}}" class="filter-popover-grid">
+        <input type="hidden" name="range" value="{{.Range}}">
+        <input type="hidden" name="compare" value="{{if .Compare}}{{.Compare}}{{else}}off{{end}}">
+        {{if ne .ChartMode "visitors"}}<input type="hidden" name="chart" value="{{.ChartMode}}">{{end}}
+        {{if ne .BreakdownTab "pages"}}<input type="hidden" name="tab" value="{{.BreakdownTab}}">{{end}}
+        {{range .RawFilters}}
+          <input type="hidden" name="filter" value="{{.Field}}:{{.Operator}}:{{.Value}}">
+        {{end}}
+
+        <label class="field">
+          <span class="field-label">{{t .Locale "analytics.filter.field"}}</span>
+          <select name="add_field" class="select">
+            {{range .FilterFields}}
+              <option value="{{.Value}}">{{.Label}}</option>
+            {{end}}
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="field-label">{{t .Locale "analytics.filter.operator"}}</span>
+          <select name="add_op" class="select">
+            {{range .FilterOps}}
+              <option value="{{.Value}}">{{.Label}}</option>
+            {{end}}
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="field-label">{{t .Locale "analytics.filter.value"}}</span>
+          <input type="text" name="add_val" class="input" placeholder="US, /pricing, Chrome...">
+        </label>
+
+        <label class="field">
+          <span class="field-label">{{t .Locale "segments.match"}}</span>
+          <select name="match" class="select">
+            <option value="all" {{if eq .MatchMode "all"}}selected{{end}}>{{t .Locale "analytics.filter.matchAll"}}</option>
+            <option value="any" {{if eq .MatchMode "any"}}selected{{end}}>{{t .Locale "analytics.filter.matchAny"}}</option>
+          </select>
+        </label>
+
+        {{if .Segments}}
+        <label class="field">
+          <span class="field-label">{{t .Locale "analytics.filter.segment"}}</span>
+          <select name="segmentId" class="select">
+            <option value="">{{t .Locale "analytics.filter.none"}}</option>
+            {{range .Segments}}
+              <option value="{{.ID}}" {{if eq $.SelectedSegment (.ID.String)}}selected{{end}}>{{.Name}}</option>
+            {{end}}
+          </select>
+        </label>
+        {{end}}
+
+        {{if .Cohorts}}
+        <label class="field">
+          <span class="field-label">{{t .Locale "analytics.filter.cohort"}}</span>
+          <select name="cohortId" class="select">
+            <option value="">{{t .Locale "analytics.filter.none"}}</option>
+            {{range .Cohorts}}
+              <option value="{{.ID}}" {{if eq $.SelectedCohort (.ID.String)}}selected{{end}}>{{.Name}}</option>
+            {{end}}
+          </select>
+        </label>
+        {{end}}
+
+        <label class="checkbox-row">
+          <input type="checkbox" name="excludeBounce" value="1" {{if .ExcludeBounce}}checked{{end}}>
+          <span>{{t .Locale "analytics.filter.excludeBounce"}}</span>
+        </label>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">{{t .Locale "analytics.filter.apply"}}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {{if .ActiveFilters}}
+    <a href="{{.ResetHref}}" class="reset-filters-btn">{{t .Locale "analytics.filter.reset"}}</a>
+  {{end}}
+</div>
+
+<section class="kpi-grid" aria-label="{{t .Locale "analytics.chart.title"}}">
+  {{range .KPIs}}
+    <article class="kpi-card">
+      <span class="kpi-label">{{.Label}}</span>
+      <div class="kpi-value-row">
+        <span class="kpi-value num"><bdi dir="ltr">{{.Value}}</bdi></span>
+        {{if .Delta}}
+          <span class="delta-badge {{.DeltaCls}} num"><bdi dir="ltr">{{.Delta}}</bdi></span>
+        {{end}}
+      </div>
+      {{if .SubLabel}}<span class="kpi-sub">{{.SubLabel}}</span>{{end}}
+    </article>
+  {{end}}
+</section>
+
+<section class="dual-grid">
+  <article class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "analytics.chart.title"}}</span></h2>
+      <div class="toolbar-controls">
+        <div class="tab-pills" role="tablist" aria-label="{{t .Locale "analytics.chart.title"}}">
+          {{range .ChartModes}}
+            <a href="{{.Href}}" class="tab-pill" role="tab" aria-selected="{{if .Active}}true{{else}}false{{end}}">{{.Label}}</a>
+          {{end}}
+        </div>
+        <div class="legend-row">
+          <span class="legend-item"><span class="legend-swatch current" aria-hidden="true"></span><span>{{t .Locale "analytics.chart.current"}}</span></span>
+          {{if .Compare}}
+            <span class="legend-item"><span class="legend-swatch previous" aria-hidden="true"></span><span>{{t .Locale "analytics.chart.previous"}}</span></span>
+          {{end}}
+        </div>
+      </div>
+    </div>
+    {{if .TrajectorySVG}}
+      <div class="chart-stage" id="trajectoryStage" data-curr-label="{{if eq .ChartMode "pageviews"}}{{t .Locale "analytics.chart.pageviews"}}{{else}}{{t .Locale "analytics.chart.visitors"}}{{end}}" data-prev-label="{{t .Locale "analytics.chart.previous"}}">
+        {{.TrajectorySVG}}
+        <div class="floating-tooltip" id="trajectoryTooltip" dir="{{.Dir}}"></div>
+      </div>
+      <script type="application/json" id="trajectoryData">{{safeJSON .TrajectoryJSON}}</script>
+    {{else}}
+      <div class="empty-state">{{t .Locale "analytics.chart.empty"}}</div>
+    {{end}}
+  </article>
+
+  <article class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "analytics.map.title"}}</span></h2>
+      <span class="field-hint">{{t .Locale "analytics.map.clickToFilter"}}</span>
+    </div>
+    <div class="chart-stage" id="worldMapStage" data-visitors-label="{{t .Locale "analytics.table.visitors"}}" data-share-label="{{t .Locale "analytics.table.share"}}">
+      {{.WorldMapSVG}}
+      <div class="floating-tooltip" id="mapTooltip" dir="{{.Dir}}"></div>
+    </div>
+    <div class="map-legend">
+      <span>{{t .Locale "analytics.map.low"}}</span>
+      <span class="map-gradient-bar" aria-hidden="true"></span>
+      <span>{{t .Locale "analytics.map.high"}}</span>
+    </div>
+  </article>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "analytics.breakdown.title"}}</span></h2>
+    <div class="tab-pills" role="tablist" aria-label="{{t .Locale "analytics.breakdown.title"}}">
+      {{range .BreakdownTabs}}
+        <a href="{{.Href}}" class="tab-pill" role="tab" aria-selected="{{if .Active}}true{{else}}false{{end}}">{{.Label}}</a>
+      {{end}}
+    </div>
+  </div>
+  {{if .BreakdownRows}}
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{t .Locale "analytics.table.name"}}</th>
+            <th class="num-col">{{t .Locale "analytics.table.visitors"}}</th>
+            <th class="num-col">{{t .Locale "analytics.table.views"}}</th>
+            <th class="num-col">{{t .Locale "analytics.table.share"}}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .BreakdownRows}}
+            <tr>
+              <td class="bar-cell">
+                <div class="bar-track">
+                  <span class="bar-fill" style="width:{{pctBar .Visitors $.MaxBreakdown}}%;"></span>
+                  {{if .FilterHref}}
+                    <a href="{{.FilterHref}}" class="bar-label">{{if .IsLTRToken}}<bdi dir="ltr">{{.Label}}</bdi>{{else}}{{.Label}}{{end}}</a>
+                  {{else}}
+                    <span class="bar-label">{{if .IsLTRToken}}<bdi dir="ltr">{{.Label}}</bdi>{{else}}{{.Label}}{{end}}</span>
+                  {{end}}
+                </div>
+              </td>
+              <td class="num-col num"><bdi dir="ltr">{{fmtInt .Visitors}}</bdi></td>
+              <td class="num-col num"><bdi dir="ltr">{{fmtInt .Pageviews}}</bdi></td>
+              <td class="num-col num"><bdi dir="ltr">{{fmtPctVal .SharePct}}</bdi></td>
+            </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  {{else}}
+    <div class="empty-state">{{t .Locale "analytics.table.empty"}}</div>
+  {{end}}
+</section>
+
+<details class="card settings-drawer">
+  <summary class="settings-drawer-summary">
+    <span>{{t .Locale "websites.trackingCodeTitle"}} &amp; {{t .Locale "tabs.settings"}}</span>
+    <span class="popover-footer-link">{{t .Locale "tabs.settings"}}</span>
+  </summary>
+  <div class="settings-drawer-body">
+    <div>
+      <div class="card-header">
+        <h3 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "websites.trackingCodeTitle"}}</span></h3>
+        <button type="button" class="btn-outline" data-copy-target="trackerSnippetCode" data-copied-label="{{t .Locale "websites.copied"}}">{{t .Locale "websites.copySnippet"}}</button>
+      </div>
+      <p class="field-hint hint-lead">{{t .Locale "websites.trackingCodeHelp"}}</p>
+      <pre class="code-box"><code id="trackerSnippetCode"><bdi dir="ltr">&lt;script defer src="{{.ScriptURL}}" data-website-id="{{.Website.ID}}"&gt;&lt;/script&gt;</bdi></code></pre>
+    </div>
+
+    {{if .Item.CanManage}}
+      <form method="post" action="/websites/{{.Website.ID}}/update" class="form-inline">
+        <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+        <label class="field field-grow-sm">
+          <span class="field-label">{{t .Locale "websites.name"}}</span>
+          <input type="text" name="name" class="input" required maxlength="120" value="{{.Website.Name}}">
+        </label>
+        <label class="field field-grow-md">
+          <span class="field-label">{{t .Locale "websites.domain"}}</span>
+          <input type="text" name="domain" class="input" required maxlength="253" dir="ltr" value="{{.Website.Domain}}">
+        </label>
+        <button type="submit" class="btn-primary">{{t .Locale "websites.saveChanges"}}</button>
+      </form>
+
+      <form method="post" action="/websites/{{.Website.ID}}/transfer" class="form-inline">
+        <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+        <label class="field field-grow-lg">
+          <span class="field-label">{{t .Locale "websites.transferTarget"}}</span>
+          <select name="target" class="select">
+            {{range .TransferOptions}}
+              <option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Label}}</option>
+            {{end}}
+          </select>
+        </label>
+        <button type="submit" class="btn-outline">{{t .Locale "websites.transferButton"}}</button>
+      </form>
+
+      <div class="form-actions">
+        <form method="post" action="/websites/{{.Website.ID}}/reset" data-confirm="{{t .Locale "websites.confirmReset"}}">
+          <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+          <button type="submit" class="btn-danger">{{t .Locale "websites.resetButton"}}</button>
+        </form>
+        <form method="post" action="/websites/{{.Website.ID}}/delete" data-confirm="{{t .Locale "websites.confirmDelete"}}">
+          <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+          <button type="submit" class="btn-danger">{{t .Locale "websites.delete"}}</button>
+        </form>
+      </div>
+    {{end}}
+  </div>
+</details>
+{{end}}

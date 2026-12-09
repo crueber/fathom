@@ -1,0 +1,106 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{t .Locale "links.title"}} <span class="num role-pill"><bdi dir="ltr">{{len .Links}}</bdi></span></h1>
+    <p class="view-subtitle">{{t .Locale "links.subtitle"}}</p>
+  </div>
+</div>
+
+{{if .FlashMessage}}
+  <div class="alert alert-success" role="status">{{.FlashMessage}}</div>
+{{end}}
+{{if .ErrorMessage}}
+  <div class="alert alert-error" role="alert">{{.ErrorMessage}}</div>
+{{end}}
+
+{{if .CanCreateAny}}
+<section class="card" aria-labelledby="createLinkHeading">
+  <div class="card-header">
+    <h2 id="createLinkHeading" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "links.create"}}</span></h2>
+  </div>
+  <form method="post" action="/links" class="form-grid">
+    <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+    <div class="field">
+      <label for="link-name" class="field-label">{{t .Locale "links.name"}}</label>
+      <input id="link-name" type="text" name="name" class="input" required maxlength="120" value="{{.FormName}}" placeholder="{{t .Locale "links.namePlaceholder"}}" {{if index .FieldErrors "name"}}aria-invalid="true" aria-describedby="link-name-error"{{end}}>
+      {{with index .FieldErrors "name"}}<p id="link-name-error" class="field-error" role="alert">{{.}}</p>{{end}}
+    </div>
+    <div class="field">
+      <label for="link-url" class="field-label">{{t .Locale "links.url"}}</label>
+      <input id="link-url" type="url" name="url" class="input" required maxlength="500" dir="ltr" value="{{.FormURL}}" placeholder="{{t .Locale "links.urlPlaceholder"}}" {{if index .FieldErrors "url"}}aria-invalid="true" aria-describedby="link-url-error"{{end}}>
+      {{with index .FieldErrors "url"}}<p id="link-url-error" class="field-error" role="alert">{{.}}</p>{{end}}
+    </div>
+    <div class="field">
+      <label for="link-slug" class="field-label">{{t .Locale "links.slug"}}</label>
+      <input id="link-slug" type="text" name="slug" class="input" maxlength="100" dir="ltr" value="{{.FormSlug}}" placeholder="{{t .Locale "links.slugPlaceholder"}}" {{if index .FieldErrors "slug"}}aria-invalid="true" aria-describedby="link-slug-error"{{end}}>
+      {{with index .FieldErrors "slug"}}<p id="link-slug-error" class="field-error" role="alert">{{.}}</p>{{end}}
+    </div>
+    <div class="field">
+      <label for="link-team" class="field-label">{{t .Locale "links.ownerScope"}}</label>
+      <select id="link-team" name="teamId" class="select" {{if index .FieldErrors "teamId"}}aria-invalid="true" aria-describedby="link-team-error"{{end}}>
+        {{if .CanCreatePersonal}}
+          <option value="" {{if eq .FormTeamID ""}}selected{{end}}>{{t .Locale "websites.personal"}}</option>
+        {{end}}
+        {{range .WritableTeams}}
+          <option value="{{.Team.ID}}" {{if eq $.FormTeamID (.Team.ID.String)}}selected{{end}}>{{t $.Locale "websites.team"}} · {{.Team.Name}}</option>
+        {{end}}
+      </select>
+      {{with index .FieldErrors "teamId"}}<p id="link-team-error" class="field-error" role="alert">{{.}}</p>{{end}}
+    </div>
+    <div class="field-full form-actions">
+      <button type="submit" class="btn-primary">{{t .Locale "links.create"}}</button>
+    </div>
+  </form>
+</section>
+{{end}}
+
+{{if .Links}}
+  <section class="entity-grid" aria-label="{{t .Locale "links.title"}}">
+    {{range .Links}}
+      <article class="entity-card {{.WorkspaceKey}}">
+        <div class="entity-card-head">
+          <div>
+            <a href="/links/{{.Link.ID}}" class="entity-card-title">{{.Link.Name}}</a>
+            <div class="entity-card-sub"><bdi dir="ltr">{{.Link.URL}}</bdi></div>
+          </div>
+          <div class="site-card-badges">
+            <span class="ws-pill {{.WorkspaceKey}}">{{.WorkspaceName}}</span>
+            <span class="role-pill {{if .ViewOnly}}view-only{{end}}">{{.RoleLabel}}</span>
+          </div>
+        </div>
+
+        <div class="snippet-row">
+          <code id="linkShort-{{.Link.ID}}" class="snippet-code"><bdi dir="ltr">{{.ShortURL}}</bdi></code>
+          <button type="button" class="btn-outline" data-copy-target="linkShort-{{.Link.ID}}" data-copied-label="{{t $.Locale "websites.copied"}}">{{t $.Locale "links.copyUrl"}}</button>
+        </div>
+
+        <div class="entity-card-stats">
+          <div>
+            <div class="entity-stat-val num"><bdi dir="ltr">{{fmtInt .Clicks}}</bdi></div>
+            <div class="entity-stat-label">{{t $.Locale "links.clicks"}}</div>
+          </div>
+          <div>
+            <div class="entity-stat-val num"><bdi dir="ltr">{{fmtInt .Visitors}}</bdi></div>
+            <div class="entity-stat-label">{{t $.Locale "links.visitors"}}</div>
+          </div>
+          {{if .SparklineSVG}}
+            <div class="mini-spark-wrap">{{.SparklineSVG}}</div>
+          {{end}}
+        </div>
+
+        <div class="entity-card-actions">
+          <a href="/links/{{.Link.ID}}" class="card-action-primary">{{t $.Locale "links.openAnalytics"}}</a>
+          {{if .CanManage}}
+            <form method="post" action="/links/{{.Link.ID}}/delete" data-confirm="{{t $.Locale "links.confirmDelete"}}">
+              <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+              <button type="submit" class="btn-danger">{{t $.Locale "links.delete"}}</button>
+            </form>
+          {{end}}
+        </div>
+      </article>
+    {{end}}
+  </section>
+{{else}}
+  <article class="card empty-state">{{t .Locale "links.empty"}}</article>
+{{end}}
+{{end}}

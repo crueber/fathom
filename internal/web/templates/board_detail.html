@@ -1,0 +1,174 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{.Board.Name}}</h1>
+    {{if .Board.Description}}<p class="view-subtitle">{{.Board.Description}}</p>{{end}}
+  </div>
+  <div class="header-end">
+    <a href="/boards" class="btn-outline">{{t .Locale "boards.title"}}</a>
+    <span class="role-pill">{{.TypeLabel}}</span>
+    <span class="ws-pill {{.Item.WorkspaceKey}}">{{.Item.WorkspaceName}}</span>
+    <span class="role-pill {{if .Item.ViewOnly}}view-only{{end}}">{{t .Locale "websites.role"}}: {{.Item.RoleLabel}}</span>
+    {{if .CanClone}}
+      <form method="post" action="/boards/{{.Board.ID}}/clone">
+        <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+        <button type="submit" class="btn-outline" {{if index .FieldErrors "cloneTeamId"}}aria-invalid="true" aria-describedby="board-clone-team-error"{{end}}>{{t .Locale "boards.clone"}}</button>
+        {{with index .FieldErrors "cloneTeamId"}}<p id="board-clone-team-error" class="field-error" role="alert">{{.}}</p>{{end}}
+      </form>
+    {{end}}
+    {{if .Item.CanManage}}
+      <form method="post" action="/boards/{{.Board.ID}}/delete" data-confirm="{{t .Locale "boards.confirmDelete"}}">
+        <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+        <button type="submit" class="btn-danger">{{t .Locale "boards.delete"}}</button>
+      </form>
+    {{end}}
+  </div>
+</div>
+
+{{if .FlashMessage}}
+  <div class="alert alert-success" role="status">{{.FlashMessage}}</div>
+{{end}}
+{{if .ErrorMessage}}
+  <div class="alert alert-error" role="alert">{{.ErrorMessage}}</div>
+{{end}}
+
+<div class="analytics-toolbar">
+  <div class="toolbar-controls">
+    <div class="range-group" role="group" aria-label="{{t .Locale "analytics.range.label"}}">
+      {{range .Ranges}}
+        <a href="{{.Href}}" class="range-btn" {{if .Active}}aria-current="page"{{end}}>{{.Label}}</a>
+      {{end}}
+    </div>
+  </div>
+</div>
+
+{{if .Rows}}
+  <section class="board-rows" aria-label="{{.Board.Name}}">
+    {{range .Rows}}
+      <div class="board-row">
+        {{range .Columns}}
+          <div class="board-col {{.SizeClass}}">
+            <article class="card board-widget-card">
+              <div class="card-header">
+                <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{.Title}}</span></h2>
+                <span class="role-pill">{{.EntityTypeLabel}}</span>
+              </div>
+              {{if .EntityName}}
+                <div class="entity-card-sub">
+                  {{if .EntityHref}}
+                    <a href="{{.EntityHref}}" class="popover-footer-link"><bdi dir="ltr">{{.EntityName}}</bdi></a>
+                  {{else}}
+                    <bdi dir="ltr">{{.EntityName}}</bdi>
+                  {{end}}
+                </div>
+              {{end}}
+              {{if .HasStats}}
+                <div class="dashboard-stat-pills">
+                  <span class="dashboard-stat-pill">
+                    <span>{{t $.Locale "analytics.kpi.visitors"}}</span>
+                    <strong class="num"><bdi dir="ltr">{{fmtInt .Stats.Visitors}}</bdi></strong>
+                  </span>
+                  <span class="dashboard-stat-pill">
+                    <span>{{t $.Locale "analytics.kpi.pageviews"}}</span>
+                    <strong class="num"><bdi dir="ltr">{{fmtInt .Stats.Pageviews}}</bdi></strong>
+                  </span>
+                  <span class="dashboard-stat-pill">
+                    <span>{{t $.Locale "analytics.kpi.visits"}}</span>
+                    <strong class="num"><bdi dir="ltr">{{fmtInt .Stats.Visits}}</bdi></strong>
+                  </span>
+                </div>
+              {{end}}
+              {{if .Description}}
+                <p class="field-hint">{{.Description}}</p>
+              {{end}}
+            </article>
+          </div>
+        {{end}}
+      </div>
+    {{end}}
+  </section>
+{{else}}
+  <article class="card empty-state">{{t .Locale "boards.noWidgets"}}</article>
+{{end}}
+
+<section class="card" aria-labelledby="boardSharesHeading">
+  <div class="card-header">
+    <h2 id="boardSharesHeading" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "shares.title"}}</span></h2>
+    <span class="nav-badge num"><bdi dir="ltr">{{len .Shares}}</bdi></span>
+  </div>
+  {{if .Item.CanManage}}
+    <form method="post" action="/boards/{{.Board.ID}}/shares" class="form-grid">
+      <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+      <div class="field">
+        <label for="board-share-name" class="field-label">{{t .Locale "shares.name"}}</label>
+        <input id="board-share-name" type="text" name="name" class="input" required maxlength="120" value="{{.ShareFormName}}" placeholder="{{t .Locale "shares.boardNamePlaceholder"}}" {{if index .FieldErrors "shareName"}}aria-invalid="true" aria-describedby="board-share-name-error"{{end}}>
+        {{with index .FieldErrors "shareName"}}<p id="board-share-name-error" class="field-error" role="alert">{{.}}</p>{{end}}
+      </div>
+      <div class="field">
+        <label for="board-share-slug" class="field-label">{{t .Locale "shares.slug"}}</label>
+        <input id="board-share-slug" type="text" name="slug" class="input" maxlength="100" dir="ltr" value="{{.ShareFormSlug}}" placeholder="{{t .Locale "shares.boardSlugPlaceholder"}}" {{if index .FieldErrors "shareSlug"}}aria-invalid="true" aria-describedby="board-share-slug-error"{{end}}>
+        {{with index .FieldErrors "shareSlug"}}<p id="board-share-slug-error" class="field-error" role="alert">{{.}}</p>{{end}}
+      </div>
+      <div class="field">
+        <label for="board-share-theme" class="field-label">{{t .Locale "shares.theme"}}</label>
+        <select id="board-share-theme" name="theme" class="select" {{if index .FieldErrors "shareTheme"}}aria-invalid="true" aria-describedby="board-share-theme-error"{{end}}>
+          <option value="" {{if eq .ShareFormTheme ""}}selected{{end}}>{{t .Locale "shares.themeAuto"}}</option>
+          <option value="dark" {{if eq .ShareFormTheme "dark"}}selected{{end}}>{{t .Locale "shares.themeDark"}}</option>
+          <option value="light" {{if eq .ShareFormTheme "light"}}selected{{end}}>{{t .Locale "shares.themeLight"}}</option>
+        </select>
+        {{with index .FieldErrors "shareTheme"}}<p id="board-share-theme-error" class="field-error" role="alert">{{.}}</p>{{end}}
+      </div>
+      <fieldset class="field checkbox-fieldset">
+        <legend class="sr-only">{{t .Locale "shares.allowFilter"}}</legend>
+        <label class="checkbox-row">
+          <input type="checkbox" name="allowFilter" value="true" {{if .ShareFormAllowFilter}}checked{{end}}>
+          <span>{{t .Locale "shares.allowFilter"}}</span>
+        </label>
+      </fieldset>
+      <div class="field-full form-actions">
+        <button type="submit" class="btn-primary">{{t .Locale "shares.create"}}</button>
+      </div>
+    </form>
+  {{end}}
+
+  {{if .Shares}}
+    <div class="table-scroll">
+      <table class="data-table" aria-labelledby="boardSharesHeading">
+        <thead>
+          <tr>
+            <th scope="col">{{t .Locale "shares.name"}}</th>
+            <th scope="col">{{t .Locale "shares.publicUrl"}}</th>
+            <th scope="col">{{t .Locale "shares.theme"}}</th>
+            {{if .Item.CanManage}}<th scope="col" class="num-col">{{t .Locale "common.actions"}}</th>{{end}}
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Shares}}
+            <tr>
+              <td class="cell-strong">{{.Share.Name}}</td>
+              <td>
+                <div class="snippet-row">
+                  <a href="/share/{{.Share.Slug}}" class="snippet-code"><bdi dir="ltr">{{.PublicURL}}</bdi></a>
+                  <button type="button" class="btn-outline" data-copy-target="boardShareUrl-{{.Share.ID}}" data-copied-label="{{t $.Locale "websites.copied"}}">{{t $.Locale "shares.copyUrl"}}</button>
+                  <span id="boardShareUrl-{{.Share.ID}}" hidden><bdi dir="ltr">{{.PublicURL}}</bdi></span>
+                </div>
+              </td>
+              <td><span class="role-pill">{{.ThemeLabel}}</span></td>
+              {{if $.Item.CanManage}}
+                <td class="num-col">
+                  <form method="post" action="/boards/{{$.Board.ID}}/shares/{{.Share.ID}}/delete" data-confirm="{{t $.Locale "shares.confirmDelete"}}">
+                    <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+                    <button type="submit" class="btn-danger">{{t $.Locale "shares.delete"}}</button>
+                  </form>
+                </td>
+              {{end}}
+            </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  {{else}}
+    <div class="empty-state">{{t .Locale "shares.empty"}}</div>
+  {{end}}
+</section>
+{{end}}

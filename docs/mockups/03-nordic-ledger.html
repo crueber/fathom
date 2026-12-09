@@ -1,0 +1,3811 @@
+<!DOCTYPE html>
+<html lang="en-US" dir="ltr" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fathom — 03 Nordic Ledger</title>
+  <style>
+    /* ==========================================================================
+       03: Nordic Ledger — Design Tokens & Theme Surfaces
+       Calm Swiss-editorial clarity on warm alabaster paper & deep ink dark mode
+       ========================================================================== */
+    :root {
+      --bg-canvas: #faf8f5;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f3f0ea;
+      --bg-hover: #ece8e0;
+      --bg-control-bar: #efece5;
+
+      --border-hairline: #e5e2dc;
+      --border-strong: #cfc9be;
+
+      --ink-primary: #17191c;
+      --ink-secondary: #555b66;
+      --ink-muted: #6e7480;
+      --ink-inverse: #ffffff;
+
+      --accent-cobalt: #2563eb;
+      --accent-cobalt-hover: #1d4ed8;
+      --accent-cobalt-soft: rgba(37, 99, 235, 0.09);
+
+      --accent-vermilion: #d9381e;
+      --accent-vermilion-soft: rgba(217, 56, 30, 0.10);
+
+      --accent-sage: #15803d;
+      --accent-sage-soft: rgba(21, 128, 61, 0.10);
+
+      --accent-amber: #b45309;
+      --accent-amber-soft: rgba(180, 83, 9, 0.10);
+
+      --map-base: #ece8df;
+      --map-stroke: #d7d1c6;
+      --map-c1: #dbeafe;
+      --map-c2: #93c5fd;
+      --map-c3: #3b82f6;
+      --map-c4: #1d4ed8;
+
+      --shadow-popover: 0 12px 32px rgba(23, 25, 28, 0.10), 0 1px 3px rgba(23, 25, 28, 0.06);
+      --radius-sm: 4px;
+      --radius-md: 6px;
+      --radius-lg: 8px;
+
+      --font-sans: "Inter", "SF Pro Text", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Arial", system-ui, -apple-system, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --max-width: 1400px;
+    }
+
+    html[data-theme="dark"] {
+      --bg-canvas: #111317;
+      --bg-surface: #171a20;
+      --bg-subtle: #1f232b;
+      --bg-hover: #272c36;
+      --bg-control-bar: #0c0e12;
+
+      --border-hairline: #292e39;
+      --border-strong: #3b4252;
+
+      --ink-primary: #f2f0ec;
+      --ink-secondary: #a7aebc;
+      --ink-muted: #848c9c;
+      --ink-inverse: #111317;
+
+      --accent-cobalt: #60a5fa;
+      --accent-cobalt-hover: #93c5fd;
+      --accent-cobalt-soft: rgba(96, 165, 250, 0.15);
+
+      --accent-vermilion: #f8715a;
+      --accent-vermilion-soft: rgba(248, 113, 90, 0.16);
+
+      --accent-sage: #4ade80;
+      --accent-sage-soft: rgba(74, 222, 128, 0.15);
+
+      --accent-amber: #fbbf24;
+      --accent-amber-soft: rgba(251, 191, 36, 0.15);
+
+      --map-base: #222630;
+      --map-stroke: #323846;
+      --map-c1: #1e3a5f;
+      --map-c2: #2563eb;
+      --map-c3: #3b82f6;
+      --map-c4: #60a5fa;
+
+      --shadow-popover: 0 16px 40px rgba(0, 0, 0, 0.45), 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      overflow-x: clip;
+      min-block-size: 100dvh;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent-cobalt);
+      outline-offset: 2px;
+    }
+
+    button, select, input {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--max-width);
+      margin-inline: auto;
+      padding-inline: clamp(0.75rem, 2.5vw, 2rem);
+    }
+
+    /* ==========================================================================
+       Mockup Preview Control Bar
+       ========================================================================== */
+    .preview-bar {
+      background-color: var(--bg-control-bar);
+      border-block-end: 1px solid var(--border-hairline);
+      font-size: 0.8125rem;
+    }
+
+    .preview-bar__inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.625rem 1rem;
+      padding-block: 0.5rem;
+    }
+
+    .preview-bar__label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      font-size: 0.72rem;
+    }
+
+    .preview-bar__badge {
+      display: inline-flex;
+      align-items: center;
+      padding-block: 0.125rem;
+      padding-inline: 0.45rem;
+      border-radius: var(--radius-sm);
+      background-color: var(--accent-cobalt-soft);
+      color: var(--accent-cobalt);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .preview-bar__controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .segmented__btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      border: 0;
+      background: transparent;
+      color: var(--ink-secondary);
+      padding-block: 0.3rem;
+      padding-inline: 0.6rem;
+      min-block-size: 32px;
+      border-radius: var(--radius-sm);
+      font-size: 0.78rem;
+      font-weight: 500;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .segmented__btn:hover {
+      color: var(--ink-primary);
+      background-color: var(--bg-subtle);
+    }
+
+    .segmented__btn[aria-pressed="true"],
+    .segmented__btn.is-active {
+      background-color: var(--ink-primary);
+      color: var(--ink-inverse);
+      font-weight: 600;
+    }
+
+    .control-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .control-group__label {
+      color: var(--ink-muted);
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+
+    /* ==========================================================================
+       Top Horizontal Navigation & Breadcrumb (NO permanent left sidebar)
+       ========================================================================== */
+    .site-header {
+      background-color: var(--bg-surface);
+      border-block-end: 1px solid var(--border-hairline);
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 30;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1rem;
+      padding-block: 0.85rem 0.65rem;
+      border-block-end: 1px solid var(--border-hairline);
+    }
+
+    .brand-breadcrumb {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-size: 1rem;
+      color: var(--ink-primary);
+      text-decoration: none;
+    }
+
+    .brand-mark__square {
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid var(--ink-primary);
+      border-radius: var(--radius-sm);
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .breadcrumb-sep {
+      color: var(--border-strong);
+      font-weight: 300;
+      user-select: none;
+    }
+
+    .dropdown-wrap {
+      position: relative;
+      display: inline-flex;
+    }
+
+    .site-switcher-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-block-size: 36px;
+      padding-block: 0.35rem;
+      padding-inline: 0.65rem;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      max-width: 100%;
+    }
+
+    .site-switcher-btn:hover {
+      background-color: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--accent-sage);
+      flex-shrink: 0;
+    }
+
+    .status-dot--pulse {
+      box-shadow: 0 0 0 3px var(--accent-sage-soft);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.625rem;
+    }
+
+    .range-pills {
+      display: inline-flex;
+      align-items: center;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .range-pills__btn {
+      border: 0;
+      background: transparent;
+      color: var(--ink-secondary);
+      padding-block: 0.3rem;
+      padding-inline: 0.55rem;
+      min-block-size: 32px;
+      border-radius: var(--radius-sm);
+      font-size: 0.78rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .range-pills__btn:hover {
+      color: var(--ink-primary);
+    }
+
+    .range-pills__btn[aria-pressed="true"] {
+      background-color: var(--bg-surface);
+      color: var(--ink-primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .header-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      min-block-size: 46px;
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      flex-wrap: wrap;
+      padding-block: 0.25rem;
+    }
+
+    .nav-tab {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding-block: 0.55rem;
+      padding-inline: 0.75rem;
+      min-block-size: 40px;
+      border: 0;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 0.875rem;
+      font-weight: 500;
+      border-radius: var(--radius-sm);
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .nav-tab:hover {
+      color: var(--ink-primary);
+      background-color: var(--bg-subtle);
+    }
+
+    .nav-tab[aria-selected="true"],
+    .nav-tab.is-active {
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .nav-tab[aria-selected="true"]::after,
+    .nav-tab.is-active::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0.5rem;
+      inset-block-end: -0.25rem;
+      height: 2px;
+      background-color: var(--accent-cobalt);
+    }
+
+    .nav-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding-block: 0.05rem;
+      padding-inline: 0.38rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      background-color: var(--bg-subtle);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .nav-badge--live {
+      background-color: var(--accent-sage-soft);
+      color: var(--accent-sage);
+      border-color: transparent;
+    }
+
+    .nav-badge--warn {
+      background-color: var(--accent-vermilion-soft);
+      color: var(--accent-vermilion);
+      border-color: transparent;
+    }
+
+    .dropdown-menu {
+      position: absolute;
+      inset-block-start: calc(100% + 6px);
+      inset-inline-start: 0;
+      min-width: 220px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-popover);
+      padding: 0.35rem;
+      z-index: 60;
+      display: none;
+    }
+
+    .dropdown-menu--end {
+      inset-inline-start: auto;
+      inset-inline-end: 0;
+    }
+
+    .dropdown-menu.is-open {
+      display: block;
+    }
+
+    .dropdown-menu__header {
+      padding-block: 0.3rem;
+      padding-inline: 0.6rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+
+    .dropdown-menu__grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(110px, 1fr));
+      gap: 2px;
+    }
+
+    @media (max-width: 480px) {
+      .dropdown-menu--wide {
+        inset-inline-start: 0;
+        inset-inline-end: auto;
+        min-width: min(270px, calc(100vw - 1.5rem));
+      }
+      .dropdown-menu__grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .dropdown-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      text-align: start;
+      border: 0;
+      background: transparent;
+      padding-block: 0.45rem;
+      padding-inline: 0.6rem;
+      min-block-size: 36px;
+      border-radius: var(--radius-sm);
+      font-size: 0.825rem;
+      color: var(--ink-primary);
+    }
+
+    .dropdown-item:hover {
+      background-color: var(--bg-subtle);
+    }
+
+    .dropdown-item.is-selected {
+      background-color: var(--accent-cobalt-soft);
+      color: var(--accent-cobalt);
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       Main Workspace Canvas
+       ========================================================================== */
+    .main-canvas {
+      padding-block: clamp(1rem, 2.5vw, 1.75rem) 3rem;
+    }
+
+    .view-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.75rem 1.5rem;
+      margin-block-end: 1.25rem;
+      padding-block-end: 0.9rem;
+      border-block-end: 1px solid var(--border-hairline);
+    }
+
+    .view-head__kicker {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      margin-block-end: 0.25rem;
+    }
+
+    .view-head__title {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+
+    .view-head__meta {
+      font-size: 0.84rem;
+      color: var(--ink-secondary);
+      margin: 0;
+    }
+
+    /* Active filter chips */
+    .filter-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      margin-block-end: 1.25rem;
+      padding-block: 0.6rem;
+      padding-inline: 0.85rem;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+    }
+
+    .filter-strip__label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+    }
+
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding-block: 0.25rem;
+      padding-inline: 0.55rem;
+      min-block-size: 30px;
+      border-radius: var(--radius-sm);
+      background-color: var(--accent-cobalt-soft);
+      border: 1px solid transparent;
+      color: var(--accent-cobalt);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .filter-chip:hover {
+      border-color: var(--accent-cobalt);
+    }
+
+    .clear-filters-btn {
+      margin-inline-start: auto;
+      border: 1px solid var(--border-hairline);
+      background-color: var(--bg-subtle);
+      color: var(--ink-secondary);
+      border-radius: var(--radius-sm);
+      padding-block: 0.25rem;
+      padding-inline: 0.6rem;
+      min-block-size: 30px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .clear-filters-btn:hover {
+      color: var(--ink-primary);
+      background-color: var(--bg-hover);
+    }
+
+    /* ==========================================================================
+       Editorial Ledger Cards & KPI Strip
+       ========================================================================== */
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      padding: clamp(0.9rem, 2vw, 1.35rem);
+      min-width: 0;
+    }
+
+    .card__head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      margin-block-end: 1rem;
+    }
+
+    .card__title {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .card__subtitle {
+      margin: 0.15rem 0 0;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      margin-block-end: 1.25rem;
+    }
+
+    .kpi-cell {
+      padding-block: 1.05rem;
+      padding-inline: 1.1rem;
+      border-inline-end: 1px solid var(--border-hairline);
+      min-width: 0;
+    }
+
+    .kpi-cell:last-child {
+      border-inline-end: 0;
+    }
+
+    @media (max-width: 1080px) {
+      .kpi-strip {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .kpi-cell {
+        border-block-end: 1px solid var(--border-hairline);
+      }
+      .kpi-cell:nth-child(3n) {
+        border-inline-end: 0;
+      }
+      .kpi-cell:nth-last-child(-n+2) {
+        border-block-end: 0;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .kpi-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .kpi-cell:nth-child(3n) {
+        border-inline-end: 1px solid var(--border-hairline);
+      }
+      .kpi-cell:nth-child(2n) {
+        border-inline-end: 0;
+      }
+      .kpi-cell:nth-last-child(-n+2) {
+        border-block-end: 1px solid var(--border-hairline);
+      }
+      .kpi-cell:last-child {
+        grid-column: 1 / -1;
+        border-inline-end: 0;
+        border-block-end: 0;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .kpi-strip {
+        grid-template-columns: 1fr;
+      }
+      .kpi-cell {
+        border-inline-end: 0 !important;
+        border-block-end: 1px solid var(--border-hairline) !important;
+      }
+      .kpi-cell:last-child {
+        border-block-end: 0 !important;
+      }
+    }
+
+    .kpi-cell__label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      margin-block-end: 0.45rem;
+    }
+
+    .kpi-cell__row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.45rem 0.55rem;
+    }
+
+    .kpi-cell__value {
+      font-size: clamp(1.45rem, 2.2vw, 1.95rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .delta-pill {
+      display: inline-flex;
+      align-items: center;
+      padding-block: 0.12rem;
+      padding-inline: 0.42rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.74rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.3;
+    }
+
+    .delta-pill--up {
+      background-color: var(--accent-sage-soft);
+      color: var(--accent-sage);
+    }
+
+    .delta-pill--down {
+      background-color: var(--accent-vermilion-soft);
+      color: var(--accent-vermilion);
+    }
+
+    .delta-pill--neutral {
+      background-color: var(--bg-subtle);
+      color: var(--ink-secondary);
+    }
+
+    .kpi-cell__prev {
+      margin-block-start: 0.35rem;
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==========================================================================
+       SVG Charts & Interactive Tooltip
+       ========================================================================== */
+    .chart-shell {
+      position: relative;
+      width: 100%;
+      margin-block-end: 1.25rem;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+      font-size: 0.78rem;
+      color: var(--ink-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+      background-color: var(--accent-cobalt);
+    }
+
+    .legend-swatch--dashed {
+      background: repeating-linear-gradient(
+        to right,
+        var(--ink-muted) 0,
+        var(--ink-muted) 4px,
+        transparent 4px,
+        transparent 7px
+      );
+    }
+
+    .chart-svg-wrap {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .chart-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+      user-select: none;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: 0;
+      pointer-events: none;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-popover);
+      padding-block: 0.5rem;
+      padding-inline: 0.7rem;
+      font-size: 0.78rem;
+      min-width: 155px;
+      z-index: 20;
+      opacity: 0;
+      transition: opacity 0.1s ease;
+    }
+
+    .chart-tooltip.is-visible {
+      opacity: 1;
+    }
+
+    .chart-tooltip__date {
+      font-weight: 700;
+      color: var(--ink-primary);
+      margin-block-end: 0.3rem;
+      border-block-end: 1px solid var(--border-hairline);
+      padding-block-end: 0.25rem;
+    }
+
+    .chart-tooltip__row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+      margin-block: 0.15rem;
+    }
+
+    .chart-tooltip__val {
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    /* ==========================================================================
+       2-Column Geography Grid & 3-Column Breakdown Grid
+       ========================================================================== */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 1.25rem;
+      margin-block-end: 1.25rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 1024px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .grid-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 680px) {
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Map container */
+    .map-wrap {
+      position: relative;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 0.75rem;
+    }
+
+    .map-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .map-country {
+      stroke: var(--map-stroke);
+      stroke-width: 0.8;
+      transition: opacity 0.15s ease, stroke 0.15s ease, stroke-width 0.15s ease;
+      cursor: pointer;
+    }
+
+    .map-country:hover,
+    .map-country:focus-visible {
+      stroke: var(--ink-primary);
+      stroke-width: 1.5;
+      opacity: 0.92;
+      outline: none;
+    }
+
+    .map-country.is-filtered {
+      stroke: var(--accent-vermilion);
+      stroke-width: 2;
+    }
+
+    .map-scale {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-block-start: 0.6rem;
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+    }
+
+    .map-scale__swatches {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .map-scale__box {
+      width: 16px;
+      height: 8px;
+      border-radius: 1px;
+    }
+
+    /* Editorial ledger list / breakdown rows */
+    .ledger-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    .ledger-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    .ledger-table th {
+      text-align: start;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      padding-block: 0.45rem;
+      padding-inline: 0.4rem;
+      border-block-end: 1px solid var(--border-strong);
+      white-space: nowrap;
+    }
+
+    .ledger-table th.num,
+    .ledger-table td.num {
+      text-align: end;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .ledger-table td {
+      padding-block: 0.52rem;
+      padding-inline: 0.4rem;
+      border-block-end: 1px solid var(--border-hairline);
+      vertical-align: middle;
+    }
+
+    .ledger-table tr:last-child td {
+      border-block-end: 0;
+    }
+
+    .breakdown-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .breakdown-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      width: 100%;
+      text-align: start;
+      border: 1px solid transparent;
+      background-color: transparent;
+      padding-block: 0.48rem;
+      padding-inline: 0.6rem;
+      min-block-size: 38px;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .breakdown-row:hover {
+      background-color: var(--bg-subtle);
+    }
+
+    .breakdown-row.is-active {
+      border-color: var(--accent-cobalt);
+      background-color: var(--accent-cobalt-soft);
+    }
+
+    .breakdown-row__bar {
+      position: absolute;
+      inset-block: 2px;
+      inset-inline-start: 2px;
+      background-color: var(--accent-cobalt-soft);
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .breakdown-row__label {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--ink-primary);
+    }
+
+    .breakdown-row__metric {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.45rem;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.82rem;
+    }
+
+    .breakdown-row__pct {
+      color: var(--ink-muted);
+      font-size: 0.75rem;
+    }
+
+    /* ==========================================================================
+       Realtime View
+       ========================================================================== */
+    .realtime-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+      gap: 1.25rem;
+      margin-block-end: 1.25rem;
+    }
+
+    @media (max-width: 820px) {
+      .realtime-hero {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .hero-stat {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .hero-stat__number {
+      font-size: clamp(2.5rem, 5vw, 3.6rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hero-stat__subgrid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+      padding-block-start: 0.85rem;
+      border-block-start: 1px solid var(--border-hairline);
+    }
+
+    .mini-stat__label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .mini-stat__val {
+      font-size: 1.15rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-editorial {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      min-block-size: 36px;
+      padding-block: 0.4rem;
+      padding-inline: 0.75rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-surface);
+      color: var(--ink-primary);
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+
+    .btn-editorial:hover {
+      background-color: var(--bg-subtle);
+    }
+
+    .btn-editorial--primary {
+      background-color: var(--accent-cobalt);
+      border-color: var(--accent-cobalt);
+      color: #ffffff;
+    }
+
+    .btn-editorial--primary:hover {
+      background-color: var(--accent-cobalt-hover);
+    }
+
+    html[data-theme="dark"] .btn-editorial--primary {
+      color: #0b1220;
+    }
+
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      padding-block: 0.15rem;
+      padding-inline: 0.45rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.73rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      background-color: var(--bg-subtle);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border-hairline);
+      white-space: nowrap;
+    }
+
+    .tag-pill--event {
+      background-color: var(--accent-cobalt-soft);
+      color: var(--accent-cobalt);
+      border-color: transparent;
+    }
+
+    .tag-pill--pageview {
+      background-color: var(--accent-sage-soft);
+      color: var(--accent-sage);
+      border-color: transparent;
+    }
+
+    .tag-pill--unresolved {
+      background-color: var(--accent-vermilion-soft);
+      color: var(--accent-vermilion);
+      border-color: transparent;
+    }
+
+    .tag-pill--resolved {
+      background-color: var(--accent-sage-soft);
+      color: var(--accent-sage);
+      border-color: transparent;
+    }
+
+    .tag-pill--ignored {
+      background-color: var(--bg-subtle);
+      color: var(--ink-muted);
+      border-color: var(--border-hairline);
+    }
+
+    /* ==========================================================================
+       Events View
+       ========================================================================== */
+    .events-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 900px) {
+      .events-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .prop-group {
+      margin-block-end: 1.15rem;
+    }
+
+    .prop-group:last-child {
+      margin-block-end: 0;
+    }
+
+    .prop-group__title {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      margin-block-end: 0.55rem;
+      padding-block-end: 0.3rem;
+      border-block-end: 1px solid var(--border-hairline);
+    }
+
+    .prop-bar-row {
+      margin-block-end: 0.55rem;
+    }
+
+    .prop-bar-row__top {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.82rem;
+      margin-block-end: 0.25rem;
+    }
+
+    .prop-track {
+      width: 100%;
+      height: 7px;
+      background-color: var(--bg-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .prop-fill {
+      height: 100%;
+      background-color: var(--accent-cobalt);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* ==========================================================================
+       Funnels View
+       ========================================================================== */
+    .funnel-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1rem;
+      margin-block-end: 1.25rem;
+    }
+
+    .funnel-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .funnel-step {
+      display: grid;
+      grid-template-columns: minmax(150px, 240px) minmax(0, 1fr) minmax(110px, 160px);
+      align-items: center;
+      gap: 0.75rem 1.25rem;
+      padding-block: 0.85rem;
+      padding-inline: 1rem;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+    }
+
+    @media (max-width: 720px) {
+      .funnel-step {
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+      }
+    }
+
+    .funnel-step__meta {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      min-width: 0;
+    }
+
+    .funnel-step__num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--ink-primary);
+      color: var(--ink-inverse);
+      font-size: 0.76rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .funnel-step__name {
+      font-weight: 700;
+      font-size: 0.88rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .funnel-step__target {
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+    }
+
+    .funnel-bar-track {
+      height: 28px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .funnel-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-cobalt), var(--accent-cobalt-hover));
+      display: flex;
+      align-items: center;
+      padding-inline: 0.5rem;
+      color: #ffffff;
+      font-size: 0.76rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      transition: width 0.25s ease;
+    }
+
+    html[data-theme="dark"] .funnel-bar-fill {
+      color: #0b1220;
+    }
+
+    .funnel-step__stats {
+      text-align: end;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 720px) {
+      .funnel-step__stats {
+        text-align: start;
+        display: flex;
+        align-items: baseline;
+        gap: 0.75rem;
+      }
+    }
+
+    .funnel-step__count {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .funnel-step__drop {
+      font-size: 0.76rem;
+      color: var(--accent-vermilion);
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       Errors View & Expandable Details / Modal
+       ========================================================================== */
+    .triage-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-block-end: 1rem;
+    }
+
+    .search-input {
+      min-block-size: 36px;
+      padding-block: 0.35rem;
+      padding-inline: 0.7rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-hairline);
+      background-color: var(--bg-surface);
+      color: var(--ink-primary);
+      font-size: 0.84rem;
+      min-width: min(260px, 100%);
+    }
+
+    .error-details {
+      margin-block-start: 0.45rem;
+    }
+
+    .error-details summary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      cursor: pointer;
+      font-size: 0.77rem;
+      font-weight: 600;
+      color: var(--accent-cobalt);
+      list-style: none;
+      padding-block: 0.15rem;
+    }
+
+    .error-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .error-details[open] summary .error-chevron {
+      transform: rotate(90deg);
+    }
+
+    .stack-trace {
+      margin-block-start: 0.5rem;
+      padding: 0.7rem;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+      color: var(--ink-primary);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      display: block;
+      text-align: start;
+    }
+
+    .triage-actions {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      justify-content: flex-end;
+    }
+
+    .btn-mini {
+      min-block-size: 30px;
+      padding-block: 0.2rem;
+      padding-inline: 0.5rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline);
+      background-color: var(--bg-surface);
+      color: var(--ink-secondary);
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .btn-mini:hover {
+      color: var(--ink-primary);
+      background-color: var(--bg-subtle);
+      border-color: var(--border-strong);
+    }
+
+    /* Modal Dialog */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(15, 18, 24, 0.58);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 100;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 680px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-popover);
+      padding: 1.25rem;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-block-end: 0.75rem;
+      border-block-end: 1px solid var(--border-hairline);
+      margin-block-end: 1rem;
+    }
+
+    .modal-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 0.75rem;
+      margin-block-end: 1rem;
+      padding: 0.75rem;
+      background-color: var(--bg-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    /* Secondary Overflow Module Preview */
+    .module-preview {
+      max-width: 780px;
+      margin-inline: auto;
+      text-align: start;
+    }
+
+    .module-preview__grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.85rem;
+      margin-block: 1.15rem;
+    }
+
+    .module-stat {
+      padding: 0.85rem;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+    }
+
+    .view-panel[hidden] {
+      display: none;
+    }
+
+    /* Footer */
+    .ledger-footer {
+      border-block-start: 1px solid var(--border-hairline);
+      padding-block: 1.15rem;
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
+    .ledger-footer__inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+    }
+
+    /* RTL directional icon flip */
+    [dir="rtl"] .rtl-flip {
+      transform: scaleX(-1);
+    }
+  </style>
+</head>
+<body>
+  <!-- ========================================================================
+       Mockup Preview Control Bar
+       ======================================================================== -->
+  <aside class="preview-bar" aria-label="Mockup Preview Controls">
+    <div class="container preview-bar__inner">
+      <div class="preview-bar__label">
+        <span class="preview-bar__badge">03</span>
+        <span data-i18n="previewControls">Mockup Preview Controls</span>
+      </div>
+      <div class="preview-bar__controls">
+        <div class="control-group">
+          <span class="control-group__label" data-i18n="themeLabel">Theme</span>
+          <div class="segmented" role="group" aria-label="Theme">
+            <button type="button" class="segmented__btn" id="btn-theme-light" data-theme-choice="light" aria-pressed="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+              </svg>
+              <span data-i18n="themeLight">Light</span>
+            </button>
+            <button type="button" class="segmented__btn" id="btn-theme-dark" data-theme-choice="dark" aria-pressed="false">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>
+              </svg>
+              <span data-i18n="themeDark">Dark</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-group__label" data-i18n="localeLabel">Locale</span>
+          <div class="segmented" role="group" aria-label="Locale">
+            <button type="button" class="segmented__btn" data-locale-choice="en-US" aria-pressed="true">en-US</button>
+            <button type="button" class="segmented__btn" data-locale-choice="ja-JP" aria-pressed="false">ja-JP 日本語</button>
+            <button type="button" class="segmented__btn" data-locale-choice="he-IL" aria-pressed="false">he-IL עברית</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ========================================================================
+       Top Horizontal Navigation with Breadcrumb (No Sidebar)
+       ======================================================================== -->
+  <header class="site-header">
+    <div class="container">
+      <div class="header-top">
+        <div class="brand-breadcrumb">
+          <a href="#overview" class="brand-mark" id="brand-home-link">
+            <span class="brand-mark__square" aria-hidden="true">F</span>
+            <span data-i18n="brandName">Fathom</span>
+          </a>
+          <span class="breadcrumb-sep" aria-hidden="true">/</span>
+          <div class="dropdown-wrap">
+            <button type="button" class="site-switcher-btn" id="site-switcher-btn" aria-haspopup="menu" aria-expanded="false">
+              <span class="status-dot status-dot--pulse" aria-hidden="true"></span>
+              <bdi dir="ltr" id="current-site-label">example.com</bdi>
+              <span aria-hidden="true">▾</span>
+            </button>
+            <div class="dropdown-menu" id="site-dropdown" role="menu" aria-labelledby="site-switcher-btn">
+              <div class="dropdown-menu__header" data-i18n="switchSite">Switch Property</div>
+              <button type="button" class="dropdown-item is-selected" role="menuitem" data-site="example.com">
+                <bdi dir="ltr">example.com</bdi>
+                <span class="nav-badge nav-badge--live tabular" data-site-live="example.com">142</span>
+              </button>
+              <button type="button" class="dropdown-item" role="menuitem" data-site="docs.example.com">
+                <bdi dir="ltr">docs.example.com</bdi>
+                <span class="nav-badge tabular" data-site-live="docs.example.com">38</span>
+              </button>
+              <button type="button" class="dropdown-item" role="menuitem" data-site="app.example.com">
+                <bdi dir="ltr">app.example.com</bdi>
+                <span class="nav-badge tabular" data-site-live="app.example.com">64</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <div class="range-pills" role="group" aria-label="Date Range">
+            <button type="button" class="range-pills__btn" data-range="24h" aria-pressed="false">24h</button>
+            <button type="button" class="range-pills__btn" data-range="7d" aria-pressed="true">7d</button>
+            <button type="button" class="range-pills__btn" data-range="30d" aria-pressed="false">30d</button>
+            <button type="button" class="range-pills__btn" data-range="90d" aria-pressed="false">90d</button>
+          </div>
+        </div>
+      </div>
+
+      <nav class="header-nav" aria-label="Primary sections">
+        <div class="nav-tabs" role="tablist" aria-label="Analytics Views">
+          <button type="button" class="nav-tab is-active" role="tab" id="tab-overview" data-view="overview" aria-selected="true" aria-controls="panel-overview">
+            <span data-i18n="navOverview">Overview</span>
+          </button>
+          <button type="button" class="nav-tab" role="tab" id="tab-realtime" data-view="realtime" aria-selected="false" aria-controls="panel-realtime">
+            <span data-i18n="navRealtime">Realtime</span>
+            <span class="nav-badge nav-badge--live tabular" id="nav-live-badge">142</span>
+          </button>
+          <button type="button" class="nav-tab" role="tab" id="tab-events" data-view="events" aria-selected="false" aria-controls="panel-events">
+            <span data-i18n="navEvents">Events</span>
+          </button>
+          <button type="button" class="nav-tab" role="tab" id="tab-funnels" data-view="funnels" aria-selected="false" aria-controls="panel-funnels">
+            <span data-i18n="navFunnels">Funnels</span>
+          </button>
+          <button type="button" class="nav-tab" role="tab" id="tab-errors" data-view="errors" aria-selected="false" aria-controls="panel-errors">
+            <span data-i18n="navErrors">Errors</span>
+            <span class="nav-badge nav-badge--warn tabular" id="nav-errors-badge">3</span>
+          </button>
+
+          <div class="dropdown-wrap">
+            <button type="button" class="nav-tab" id="more-nav-btn" aria-haspopup="menu" aria-expanded="false">
+              <span data-i18n="navMore">More</span>
+              <span aria-hidden="true">▾</span>
+            </button>
+            <div class="dropdown-menu dropdown-menu--wide" id="more-dropdown" role="menu" aria-labelledby="more-nav-btn">
+              <div class="dropdown-menu__header" data-i18n="moreSections">Additional Modules</div>
+              <div class="dropdown-menu__grid" id="more-menu-items"></div>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       Main Full-Bleed Ledger Workspace
+       ======================================================================== -->
+  <main class="container main-canvas" id="main-content">
+
+    <!-- ==================== VIEW 1: OVERVIEW ==================== -->
+    <section class="view-panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+      <div class="view-head">
+        <div>
+          <span class="view-head__kicker" data-i18n="overviewKicker">Executive Ledger</span>
+          <h1 class="view-head__title" data-i18n="overviewTitle">Traffic &amp; Engagement Overview</h1>
+        </div>
+        <p class="view-head__meta" id="overview-period-note"></p>
+      </div>
+
+      <!-- Active Filter Chips -->
+      <div class="filter-strip" id="overview-filter-bar" hidden>
+        <span class="filter-strip__label" data-i18n="activeFilters">Active Filters</span>
+        <div id="overview-filter-chips" style="display:flex;flex-wrap:wrap;gap:0.4rem;"></div>
+        <button type="button" class="clear-filters-btn" id="clear-filters-btn" data-i18n="clearAll">Clear all</button>
+      </div>
+
+      <!-- 5-Metric Full-Width KPI Strip -->
+      <div class="kpi-strip" id="overview-kpi-strip" aria-label="Key metrics"></div>
+
+      <!-- Interactive Time-Series Chart -->
+      <article class="card chart-shell">
+        <div class="card__head">
+          <div>
+            <h2 class="card__title" data-i18n="chartTitle">Visitors &amp; Pageviews Trend</h2>
+            <p class="card__subtitle" data-i18n="chartSubtitle">Compared against previous equivalent period</p>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.75rem;">
+            <div class="chart-legend" aria-hidden="true">
+              <span class="legend-item">
+                <span class="legend-swatch"></span>
+                <span data-i18n="legendCurrent">Current</span>
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch legend-swatch--dashed"></span>
+                <span data-i18n="legendPrevious">Previous</span>
+              </span>
+            </div>
+            <div class="segmented" role="group" aria-label="Chart Type">
+              <button type="button" class="segmented__btn" id="chart-mode-bar" data-chart-mode="bar" aria-pressed="true" data-i18n="chartModeBar">Bars</button>
+              <button type="button" class="segmented__btn" id="chart-mode-line" data-chart-mode="line" aria-pressed="false" data-i18n="chartModeLine">Line</button>
+            </div>
+          </div>
+        </div>
+        <div class="chart-svg-wrap" id="overview-chart-wrap">
+          <svg class="chart-svg" id="overview-chart-svg" viewBox="0 0 960 270" role="img" aria-label="Visitors time series chart"></svg>
+          <div class="chart-tooltip" id="overview-chart-tooltip" role="status" aria-live="polite"></div>
+        </div>
+      </article>
+
+      <!-- 2-Column World Map Choropleth + Countries Table -->
+      <div class="grid-2">
+        <article class="card">
+          <div class="card__head">
+            <div>
+              <h2 class="card__title" data-i18n="geoMapTitle">Global Audience Choropleth</h2>
+              <p class="card__subtitle" data-i18n="geoMapSubtitle">Click any highlighted country to filter the ledger</p>
+            </div>
+            <span class="tag-pill" id="map-hover-readout" data-i18n="hoverCountryHint">Hover region</span>
+          </div>
+          <div class="map-wrap">
+            <svg class="map-svg" id="world-map-svg" viewBox="0 0 800 390" role="img" aria-label="World visitor choropleth map">
+              <!-- Simplified Swiss-cartographic continents & selectable focal countries -->
+              <!-- Antarctica / Base oceans omitted for crisp alabaster clarity -->
+              <g id="map-base-land" fill="var(--map-base)" stroke="var(--map-stroke)" stroke-width="0.7">
+                <!-- Greenland -->
+                <path d="M275 26 L325 22 L348 45 L322 72 L286 68 L268 46 Z"/>
+                <!-- Central America & Caribbean -->
+                <path d="M168 184 L192 192 L208 212 L196 220 L178 205 Z"/>
+                <!-- Rest of South America -->
+                <path d="M214 218 L244 218 L260 245 L242 295 L234 345 L220 356 L212 315 L206 258 Z"/>
+                <!-- Continental Africa -->
+                <path d="M368 158 L428 154 L466 178 L484 214 L468 268 L442 322 L416 324 L398 272 L374 234 L354 198 Z"/>
+                <!-- Eastern Europe / Russia -->
+                <path d="M442 64 L575 48 L678 62 L714 92 L670 116 L584 122 L505 128 L448 118 Z"/>
+                <!-- Middle East & Central Asia -->
+                <path d="M462 132 L538 128 L560 156 L526 184 L478 182 L456 158 Z"/>
+                <!-- Southeast Asia -->
+                <path d="M602 184 L636 188 L646 218 L618 232 L598 210 Z"/>
+                <!-- Rest of Europe -->
+                <path d="M394 114 L444 108 L458 134 L428 148 L398 142 Z"/>
+              </g>
+
+              <!-- Interactive Choropleth Countries -->
+              <path id="map-CA" class="map-country" data-country="CA" tabindex="0"
+                d="M104 54 L198 46 L252 72 L248 106 L212 114 L112 114 L92 84 Z" />
+              <path id="map-US" class="map-country" data-country="US" tabindex="0"
+                d="M110 116 L222 116 L246 134 L232 168 L194 178 L142 174 L112 152 Z" />
+              <path id="map-BR" class="map-country" data-country="BR" tabindex="0"
+                d="M234 224 L276 232 L294 264 L268 308 L242 302 L232 262 Z" />
+              <path id="map-GB" class="map-country" data-country="GB" tabindex="0"
+                d="M362 96 L378 94 L382 118 L364 120 Z" />
+              <path id="map-FR" class="map-country" data-country="FR" tabindex="0"
+                d="M372 124 L398 122 L404 146 L376 148 Z" />
+              <path id="map-DE" class="map-country" data-country="DE" tabindex="0"
+                d="M402 108 L428 106 L432 134 L404 134 Z" />
+              <path id="map-SE" class="map-country" data-country="SE" tabindex="0"
+                d="M412 56 L438 52 L446 92 L422 98 L408 82 Z" />
+              <path id="map-IL" class="map-country" data-country="IL" tabindex="0"
+                d="M466 164 L478 164 L478 182 L466 182 Z" />
+              <path id="map-IN" class="map-country" data-country="IN" tabindex="0"
+                d="M548 162 L584 162 L592 194 L568 226 L548 196 Z" />
+              <path id="map-JP" class="map-country" data-country="JP" tabindex="0"
+                d="M686 122 L706 116 L712 146 L692 162 L680 148 Z" />
+              <path id="map-AU" class="map-country" data-country="AU" tabindex="0"
+                d="M626 266 L698 262 L716 306 L686 332 L636 322 L618 294 Z" />
+            </svg>
+            <div class="map-scale">
+              <span data-i18n="mapLow">Low volume</span>
+              <div class="map-scale__swatches" aria-hidden="true">
+                <span class="map-scale__box" style="background:var(--map-base)"></span>
+                <span class="map-scale__box" style="background:var(--map-c1)"></span>
+                <span class="map-scale__box" style="background:var(--map-c2)"></span>
+                <span class="map-scale__box" style="background:var(--map-c3)"></span>
+                <span class="map-scale__box" style="background:var(--map-c4)"></span>
+              </div>
+              <span data-i18n="mapHigh">High volume</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card__head">
+            <div>
+              <h2 class="card__title" data-i18n="countriesTitle">Countries</h2>
+              <p class="card__subtitle" data-i18n="countriesSubtitle">Top regions by unique visitors</p>
+            </div>
+          </div>
+          <div class="breakdown-list" id="countries-list"></div>
+        </article>
+      </div>
+
+      <!-- 3-Column Breakdown Cards: Pages, Referrers, Devices/Browsers -->
+      <div class="grid-3">
+        <article class="card">
+          <div class="card__head">
+            <div>
+              <h2 class="card__title" data-i18n="pagesTitle">Pages</h2>
+              <p class="card__subtitle" data-i18n="clickFilterHint">Click row to filter</p>
+            </div>
+          </div>
+          <div class="breakdown-list" id="pages-list"></div>
+        </article>
+
+        <article class="card">
+          <div class="card__head">
+            <div>
+              <h2 class="card__title" data-i18n="referrersTitle">Referrers</h2>
+              <p class="card__subtitle" data-i18n="clickFilterHint">Click row to filter</p>
+            </div>
+          </div>
+          <div class="breakdown-list" id="referrers-list"></div>
+        </article>
+
+        <article class="card">
+          <div class="card__head">
+            <div>
+              <h2 class="card__title" data-i18n="envTitle">Environment</h2>
+              <p class="card__subtitle" data-i18n="clickFilterHint">Click row to filter</p>
+            </div>
+            <div class="segmented" role="group" aria-label="Environment dimension">
+              <button type="button" class="segmented__btn" data-env-tab="devices" aria-pressed="true" data-i18n="envDevices">Devices</button>
+              <button type="button" class="segmented__btn" data-env-tab="browsers" aria-pressed="false" data-i18n="envBrowsers">Browsers</button>
+            </div>
+          </div>
+          <div class="breakdown-list" id="env-list"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: REALTIME ==================== -->
+    <section class="view-panel" id="panel-realtime" role="tabpanel" aria-labelledby="tab-realtime" hidden>
+      <div class="view-head">
+        <div>
+          <span class="view-head__kicker" data-i18n="realtimeKicker">Live Telemetry</span>
+          <h1 class="view-head__title" data-i18n="realtimeTitle">Realtime Visitor Stream</h1>
+        </div>
+        <button type="button" class="btn-editorial" id="realtime-pulse-btn">
+          <span class="status-dot status-dot--pulse" aria-hidden="true"></span>
+          <span data-i18n="simulatePulse">Simulate Live Arrival</span>
+        </button>
+      </div>
+
+      <div class="realtime-hero">
+        <article class="card hero-stat">
+          <div>
+            <div class="kpi-cell__label" data-i18n="activeVisitorsNow">Active Visitors (Last 5m)</div>
+            <div class="hero-stat__number tabular" id="rt-hero-count">142</div>
+          </div>
+          <div class="hero-stat__subgrid">
+            <div>
+              <div class="mini-stat__label" data-i18n="rtEventsPerMin">Events / min</div>
+              <div class="mini-stat__val tabular" id="rt-epm">38</div>
+            </div>
+            <div>
+              <div class="mini-stat__label" data-i18n="rtActivePages">Active Pages</div>
+              <div class="mini-stat__val tabular" id="rt-pages-count">14</div>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card__head">
+            <div>
+              <h2 class="card__title" data-i18n="rtChartTitle">Last 30 Minutes Activity</h2>
+              <p class="card__subtitle" data-i18n="rtChartSubtitle">Pageviews and custom events per minute</p>
+            </div>
+            <span class="tag-pill" id="rt-bar-hover" data-i18n="rtHoverBar">Hover minute bar</span>
+          </div>
+          <div class="chart-svg-wrap">
+            <svg class="chart-svg" id="realtime-bars-svg" viewBox="0 0 720 175" role="img" aria-label="30 minute activity bars"></svg>
+          </div>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="card__head">
+          <div>
+            <h2 class="card__title" data-i18n="rtStreamTitle">Live Arrivals Stream</h2>
+            <p class="card__subtitle" data-i18n="rtStreamSubtitle">Most recent incoming beacons across active sessions</p>
+          </div>
+        </div>
+        <div class="ledger-table-wrap">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th data-i18n="colTime">Time</th>
+                <th data-i18n="colType">Type</th>
+                <th data-i18n="colPageOrEvent">Path / Event</th>
+                <th data-i18n="colCountry">Country</th>
+                <th data-i18n="colDevice">Device</th>
+                <th data-i18n="colReferrer">Referrer</th>
+              </tr>
+            </thead>
+            <tbody id="rt-stream-body"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== VIEW 3: EVENTS ==================== -->
+    <section class="view-panel" id="panel-events" role="tabpanel" aria-labelledby="tab-events" hidden>
+      <div class="view-head">
+        <div>
+          <span class="view-head__kicker" data-i18n="eventsKicker">Instrumentation</span>
+          <h1 class="view-head__title" data-i18n="eventsTitle">Custom Events &amp; Property Distribution</h1>
+        </div>
+        <p class="view-head__meta" data-i18n="eventsSelectHint">Select an event row to inspect its property distributions</p>
+      </div>
+
+      <div class="events-grid">
+        <article class="card">
+          <div class="card__head">
+            <div>
+              <h2 class="card__title" data-i18n="topEventsTitle">Top Custom Events</h2>
+              <p class="card__subtitle" data-i18n="topEventsSubtitle">Volume and period-over-period change</p>
+            </div>
+          </div>
+          <div class="breakdown-list" id="events-comparison-list"></div>
+        </article>
+
+        <article class="card">
+          <div class="card__head">
+            <div>
+              <h2 class="card__title" id="selected-event-heading">signup_completed</h2>
+              <p class="card__subtitle" data-i18n="eventPropsSubtitle">Event property breakdown</p>
+            </div>
+            <span class="tag-pill tag-pill--event tabular" id="selected-event-total"></span>
+          </div>
+          <div id="event-properties-panel"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: FUNNELS ==================== -->
+    <section class="view-panel" id="panel-funnels" role="tabpanel" aria-labelledby="tab-funnels" hidden>
+      <div class="view-head">
+        <div>
+          <span class="view-head__kicker" data-i18n="funnelsKicker">Conversion Analysis</span>
+          <h1 class="view-head__title" data-i18n="funnelsTitle">Step-by-Step Conversion Funnels</h1>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.75rem;">
+          <div class="segmented" role="group" aria-label="Funnel scenario">
+            <button type="button" class="segmented__btn" data-funnel-id="onboarding" aria-pressed="true" data-i18n="funnelOnboarding">Onboarding</button>
+            <button type="button" class="segmented__btn" data-funnel-id="checkout" aria-pressed="false" data-i18n="funnelCheckout">Plan Upgrade</button>
+          </div>
+          <div class="segmented" role="group" aria-label="Ordering mode">
+            <button type="button" class="segmented__btn" data-funnel-mode="strict" aria-pressed="true" data-i18n="funnelStrict">Strict Ordered</button>
+            <button type="button" class="segmented__btn" data-funnel-mode="unordered" aria-pressed="false" data-i18n="funnelAnyOrder">Any Order</button>
+          </div>
+        </div>
+      </div>
+
+      <article class="card">
+        <div class="funnel-toolbar">
+          <div>
+            <h2 class="card__title" id="funnel-title"></h2>
+            <p class="card__subtitle" id="funnel-mode-note"></p>
+          </div>
+          <div style="display:flex;align-items:baseline;gap:0.5rem;">
+            <span class="control-group__label" data-i18n="overallConversion">Overall Conversion</span>
+            <strong class="tabular" style="font-size:1.35rem;" id="funnel-overall-rate"></strong>
+          </div>
+        </div>
+        <div class="funnel-steps" id="funnel-steps-container"></div>
+      </article>
+    </section>
+
+    <!-- ==================== VIEW 5: ERRORS ==================== -->
+    <section class="view-panel" id="panel-errors" role="tabpanel" aria-labelledby="tab-errors" hidden>
+      <div class="view-head">
+        <div>
+          <span class="view-head__kicker" data-i18n="errorsKicker">Reliability Ledger</span>
+          <h1 class="view-head__title" data-i18n="errorsTitle">Client &amp; Edge Error Triage</h1>
+        </div>
+        <p class="view-head__meta" data-i18n="errorsSubtitle">Inspect inline stack traces or open full diagnostic context</p>
+      </div>
+
+      <article class="card">
+        <div class="triage-toolbar">
+          <div class="segmented" role="group" aria-label="Error status filter">
+            <button type="button" class="segmented__btn" data-error-filter="all" aria-pressed="true" data-i18n="filterAll">All</button>
+            <button type="button" class="segmented__btn" data-error-filter="unresolved" aria-pressed="false" data-i18n="statusUnresolved">Unresolved</button>
+            <button type="button" class="segmented__btn" data-error-filter="resolved" aria-pressed="false" data-i18n="statusResolved">Resolved</button>
+            <button type="button" class="segmented__btn" data-error-filter="ignored" aria-pressed="false" data-i18n="statusIgnored">Ignored</button>
+          </div>
+          <label class="sr-only" for="error-search-input" data-i18n="searchErrors">Filter errors</label>
+          <input type="search" id="error-search-input" class="search-input" placeholder="Filter by error or path...">
+        </div>
+
+        <div class="ledger-table-wrap">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th data-i18n="colErrorIssue">Issue &amp; Stack Trace</th>
+                <th data-i18n="colStatus">Status</th>
+                <th class="num" data-i18n="colOccurrences">Events</th>
+                <th class="num" data-i18n="colAffected">Users</th>
+                <th class="num" data-i18n="colActions">Triage</th>
+              </tr>
+            </thead>
+            <tbody id="errors-table-body"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== OVERFLOW MORE MODULE PREVIEW ==================== -->
+    <section class="view-panel" id="panel-module" hidden>
+      <div class="card module-preview">
+        <span class="view-head__kicker" data-i18n="modulePreviewKicker">Extended Fathom Suite</span>
+        <h1 class="view-head__title" id="module-preview-title" style="margin-block-end:0.5rem;">Sessions</h1>
+        <p class="view-head__meta" id="module-preview-desc"></p>
+        <div class="module-preview__grid" id="module-preview-stats"></div>
+        <button type="button" class="btn-editorial btn-editorial--primary" id="module-back-btn" data-i18n="backToOverview">Return to Overview</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ledger-footer">
+    <div class="container ledger-footer__inner">
+      <span>Fathom Analytics — <span data-i18n="footerTagline">03 Nordic Ledger Direction • Zero external dependencies</span></span>
+      <span><bdi dir="ltr">example.com</bdi> · <span id="footer-locale-readout">en-US</span></span>
+    </div>
+  </footer>
+
+  <!-- ========================================================================
+       Error Stack-Trace Modal Preview
+       ======================================================================== -->
+  <div class="modal-backdrop" id="error-modal" role="dialog" aria-modal="true" aria-labelledby="modal-error-title">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div>
+          <span class="view-head__kicker" data-i18n="modalDiagnostic">Error Diagnostic Preview</span>
+          <h2 class="card__title" id="modal-error-title" style="font-size:1.05rem;"></h2>
+        </div>
+        <button type="button" class="btn-editorial" id="modal-close-btn" data-i18n="closeModal">Close</button>
+      </div>
+      <div class="modal-meta-grid" id="modal-meta-grid"></div>
+      <div class="prop-group__title" data-i18n="stackTraceLabel">Stack Trace</div>
+      <bdi dir="ltr" class="stack-trace" id="modal-stack-trace"></bdi>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ======================================================================
+         1. Internationalization Dictionary (en-US, ja-JP, he-IL)
+         ====================================================================== */
+      const I18N = {
+        "en-US": {
+          previewControls: "Mockup Preview Controls",
+          themeLabel: "Theme",
+          themeLight: "Light",
+          themeDark: "Dark",
+          localeLabel: "Locale",
+          brandName: "Fathom",
+          switchSite: "Switch Property",
+          navOverview: "Overview",
+          navRealtime: "Realtime",
+          navEvents: "Events",
+          navFunnels: "Funnels",
+          navErrors: "Errors",
+          navMore: "More",
+          moreSections: "Additional Modules",
+          overviewKicker: "Executive Ledger",
+          overviewTitle: "Traffic & Engagement Overview",
+          activeFilters: "Active Filters",
+          clearAll: "Clear all",
+          kpiVisitors: "Unique Visitors",
+          kpiViews: "Pageviews",
+          kpiBounce: "Bounce Rate",
+          kpiDuration: "Avg. Duration",
+          kpiConversions: "Goal Events",
+          vsPrev: "vs prev",
+          chartTitle: "Visitors & Pageviews Trend",
+          chartSubtitle: "Compared against previous equivalent period",
+          legendCurrent: "Current",
+          legendPrevious: "Previous",
+          chartModeBar: "Bars",
+          chartModeLine: "Line",
+          geoMapTitle: "Global Audience Choropleth",
+          geoMapSubtitle: "Click any highlighted country to filter the ledger",
+          hoverCountryHint: "Hover region",
+          mapLow: "Low volume",
+          mapHigh: "High volume",
+          countriesTitle: "Countries",
+          countriesSubtitle: "Top regions by unique visitors",
+          pagesTitle: "Pages",
+          referrersTitle: "Referrers",
+          envTitle: "Environment",
+          envDevices: "Devices",
+          envBrowsers: "Browsers",
+          clickFilterHint: "Click row to filter",
+          realtimeKicker: "Live Telemetry",
+          realtimeTitle: "Realtime Visitor Stream",
+          simulatePulse: "Simulate Live Arrival",
+          activeVisitorsNow: "Active Visitors (Last 5m)",
+          rtEventsPerMin: "Events / min",
+          rtActivePages: "Active Pages",
+          rtChartTitle: "Last 30 Minutes Activity",
+          rtChartSubtitle: "Pageviews and custom events per minute",
+          rtHoverBar: "Hover minute bar",
+          rtStreamTitle: "Live Arrivals Stream",
+          rtStreamSubtitle: "Most recent incoming beacons across active sessions",
+          colTime: "Time",
+          colType: "Type",
+          colPageOrEvent: "Path / Event",
+          colCountry: "Country",
+          colDevice: "Device",
+          colReferrer: "Referrer",
+          eventsKicker: "Instrumentation",
+          eventsTitle: "Custom Events & Property Distribution",
+          eventsSelectHint: "Select an event row to inspect its property distributions",
+          topEventsTitle: "Top Custom Events",
+          topEventsSubtitle: "Volume and period-over-period change",
+          eventPropsSubtitle: "Event property breakdown",
+          funnelsKicker: "Conversion Analysis",
+          funnelsTitle: "Step-by-Step Conversion Funnels",
+          funnelOnboarding: "Onboarding",
+          funnelCheckout: "Plan Upgrade",
+          funnelStrict: "Strict Ordered",
+          funnelAnyOrder: "Any Order",
+          overallConversion: "Overall Conversion",
+          retainedLabel: "retained",
+          dropoffLabel: "drop-off",
+          errorsKicker: "Reliability Ledger",
+          errorsTitle: "Client & Edge Error Triage",
+          errorsSubtitle: "Inspect inline stack traces or open full diagnostic context",
+          filterAll: "All",
+          statusUnresolved: "Unresolved",
+          statusResolved: "Resolved",
+          statusIgnored: "Ignored",
+          searchErrors: "Filter errors",
+          searchPlaceholder: "Filter by error or path...",
+          colErrorIssue: "Issue & Stack Trace",
+          colStatus: "Status",
+          colOccurrences: "Events",
+          colAffected: "Users",
+          colActions: "Triage",
+          viewStack: "Stack trace",
+          openModal: "Inspect",
+          markResolved: "Resolve",
+          markIgnored: "Ignore",
+          reopenError: "Reopen",
+          modalDiagnostic: "Error Diagnostic Preview",
+          closeModal: "Close",
+          stackTraceLabel: "Stack Trace",
+          metaRelease: "Release",
+          metaRoute: "Route",
+          metaBrowser: "Browser",
+          metaLastSeen: "Last Seen",
+          modulePreviewKicker: "Extended Fathom Suite",
+          backToOverview: "Return to Overview",
+          footerTagline: "03 Nordic Ledger Direction • Zero external dependencies",
+          periodNotePrefix: "Reporting window:",
+          periodNames: { "24h": "Last 24 Hours", "7d": "Last 7 Days", "30d": "Last 30 Days", "90d": "Last 90 Days" },
+          funnelNames: { onboarding: "Signup & First Event Activation", checkout: "Self-Serve Plan Upgrade" },
+          funnelStrictDesc: "Strict sequential order required between steps within a 7-day window.",
+          funnelAnyDesc: "Users completed all steps in any sequence within a 7-day window.",
+          countries: {
+            US: "United States", DE: "Germany", JP: "Japan", GB: "United Kingdom",
+            IL: "Israel", CA: "Canada", FR: "France", SE: "Sweden",
+            IN: "India", AU: "Australia", BR: "Brazil"
+          },
+          devices: { Desktop: "Desktop", Mobile: "Mobile", Tablet: "Tablet" },
+          moreModules: {
+            sessions: { label: "Sessions", desc: "Inspect individual anonymous visitor journeys, entry/exit pages, and session durations." },
+            goals: { label: "Goals", desc: "Track URL and custom-event conversion targets with revenue attribution." },
+            journeys: { label: "Journeys", desc: "Visualize multi-step navigation flows before and after key landing pages." },
+            retention: { label: "Retention", desc: "Cohort matrix tracking Day-1, Week-1, and Month-1 returning visitors." },
+            revenue: { label: "Revenue", desc: "MRR, ARPU, and checkout attribution synced from billing webhooks." },
+            replays: { label: "Replays", desc: "Privacy-scrubbed DOM session replays for diagnosing friction points." },
+            heatmaps: { label: "Heatmaps", desc: "Click and scroll-depth distributions across desktop and mobile viewports." },
+            links: { label: "Links", desc: "Short campaign links with UTM builder and click telemetry." },
+            pixels: { label: "Pixels", desc: "Lightweight tracking pixels for newsletters, RSS feeds, and embeds." },
+            boards: { label: "Boards", desc: "Customizable multi-site executive KPI boards and scheduled digests." },
+            settings: { label: "Settings", desc: "Team access, data retention policies, excluded IPs, and API tokens." }
+          },
+          filterTypes: { country: "Country", page: "Page", referrer: "Referrer", device: "Device", browser: "Browser" },
+          minutesAgo: "m ago",
+          nowLabel: "Now",
+          visitorsUnit: "visitors",
+          eventsUnit: "events"
+        },
+        "ja-JP": {
+          previewControls: "モックアップ表示コントロール",
+          themeLabel: "テーマ",
+          themeLight: "ライト",
+          themeDark: "ダーク",
+          localeLabel: "言語・地域",
+          brandName: "Fathom",
+          switchSite: "プロパティ切替",
+          navOverview: "概要",
+          navRealtime: "リアルタイム",
+          navEvents: "イベント",
+          navFunnels: "ファネル",
+          navErrors: "エラー",
+          navMore: "その他",
+          moreSections: "追加モジュール",
+          overviewKicker: "エグゼクティブ台帳",
+          overviewTitle: "トラフィック・エンゲージメント概要",
+          activeFilters: "適用中のフィルター",
+          clearAll: "すべて解除",
+          kpiVisitors: "ユニーク訪問者",
+          kpiViews: "ページビュー",
+          kpiBounce: "直帰率",
+          kpiDuration: "平均滞在時間",
+          kpiConversions: "ゴール達成数",
+          vsPrev: "前期比",
+          chartTitle: "訪問者数・PV推移",
+          chartSubtitle: "前期間の同一日数との比較",
+          legendCurrent: "今期",
+          legendPrevious: "前期",
+          chartModeBar: "棒グラフ",
+          chartModeLine: "折れ線",
+          geoMapTitle: "地域別アクセス分布マップ",
+          geoMapSubtitle: "国をクリックすると台帳全体を絞り込みます",
+          hoverCountryHint: "地域にカーソル",
+          mapLow: "少",
+          mapHigh: "多",
+          countriesTitle: "国・地域",
+          countriesSubtitle: "ユニーク訪問者数上位",
+          pagesTitle: "ページ",
+          referrersTitle: "参照元",
+          envTitle: "利用環境",
+          envDevices: "デバイス",
+          envBrowsers: "ブラウザ",
+          clickFilterHint: "行をクリックして絞込",
+          realtimeKicker: "ライブ計測",
+          realtimeTitle: "リアルタイム訪問ストリーム",
+          simulatePulse: "新規アクセスをシミュレート",
+          activeVisitorsNow: "現在のアクティブ訪問者（直近5分）",
+          rtEventsPerMin: "イベント / 分",
+          rtActivePages: "閲覧中ページ数",
+          rtChartTitle: "直近30分間のアクティビティ",
+          rtChartSubtitle: "1分ごとのページビューとカスタムイベント",
+          rtHoverBar: "バーにカーソル",
+          rtStreamTitle: "ライブ到着ストリーム",
+          rtStreamSubtitle: "アクティブセッションからの最新ビーコン",
+          colTime: "時刻",
+          colType: "種別",
+          colPageOrEvent: "パス / イベント",
+          colCountry: "国・地域",
+          colDevice: "デバイス",
+          colReferrer: "参照元",
+          eventsKicker: "イベント計測",
+          eventsTitle: "カスタムイベントとプロパティ分布",
+          eventsSelectHint: "イベント行を選択するとプロパティ内訳を表示します",
+          topEventsTitle: "主要カスタムイベント",
+          topEventsSubtitle: "発生件数と前期比増減",
+          eventPropsSubtitle: "イベントプロパティの内訳",
+          funnelsKicker: "コンバージョン分析",
+          funnelsTitle: "ステップ別コンバージョンファネル",
+          funnelOnboarding: "オンボーディング",
+          funnelCheckout: "プランアップグレード",
+          funnelStrict: "厳密な順序",
+          funnelAnyOrder: "順序不問",
+          overallConversion: "全体コンバージョン率",
+          retainedLabel: "到達",
+          dropoffLabel: "離脱",
+          errorsKicker: "信頼性台帳",
+          errorsTitle: "クライアント・エッジエラー管理",
+          errorsSubtitle: "インラインのスタックトレースや詳細診断を確認できます",
+          filterAll: "すべて",
+          statusUnresolved: "未解決",
+          statusResolved: "解決済み",
+          statusIgnored: "無視",
+          searchErrors: "エラーを検索",
+          searchPlaceholder: "エラー名やパスで検索...",
+          colErrorIssue: "エラー内容・スタックトレース",
+          colStatus: "ステータス",
+          colOccurrences: "発生数",
+          colAffected: "影響ユーザー",
+          colActions: "操作",
+          viewStack: "スタックトレース",
+          openModal: "詳細",
+          markResolved: "解決",
+          markIgnored: "無視",
+          reopenError: "再オープン",
+          modalDiagnostic: "エラー診断プレビュー",
+          closeModal: "閉じる",
+          stackTraceLabel: "スタックトレース",
+          metaRelease: "リリース",
+          metaRoute: "ルート",
+          metaBrowser: "ブラウザ",
+          metaLastSeen: "最終発生",
+          modulePreviewKicker: "Fathom 拡張スイート",
+          backToOverview: "概要に戻る",
+          footerTagline: "03 Nordic Ledger デザイン案 • 外部依存ゼロ",
+          periodNotePrefix: "集計期間:",
+          periodNames: { "24h": "直近24時間", "7d": "直近7日間", "30d": "直近30日間", "90d": "直近90日間" },
+          funnelNames: { onboarding: "サインアップ〜初回イベント送信", checkout: "セルフサーブ課金アップグレード" },
+          funnelStrictDesc: "7日間のウィンドウ内で各ステップを厳密な順序で完了したユーザーを集計。",
+          funnelAnyDesc: "7日間のウィンドウ内で順序を問わず全ステップを完了したユーザーを集計。",
+          countries: {
+            US: "アメリカ合衆国", DE: "ドイツ", JP: "日本", GB: "イギリス",
+            IL: "イスラエル", CA: "カナダ", FR: "フランス", SE: "スウェーデン",
+            IN: "インド", AU: "オーストラリア", BR: "ブラジル"
+          },
+          devices: { Desktop: "デスクトップ", Mobile: "モバイル", Tablet: "タブレット" },
+          moreModules: {
+            sessions: { label: "セッション", desc: "匿名ビジターごとの導線、入口・出口ページ、滞在時間を確認します。" },
+            goals: { label: "目標 (Goals)", desc: "URL到達やカスタムイベントに基づくコンバージョン目標を追跡します。" },
+            journeys: { label: "ジャーニー", desc: "主要ランディングページ前後の遷移フローを可視化します。" },
+            retention: { label: "リテンション", desc: "初回訪問後の継続率をコホート表で把握します。" },
+            revenue: { label: "収益", desc: "決済Webhook連携によるMRR・ARPU・アトリビューション分析。" },
+            replays: { label: "リプレイ", desc: "プライバシー保護済みのDOM操作リプレイで離脱原因を特定します。" },
+            heatmaps: { label: "ヒートマップ", desc: "クリック位置とスクロール到達率を画面幅別に可視化します。" },
+            links: { label: "リンク", desc: "UTMビルダー付きの短縮キャンペーンリンクとクリック計測。" },
+            pixels: { label: "ピクセル", desc: "ニュースレターやRSS向けの軽量トラッキングピクセル。" },
+            boards: { label: "ボード", desc: "複数サイト横断のKPIボードおよび定期レポート配信設定。" },
+            settings: { label: "設定", desc: "チーム権限、データ保持期間、除外IP、APIトークンの管理。" }
+          },
+          filterTypes: { country: "国", page: "ページ", referrer: "参照元", device: "デバイス", browser: "ブラウザ" },
+          minutesAgo: "分前",
+          nowLabel: "現在",
+          visitorsUnit: "訪問者",
+          eventsUnit: "件"
+        },
+        "he-IL": {
+          previewControls: "בקרת תצוגה מקדימה",
+          themeLabel: "ערכת נושא",
+          themeLight: "בהיר",
+          themeDark: "כהה",
+          localeLabel: "שפה ואזור",
+          brandName: "Fathom",
+          switchSite: "החלפת נכס",
+          navOverview: "סקירה כללית",
+          navRealtime: "זמן אמת",
+          navEvents: "אירועים",
+          navFunnels: "משפכים",
+          navErrors: "שגיאות",
+          navMore: "עוד",
+          moreSections: "מודולים נוספים",
+          overviewKicker: "יומן מנהלים",
+          overviewTitle: "סקירת תנועה ומעורבות",
+          activeFilters: "מסננים פעילים",
+          clearAll: "נקה הכל",
+          kpiVisitors: "מבקרים ייחודיים",
+          kpiViews: "צפיות בדפים",
+          kpiBounce: "שיעור נטישה",
+          kpiDuration: "משך ביקור ממוצע",
+          kpiConversions: "אירועי יעד",
+          vsPrev: "מול קודם",
+          chartTitle: "מגמת מבקרים וצפיות",
+          chartSubtitle: "השוואה לתקופה המקבילה הקודמת",
+          legendCurrent: "נוכחי",
+          legendPrevious: "קודם",
+          chartModeBar: "עמודות",
+          chartModeLine: "קו",
+          geoMapTitle: "מפת קהל עולמית",
+          geoMapSubtitle: "לחצו על מדינה מודגשת כדי לסנן את הנתונים",
+          hoverCountryHint: "רחפו על אזור",
+          mapLow: "נפח נמוך",
+          mapHigh: "נפח גבוה",
+          countriesTitle: "מדינות",
+          countriesSubtitle: "אזורים מובילים לפי מבקרים ייחודיים",
+          pagesTitle: "דפים",
+          referrersTitle: "מקורות הפניה",
+          envTitle: "סביבה",
+          envDevices: "מכשירים",
+          envBrowsers: "דפדפנים",
+          clickFilterHint: "לחצו לסינון",
+          realtimeKicker: "טלמטריה חיה",
+          realtimeTitle: "זרם מבקרים בזמן אמת",
+          simulatePulse: "דמה כניסה חיה",
+          activeVisitorsNow: "מבקרים פעילים (5 דק׳ אחרונות)",
+          rtEventsPerMin: "אירועים לדקה",
+          rtActivePages: "דפים פעילים",
+          rtChartTitle: "פעילות ב־30 הדקות האחרונות",
+          rtChartSubtitle: "צפיות בדפים ואירועים מותאמים לדקה",
+          rtHoverBar: "רחפו על עמודה",
+          rtStreamTitle: "זרם כניסות חי",
+          rtStreamSubtitle: "אותות אחרונים מהפעלות פעילות",
+          colTime: "שעה",
+          colType: "סוג",
+          colPageOrEvent: "נתיב / אירוע",
+          colCountry: "מדינה",
+          colDevice: "מכשיר",
+          colReferrer: "הפניה",
+          eventsKicker: "מדידת אירועים",
+          eventsTitle: "אירועים מותאמים והתפלגות מאפיינים",
+          eventsSelectHint: "בחרו שורת אירוע כדי לבדוק התפלגות מאפיינים",
+          topEventsTitle: "אירועים מובילים",
+          topEventsSubtitle: "נפח ושינוי בין תקופות",
+          eventPropsSubtitle: "פילוח מאפייני אירוע",
+          funnelsKicker: "ניתוח המרות",
+          funnelsTitle: "משפכי המרה שלב־אחר־שלב",
+          funnelOnboarding: "קליטת משתמשים",
+          funnelCheckout: "שדרוג תוכנית",
+          funnelStrict: "סדר קפדני",
+          funnelAnyOrder: "כל סדר",
+          overallConversion: "שיעור המרה כולל",
+          retainedLabel: "המשיכו",
+          dropoffLabel: "נשירה",
+          errorsKicker: "יומן אמינות",
+          errorsTitle: "מיון שגיאות לקוח וקצה",
+          errorsSubtitle: "בדקו עקבות מחסנית בתוך הטבלה או בחלון אבחון",
+          filterAll: "הכל",
+          statusUnresolved: "לא נפתר",
+          statusResolved: "נפתר",
+          statusIgnored: "התעלמות",
+          searchErrors: "סינון שגיאות",
+          searchPlaceholder: "סינון לפי שגיאה או נתיב...",
+          colErrorIssue: "תקלה ועקבת מחסנית",
+          colStatus: "סטטוס",
+          colOccurrences: "אירועים",
+          colAffected: "משתמשים",
+          colActions: "פעולות",
+          viewStack: "עקבת מחסנית",
+          openModal: "תצוגה",
+          markResolved: "סמן כנפתר",
+          markIgnored: "התעלם",
+          reopenError: "פתח מחדש",
+          modalDiagnostic: "תצוגת אבחון שגיאה",
+          closeModal: "סגור",
+          stackTraceLabel: "עקבת מחסנית",
+          metaRelease: "גרסה",
+          metaRoute: "נתיב",
+          metaBrowser: "דפדפן",
+          metaLastSeen: "נצפה לאחרונה",
+          modulePreviewKicker: "חבילת Fathom מורחבת",
+          backToOverview: "חזרה לסקירה",
+          footerTagline: "03 Nordic Ledger • ללא תלויות חיצוניות",
+          periodNotePrefix: "חלון דיווח:",
+          periodNames: { "24h": "24 שעות אחרונות", "7d": "7 ימים אחרונים", "30d": "30 ימים אחרונים", "90d": "90 ימים אחרונים" },
+          funnelNames: { onboarding: "הרשמה ושליחת אירוע ראשון", checkout: "שדרוג תוכנית בשירות עצמי" },
+          funnelStrictDesc: "נדרש סדר שלבים קפדני בתוך חלון של 7 ימים.",
+          funnelAnyDesc: "המשתמשים השלימו את כל השלבים בכל סדר בתוך 7 ימים.",
+          countries: {
+            US: "ארצות הברית", DE: "גרמניה", JP: "יפן", GB: "בריטניה",
+            IL: "ישראל", CA: "קנדה", FR: "צרפת", SE: "שוודיה",
+            IN: "הודו", AU: "אוסטרליה", BR: "ברזיל"
+          },
+          devices: { Desktop: "מחשב שולחני", Mobile: "נייד", Tablet: "טאבלט" },
+          moreModules: {
+            sessions: { label: "הפעלות", desc: "בדיקת מסעות מבקרים אנונימיים, דפי כניסה ויציאה ומשך שהייה." },
+            goals: { label: "יעדים", desc: "מעקב אחר יעדי כתובת ואירועים מותאמים עם שיוך הכנסות." },
+            journeys: { label: "מסעות", desc: "תרשימי מעבר רב־שלביים לפני ואחרי דפי נחיתה מרכזיים." },
+            retention: { label: "שימור", desc: "מטריצת קוהורטות למעקב אחר מבקרים חוזרים." },
+            revenue: { label: "הכנסות", desc: "מדדי MRR, ARPU ושיוך תשלומים מחיבורי סליקה." },
+            replays: { label: "הקלטות הפעלה", desc: "שחזור הפעלות DOM מאובטח לאיתור נקודות חיכוך." },
+            heatmaps: { label: "מפות חום", desc: "התפלגות לחיצות ועומק גלילה במחשב ובנייד." },
+            links: { label: "קישורים", desc: "קישורי קמפיין מקוצרים עם בונה UTM ומדידת לחיצות." },
+            pixels: { label: "פיקסלים", desc: "פיקסלי מדידה קלים לניוזלטרים, RSS והטמעות." },
+            boards: { label: "לוחות בקרה", desc: "לוחות מדדים מותאמים למספר אתרים ודיוורים מתוזמנים." },
+            settings: { label: "הגדרות", desc: "הרשאות צוות, מדיניות שמירת נתונים, סינון IP ומפתחות API." }
+          },
+          filterTypes: { country: "מדינה", page: "דף", referrer: "הפניה", device: "מכשיר", browser: "דפדפן" },
+          minutesAgo: "דק׳",
+          nowLabel: "עכשיו",
+          visitorsUnit: "מבקרים",
+          eventsUnit: "אירועים"
+        }
+      };
+
+      /* ======================================================================
+         2. Mock Datasets (Site, Date Range, Breakdowns, Events, Funnels, Errors)
+         ====================================================================== */
+      const SITE_MULTIPLIERS = {
+        "example.com": 1.0,
+        "docs.example.com": 0.44,
+        "app.example.com": 0.68
+      };
+
+      const RANGE_BASE = {
+        "24h": {
+          visitors: 18420, prevVisitors: 16210,
+          views: 52310, prevViews: 46800,
+          bounce: 34.2, prevBounce: 36.8,
+          durationSec: 218, prevDurationSec: 196,
+          conversions: 1294, prevConversions: 1105,
+          labels: ["00:00", "03:00", "06:00", "09:00", "12:00", "15:00", "18:00", "21:00"],
+          series: [1280, 940, 1340, 2410, 3190, 3420, 3080, 2760],
+          prevSeries: [1120, 890, 1180, 2150, 2810, 2980, 2740, 2340]
+        },
+        "7d": {
+          visitors: 114820, prevVisitors: 100540,
+          views: 342910, prevViews: 298420,
+          bounce: 32.8, prevBounce: 35.1,
+          durationSec: 234, prevDurationSec: 211,
+          conversions: 8412, prevConversions: 7190,
+          labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+          series: [14820, 17940, 19210, 18450, 16890, 13420, 14090],
+          prevSeries: [13100, 15200, 16900, 15840, 14920, 12180, 12400]
+        },
+        "30d": {
+          visitors: 468900, prevVisitors: 412300,
+          views: 1412600, prevViews: 1248900,
+          bounce: 33.4, prevBounce: 34.9,
+          durationSec: 229, prevDurationSec: 215,
+          conversions: 34280, prevConversions: 29840,
+          labels: ["W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8"],
+          series: [51200, 56400, 59800, 54100, 61900, 63400, 58900, 63200],
+          prevSeries: [46100, 49200, 52100, 48900, 53400, 54200, 52800, 55600]
+        },
+        "90d": {
+          visitors: 1384200, prevVisitors: 1192000,
+          views: 4218500, prevViews: 3640100,
+          bounce: 34.0, prevBounce: 36.2,
+          durationSec: 222, prevDurationSec: 204,
+          conversions: 98420, prevConversions: 84110,
+          labels: ["M1-A", "M1-B", "M2-A", "M2-B", "M3-A", "M3-B"],
+          series: [198000, 214000, 229000, 236000, 248000, 259200],
+          prevSeries: [176000, 184000, 198000, 204000, 212000, 218000]
+        }
+      };
+
+      const COUNTRIES_DATA = [
+        { code: "US", visitors: 38420 },
+        { code: "DE", visitors: 16240 },
+        { code: "JP", visitors: 14890 },
+        { code: "GB", visitors: 12180 },
+        { code: "IL", visitors: 9420 },
+        { code: "CA", visitors: 7650 },
+        { code: "FR", visitors: 5890 },
+        { code: "SE", visitors: 4210 },
+        { code: "IN", visitors: 2940 },
+        { code: "AU", visitors: 1840 },
+        { code: "BR", visitors: 1140 }
+      ];
+
+      const PAGES_DATA = [
+        { key: "/", visitors: 46210 },
+        { key: "/docs/getting-started", visitors: 24890 },
+        { key: "/pricing", visitors: 18430 },
+        { key: "/blog/nordic-ledger", visitors: 11920 },
+        { key: "/changelog", visitors: 8410 },
+        { key: "/signup", visitors: 4960 }
+      ];
+
+      const REFERRERS_DATA = [
+        { key: "Direct / None", visitors: 42190 },
+        { key: "github.com", visitors: 26840 },
+        { key: "news.ycombinator.com", visitors: 18920 },
+        { key: "google.com", visitors: 15480 },
+        { key: "x.com", visitors: 7210 },
+        { key: "lobste.rs", visitors: 4180 }
+      ];
+
+      const DEVICES_DATA = [
+        { key: "Desktop", visitors: 82670 },
+        { key: "Mobile", visitors: 27550 },
+        { key: "Tablet", visitors: 4600 }
+      ];
+
+      const BROWSERS_DATA = [
+        { key: "Chrome", visitors: 63150 },
+        { key: "Safari", visitors: 26410 },
+        { key: "Firefox", visitors: 17220 },
+        { key: "Edge", visitors: 8040 }
+      ];
+
+      const EVENTS_DATA = [
+        {
+          name: "signup_completed",
+          count: 4218,
+          delta: 18.4,
+          props: [
+            { label: "plan", items: [{ k: "pro", v: 2410 }, { k: "free", v: 1320 }, { k: "team", v: 488 }] },
+            { label: "auth_method", items: [{ k: "github_oauth", v: 2615 }, { k: "passkey", v: 980 }, { k: "magic_link", v: 623 }] }
+          ]
+        },
+        {
+          name: "plan_upgraded",
+          count: 1482,
+          delta: 11.2,
+          props: [
+            { label: "tier", items: [{ k: "pro_monthly", v: 612 }, { k: "pro_annual", v: 584 }, { k: "enterprise", v: 286 }] },
+            { label: "currency", items: [{ k: "USD", v: 964 }, { k: "EUR", v: 342 }, { k: "JPY", v: 176 }] }
+          ]
+        },
+        {
+          name: "docs_search",
+          count: 9840,
+          delta: 6.7,
+          props: [
+            { label: "query_topic", items: [{ k: "self-hosting", v: 4120 }, { k: "funnels-api", v: 3090 }, { k: "rtl-i18n", v: 2630 }] },
+            { label: "has_results", items: [{ k: "true", v: 9120 }, { k: "false", v: 720 }] }
+          ]
+        },
+        {
+          name: "api_token_created",
+          count: 2190,
+          delta: -2.4,
+          props: [
+            { label: "scope", items: [{ k: "read_only", v: 1480 }, { k: "ingest_write", v: 710 }] },
+            { label: "ttl_days", items: [{ k: "90d", v: 1210 }, { k: "365d", v: 720 }, { k: "never", v: 260 }] }
+          ]
+        },
+        {
+          name: "csv_exported",
+          count: 1640,
+          delta: 9.1,
+          props: [
+            { label: "view", items: [{ k: "overview", v: 890 }, { k: "events", v: 470 }, { k: "funnels", v: 280 }] }
+          ]
+        }
+      ];
+
+      const FUNNELS_DATA = {
+        onboarding: {
+          strict: [
+            { label: "Landing Visit", target: "/", count: 24800 },
+            { label: "Signup Started", target: "/signup", count: 8920 },
+            { label: "Workspace Created", target: "workspace_created", count: 5140 },
+            { label: "First Beacon Sent", target: "first_event_sent", count: 3680 }
+          ],
+          unordered: [
+            { label: "Landing Visit", target: "/", count: 24800 },
+            { label: "Signup Started", target: "/signup", count: 10140 },
+            { label: "Workspace Created", target: "workspace_created", count: 6380 },
+            { label: "First Beacon Sent", target: "first_event_sent", count: 4720 }
+          ]
+        },
+        checkout: {
+          strict: [
+            { label: "Pricing Viewed", target: "/pricing", count: 18430 },
+            { label: "Plan Selected", target: "plan_selected", count: 4920 },
+            { label: "Billing Verified", target: "/billing/confirm", count: 2640 },
+            { label: "Upgrade Completed", target: "plan_upgraded", count: 1482 }
+          ],
+          unordered: [
+            { label: "Pricing Viewed", target: "/pricing", count: 18430 },
+            { label: "Plan Selected", target: "plan_selected", count: 5610 },
+            { label: "Billing Verified", target: "/billing/confirm", count: 3180 },
+            { label: "Upgrade Completed", target: "plan_upgraded", count: 1940 }
+          ]
+        }
+      };
+
+      const INITIAL_ERRORS = [
+        {
+          id: "err-1",
+          title: "TypeError: Cannot read properties of undefined (reading 'buckets')",
+          route: "/funnels/onboarding",
+          status: "unresolved",
+          events: 412,
+          users: 128,
+          release: "v3.5.4",
+          browser: "Safari 18.1",
+          lastSeen: "4m ago",
+          stack: "TypeError: Cannot read properties of undefined (reading 'buckets')\n    at renderFunnelStep (app/chunks/funnels-49b2.js:142:28)\n    at Array.map (<anonymous>)\n    at updateLedgerView (app/chunks/funnels-49b2.js:88:14)\n    at dispatchNavigation (app/core/router.js:211:9)"
+        },
+        {
+          id: "err-2",
+          title: "NetworkError: Beacon POST /api/collect timed out after 4000ms",
+          route: "/docs/getting-started",
+          status: "unresolved",
+          events: 189,
+          users: 94,
+          release: "v3.5.4",
+          browser: "Chrome 131.0",
+          lastSeen: "11m ago",
+          stack: "NetworkError: Beacon POST /api/collect timed out after 4000ms\n    at sendTelemetry (sdk/fathom-beacon.js:64:11)\n    at flushQueue (sdk/fathom-beacon.js:119:5)\n    at VisibilityHandler (sdk/fathom-beacon.js:144:3)"
+        },
+        {
+          id: "err-3",
+          title: "RangeError: Invalid time zone specified in Intl.DateTimeFormat",
+          route: "/overview",
+          status: "unresolved",
+          events: 73,
+          users: 31,
+          release: "v3.5.3",
+          browser: "Firefox 133.0",
+          lastSeen: "38m ago",
+          stack: "RangeError: Invalid time zone specified in Intl.DateTimeFormat\n    at formatAxisTick (app/chunks/charts-8a11.js:39:19)\n    at buildTimeSeries (app/chunks/charts-8a11.js:112:22)\n    at renderOverview (app/views/overview.js:54:7)"
+        },
+        {
+          id: "err-4",
+          title: "SyntaxError: Unexpected end of JSON input in /api/session/resume",
+          route: "/signup",
+          status: "resolved",
+          events: 58,
+          users: 42,
+          release: "v3.5.2",
+          browser: "Chrome 130.0",
+          lastSeen: "2d ago",
+          stack: "SyntaxError: Unexpected end of JSON input\n    at parseSessionPayload (app/core/session.js:77:21)\n    at resumeAuth (app/core/session.js:34:12)"
+        },
+        {
+          id: "err-5",
+          title: "AbortError: The user aborted a request during rapid tab switch",
+          route: "/realtime",
+          status: "ignored",
+          events: 910,
+          users: 405,
+          release: "v3.5.4",
+          browser: "Edge 131.0",
+          lastSeen: "1m ago",
+          stack: "DOMException: The user aborted a request.\n    at fetchRealtimeWindow (app/views/realtime.js:48:16)\n    at AbortController.abort (app/core/router.js:95:11)"
+        }
+      ];
+
+      /* ======================================================================
+         3. Application State
+         ====================================================================== */
+      const state = {
+        theme: "light",
+        locale: "en-US",
+        site: "example.com",
+        range: "7d",
+        view: "overview",
+        activeModule: null,
+        chartMode: "bar",
+        envTab: "devices",
+        filters: {}, // { country?, page?, referrer?, device?, browser? }
+        realtimeCount: 142,
+        realtimeBars: [22, 24, 19, 27, 31, 28, 34, 30, 26, 29, 35, 38, 33, 29, 31, 36, 42, 39, 37, 44, 41, 35, 38, 43, 47, 45, 40, 42, 46, 48],
+        realtimeStream: [
+          { time: "14:32:18", type: "pageview", target: "/pricing", country: "US", device: "Desktop", referrer: "github.com" },
+          { time: "14:32:14", type: "event", target: "signup_completed", country: "JP", device: "Mobile", referrer: "Direct / None" },
+          { time: "14:32:09", type: "pageview", target: "/docs/getting-started", country: "DE", device: "Desktop", referrer: "google.com" },
+          { time: "14:32:02", type: "pageview", target: "/blog/nordic-ledger", country: "IL", device: "Desktop", referrer: "news.ycombinator.com" },
+          { time: "14:31:55", type: "event", target: "docs_search", country: "GB", device: "Desktop", referrer: "github.com" },
+          { time: "14:31:48", type: "pageview", target: "/", country: "SE", device: "Tablet", referrer: "x.com" }
+        ],
+        selectedEvent: "signup_completed",
+        funnelId: "onboarding",
+        funnelMode: "strict",
+        errors: INITIAL_ERRORS.map((e) => ({ ...e })),
+        errorFilter: "all",
+        errorSearch: ""
+      };
+
+      /* ======================================================================
+         4. Formatting & Helper Utilities
+         ====================================================================== */
+      function t(key) {
+        return I18N[state.locale][key] ?? I18N["en-US"][key] ?? key;
+      }
+
+      function fmtInt(n) {
+        return new Intl.NumberFormat(state.locale, { maximumFractionDigits: 0 }).format(Math.round(n));
+      }
+
+      function fmtPct(n, digits = 1) {
+        return new Intl.NumberFormat(state.locale, {
+          style: "percent",
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits
+        }).format(n / 100);
+      }
+
+      function fmtDelta(curr, prev) {
+        if (!prev) return "+0.0%";
+        const pct = ((curr - prev) / prev) * 100;
+        const sign = pct >= 0 ? "+" : "-";
+        const num = new Intl.NumberFormat(state.locale, {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1
+        }).format(Math.abs(pct));
+        return `${sign}${num}%`;
+      }
+
+      function fmtDuration(sec) {
+        const mins = Math.floor(sec / 60);
+        const rem = Math.round(sec % 60);
+        return `${mins}m ${String(rem).padStart(2, "0")}s`;
+      }
+
+      function getFilterScale() {
+        let factor = SITE_MULTIPLIERS[state.site] || 1;
+        if (state.filters.country) factor *= 0.28;
+        if (state.filters.page) factor *= 0.34;
+        if (state.filters.referrer) factor *= 0.31;
+        if (state.filters.device) factor *= 0.52;
+        if (state.filters.browser) factor *= 0.46;
+        return factor;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      /* ======================================================================
+         5. Translations & Document Attributes
+         ====================================================================== */
+      function applyLocaleAndTheme() {
+        const html = document.documentElement;
+        html.setAttribute("data-theme", state.theme);
+        html.setAttribute("lang", state.locale === "he-IL" ? "he" : state.locale);
+        html.setAttribute("dir", state.locale === "he-IL" ? "rtl" : "ltr");
+
+        // Update theme buttons
+        document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
+          btn.setAttribute("aria-pressed", String(btn.dataset.themeChoice === state.theme));
+        });
+
+        // Update locale buttons
+        document.querySelectorAll("[data-locale-choice]").forEach((btn) => {
+          btn.setAttribute("aria-pressed", String(btn.dataset.localeChoice === state.locale));
+        });
+
+        // Translate static [data-i18n] nodes
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const key = el.dataset.i18n;
+          const val = t(key);
+          if (typeof val === "string") {
+            el.textContent = val;
+          }
+        });
+
+        const searchEl = document.getElementById("error-search-input");
+        if (searchEl) searchEl.placeholder = t("searchPlaceholder");
+
+        document.getElementById("footer-locale-readout").textContent = state.locale;
+        document.getElementById("current-site-label").textContent = state.site;
+      }
+
+      /* ======================================================================
+         6. Navigation & Dropdown Management
+         ====================================================================== */
+      function renderMoreMenu() {
+        const grid = document.getElementById("more-menu-items");
+        const modules = t("moreModules");
+        grid.innerHTML = Object.keys(modules).map((id) => {
+          const item = modules[id];
+          const selected = state.view === "module" && state.activeModule === id;
+          return `<button type="button" class="dropdown-item ${selected ? "is-selected" : ""}" role="menuitem" data-module-id="${id}">
+            <span>${escapeHtml(item.label)}</span>
+          </button>`;
+        }).join("");
+
+        grid.querySelectorAll("[data-module-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.view = "module";
+            state.activeModule = btn.dataset.moduleId;
+            closeAllDropdowns();
+            renderAll();
+          });
+        });
+      }
+
+      function closeAllDropdowns() {
+        document.getElementById("site-dropdown").classList.remove("is-open");
+        document.getElementById("site-switcher-btn").setAttribute("aria-expanded", "false");
+        document.getElementById("more-dropdown").classList.remove("is-open");
+        document.getElementById("more-nav-btn").setAttribute("aria-expanded", "false");
+      }
+
+      function updateViewTabs() {
+        const tabs = ["overview", "realtime", "events", "funnels", "errors"];
+        tabs.forEach((v) => {
+          const tab = document.getElementById(`tab-${v}`);
+          const panel = document.getElementById(`panel-${v}`);
+          const active = state.view === v;
+          tab.setAttribute("aria-selected", String(active));
+          tab.classList.toggle("is-active", active);
+          panel.hidden = !active;
+        });
+
+        const moreBtn = document.getElementById("more-nav-btn");
+        moreBtn.classList.toggle("is-active", state.view === "module");
+        document.getElementById("panel-module").hidden = state.view !== "module";
+      }
+
+      /* ======================================================================
+         7. Render View 1: Overview (Filters, KPIs, Chart, Map, Breakdowns)
+         ====================================================================== */
+      function renderFilterBar() {
+        const bar = document.getElementById("overview-filter-bar");
+        const chipsWrap = document.getElementById("overview-filter-chips");
+        const entries = Object.entries(state.filters).filter(([, v]) => Boolean(v));
+
+        if (!entries.length) {
+          bar.hidden = true;
+          chipsWrap.innerHTML = "";
+          return;
+        }
+
+        bar.hidden = false;
+        const typeNames = t("filterTypes");
+        const countryNames = t("countries");
+        const deviceNames = t("devices");
+
+        chipsWrap.innerHTML = entries.map(([type, val]) => {
+          let displayVal = val;
+          if (type === "country") displayVal = countryNames[val] || val;
+          if (type === "device") displayVal = deviceNames[val] || val;
+          const isLtrVal = type === "page" || type === "referrer";
+          const formattedVal = isLtrVal ? `<bdi dir="ltr">${escapeHtml(displayVal)}</bdi>` : escapeHtml(displayVal);
+          return `<button type="button" class="filter-chip" data-remove-filter="${type}" aria-label="Remove ${escapeHtml(typeNames[type])}: ${escapeHtml(displayVal)}">
+            <span>${escapeHtml(typeNames[type])}: ${formattedVal}</span>
+            <span aria-hidden="true">×</span>
+          </button>`;
+        }).join("");
+
+        chipsWrap.querySelectorAll("[data-remove-filter]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            delete state.filters[btn.dataset.removeFilter];
+            renderOverview();
+          });
+        });
+      }
+
+      function renderOverviewKpis() {
+        const base = RANGE_BASE[state.range];
+        const scale = getFilterScale();
+
+        const visitors = base.visitors * scale;
+        const prevVisitors = base.prevVisitors * scale;
+        const views = base.views * scale;
+        const prevViews = base.prevViews * scale;
+        const bounce = Math.min(72, Math.max(18, base.bounce + (state.filters.page ? -3.4 : 0)));
+        const prevBounce = base.prevBounce;
+        const duration = Math.max(60, base.durationSec + (state.filters.page ? 28 : 0));
+        const prevDuration = base.prevDurationSec;
+        const conv = base.conversions * scale;
+        const prevConv = base.prevConversions * scale;
+
+        const bounceDownIsGood = bounce <= prevBounce;
+        const items = [
+          {
+            label: t("kpiVisitors"),
+            val: fmtInt(visitors),
+            prev: fmtInt(prevVisitors),
+            delta: fmtDelta(visitors, prevVisitors),
+            up: visitors >= prevVisitors
+          },
+          {
+            label: t("kpiViews"),
+            val: fmtInt(views),
+            prev: fmtInt(prevViews),
+            delta: fmtDelta(views, prevViews),
+            up: views >= prevViews
+          },
+          {
+            label: t("kpiBounce"),
+            val: fmtPct(bounce, 1),
+            prev: fmtPct(prevBounce, 1),
+            delta: fmtDelta(bounce, prevBounce),
+            up: bounceDownIsGood
+          },
+          {
+            label: t("kpiDuration"),
+            val: `<bdi dir="ltr">${fmtDuration(duration)}</bdi>`,
+            prev: `<bdi dir="ltr">${fmtDuration(prevDuration)}</bdi>`,
+            delta: fmtDelta(duration, prevDuration),
+            up: duration >= prevDuration
+          },
+          {
+            label: t("kpiConversions"),
+            val: fmtInt(conv),
+            prev: fmtInt(prevConv),
+            delta: fmtDelta(conv, prevConv),
+            up: conv >= prevConv
+          }
+        ];
+
+        const strip = document.getElementById("overview-kpi-strip");
+        strip.innerHTML = items.map((item) => `
+          <div class="kpi-cell">
+            <div class="kpi-cell__label">${escapeHtml(item.label)}</div>
+            <div class="kpi-cell__row">
+              <div class="kpi-cell__value">${item.val}</div>
+              <span class="delta-pill ${item.up ? "delta-pill--up" : "delta-pill--down"}">
+                <bdi dir="ltr">${escapeHtml(item.delta)}</bdi>
+              </span>
+            </div>
+            <div class="kpi-cell__prev">${escapeHtml(t("vsPrev"))}: ${item.prev}</div>
+          </div>
+        `).join("");
+      }
+
+      function renderOverviewChart() {
+        const base = RANGE_BASE[state.range];
+        const scale = getFilterScale();
+        const curr = base.series.map((v) => Math.round(v * scale));
+        const prev = base.prevSeries.map((v) => Math.round(v * scale));
+        const labels = base.labels;
+
+        const svg = document.getElementById("overview-chart-svg");
+        const tooltip = document.getElementById("overview-chart-tooltip");
+        const wrap = document.getElementById("overview-chart-wrap");
+        tooltip.classList.remove("is-visible");
+
+        const W = 960;
+        const H = 270;
+        const pad = { top: 18, right: 20, bottom: 34, left: 56 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+
+        const maxVal = Math.max(...curr, ...prev, 10) * 1.12;
+        const n = curr.length;
+        const stepX = plotW / n;
+
+        const yAt = (v) => pad.top + plotH - (v / maxVal) * plotH;
+        const xCenter = (i) => pad.left + stepX * i + stepX / 2;
+
+        let html = "";
+        // Horizontal gridlines & Y ticks
+        const ticks = 4;
+        for (let i = 0; i <= ticks; i++) {
+          const val = (maxVal / ticks) * i;
+          const y = yAt(val);
+          html += `<line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}" stroke="var(--border-hairline)" stroke-width="1"/>`;
+          html += `<text x="${pad.left - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--ink-muted)" font-size="11" font-family="var(--font-mono)">${escapeHtml(fmtInt(val))}</text>`;
+        }
+
+        // Previous period comparison dashed polyline
+        const prevPoints = prev.map((v, i) => `${xCenter(i).toFixed(1)},${yAt(v).toFixed(1)}`).join(" ");
+        html += `<polyline fill="none" stroke="var(--ink-muted)" stroke-width="1.75" stroke-dasharray="4 4" points="${prevPoints}" />`;
+
+        if (state.chartMode === "bar") {
+          const barW = Math.min(44, stepX * 0.56);
+          curr.forEach((v, i) => {
+            const x = xCenter(i) - barW / 2;
+            const y = yAt(v);
+            const barH = Math.max(2, pad.top + plotH - y);
+            html += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="3" fill="var(--accent-cobalt)" opacity="0.88" />`;
+          });
+        } else {
+          const currPoints = curr.map((v, i) => `${xCenter(i).toFixed(1)},${yAt(v).toFixed(1)}`).join(" ");
+          const areaPath = `M ${xCenter(0).toFixed(1)} ${(pad.top + plotH).toFixed(1)} ` +
+            curr.map((v, i) => `L ${xCenter(i).toFixed(1)} ${yAt(v).toFixed(1)}`).join(" ") +
+            ` L ${xCenter(n - 1).toFixed(1)} ${(pad.top + plotH).toFixed(1)} Z`;
+          html += `<path d="${areaPath}" fill="var(--accent-cobalt-soft)" />`;
+          html += `<polyline fill="none" stroke="var(--accent-cobalt)" stroke-width="2.5" points="${currPoints}" />`;
+          curr.forEach((v, i) => {
+            html += `<circle cx="${xCenter(i).toFixed(1)}" cy="${yAt(v).toFixed(1)}" r="4" fill="var(--bg-surface)" stroke="var(--accent-cobalt)" stroke-width="2.2" />`;
+          });
+        }
+
+        // X-axis labels & interactive hover columns
+        html += `<line id="chart-crosshair" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + plotH}" stroke="var(--accent-vermilion)" stroke-width="1" stroke-dasharray="2 2" opacity="0" />`;
+
+        labels.forEach((lbl, i) => {
+          const cx = xCenter(i);
+          html += `<text x="${cx.toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="var(--ink-muted)" font-size="11.5">${escapeHtml(lbl)}</text>`;
+          html += `<rect class="chart-hit" data-idx="${i}" tabindex="0" x="${(pad.left + stepX * i).toFixed(1)}" y="${pad.top}" width="${stepX.toFixed(1)}" height="${plotH}" fill="transparent" style="cursor:crosshair;" aria-label="${escapeHtml(lbl)}: ${escapeHtml(fmtInt(curr[i]))}" />`;
+        });
+
+        svg.innerHTML = html;
+
+        const crosshair = svg.getElementById("chart-crosshair");
+        function showTip(idx) {
+          const cx = xCenter(idx);
+          crosshair.setAttribute("x1", cx.toFixed(1));
+          crosshair.setAttribute("x2", cx.toFixed(1));
+          crosshair.setAttribute("opacity", "1");
+
+          tooltip.innerHTML = `
+            <div class="chart-tooltip__date">${escapeHtml(labels[idx])}</div>
+            <div class="chart-tooltip__row">
+              <span>${escapeHtml(t("legendCurrent"))}</span>
+              <span class="chart-tooltip__val">${escapeHtml(fmtInt(curr[idx]))}</span>
+            </div>
+            <div class="chart-tooltip__row">
+              <span>${escapeHtml(t("legendPrevious"))}</span>
+              <span>${escapeHtml(fmtInt(prev[idx]))}</span>
+            </div>
+          `;
+          tooltip.classList.add("is-visible");
+
+          const rect = svg.getBoundingClientRect();
+          const pxX = (cx / W) * rect.width;
+          const tipW = tooltip.offsetWidth || 160;
+          const wrapW = wrap.clientWidth;
+          const isRtl = document.documentElement.dir === "rtl";
+          const startPos = isRtl ? wrapW - pxX - tipW / 2 : pxX - tipW / 2;
+          const clampedStart = Math.max(8, Math.min(wrapW - tipW - 8, startPos));
+          tooltip.style.insetInlineStart = `${clampedStart}px`;
+          tooltip.style.insetBlockStart = "8px";
+        }
+
+        function hideTip() {
+          crosshair.setAttribute("opacity", "0");
+          tooltip.classList.remove("is-visible");
+        }
+
+        svg.querySelectorAll(".chart-hit").forEach((hit) => {
+          const idx = Number(hit.dataset.idx);
+          hit.addEventListener("mouseenter", () => showTip(idx));
+          hit.addEventListener("focus", () => showTip(idx));
+          hit.addEventListener("mouseleave", hideTip);
+          hit.addEventListener("blur", hideTip);
+        });
+      }
+
+      function toggleFilter(type, value) {
+        if (state.filters[type] === value) {
+          delete state.filters[type];
+        } else {
+          state.filters[type] = value;
+        }
+        renderOverview();
+      }
+
+      function renderCountriesAndMap() {
+        const scale = (SITE_MULTIPLIERS[state.site] || 1) *
+          (state.filters.page ? 0.34 : 1) *
+          (state.filters.referrer ? 0.31 : 1) *
+          (state.filters.device ? 0.52 : 1) *
+          (state.filters.browser ? 0.46 : 1);
+
+        const rows = COUNTRIES_DATA.map((c) => ({
+          code: c.code,
+          name: t("countries")[c.code] || c.code,
+          visitors: Math.round(c.visitors * scale)
+        }));
+        const total = rows.reduce((s, r) => s + r.visitors, 0) || 1;
+        const maxV = rows[0].visitors || 1;
+
+        // Color choropleth polygons
+        const readout = document.getElementById("map-hover-readout");
+        readout.textContent = t("hoverCountryHint");
+
+        rows.forEach((r) => {
+          const el = document.getElementById(`map-${r.code}`);
+          if (!el) return;
+          const ratio = r.visitors / maxV;
+          let fill = "var(--map-c1)";
+          if (ratio > 0.65) fill = "var(--map-c4)";
+          else if (ratio > 0.32) fill = "var(--map-c3)";
+          else if (ratio > 0.14) fill = "var(--map-c2)";
+          el.style.fill = fill;
+          el.classList.toggle("is-filtered", state.filters.country === r.code);
+          el.setAttribute("aria-label", `${r.name}: ${fmtInt(r.visitors)}`);
+
+          el.onmouseenter = () => {
+            readout.textContent = `${r.name} · ${fmtInt(r.visitors)}`;
+          };
+          el.onmouseleave = () => {
+            readout.textContent = t("hoverCountryHint");
+          };
+          el.onclick = () => toggleFilter("country", r.code);
+          el.onkeydown = (ev) => {
+            if (ev.key === "Enter" || ev.key === " ") {
+              ev.preventDefault();
+              toggleFilter("country", r.code);
+            }
+          };
+        });
+
+        // Render top 7 countries list
+        const listEl = document.getElementById("countries-list");
+        listEl.innerHTML = rows.slice(0, 7).map((r) => {
+          const pct = (r.visitors / total) * 100;
+          const barW = Math.max(4, (r.visitors / maxV) * 100);
+          const active = state.filters.country === r.code;
+          return `<button type="button" class="breakdown-row ${active ? "is-active" : ""}" data-country-row="${r.code}">
+            <span class="breakdown-row__bar" style="width:${barW.toFixed(1)}%"></span>
+            <span class="breakdown-row__label">
+              <span class="tag-pill mono" style="font-size:0.68rem;padding-inline:0.32rem;">${escapeHtml(r.code)}</span>
+              <span>${escapeHtml(r.name)}</span>
+            </span>
+            <span class="breakdown-row__metric">
+              <strong>${escapeHtml(fmtInt(r.visitors))}</strong>
+              <span class="breakdown-row__pct">${escapeHtml(fmtPct(pct, 0))}</span>
+            </span>
+          </button>`;
+        }).join("");
+
+        listEl.querySelectorAll("[data-country-row]").forEach((btn) => {
+          btn.addEventListener("click", () => toggleFilter("country", btn.dataset.countryRow));
+        });
+      }
+
+      function renderBreakdownCard(containerId, items, filterType, isLtrLabel, labelTranslator) {
+        const scale = (SITE_MULTIPLIERS[state.site] || 1) *
+          (state.filters.country ? 0.28 : 1);
+        const scaled = items.map((it) => ({
+          key: it.key,
+          label: labelTranslator ? (labelTranslator[it.key] || it.key) : it.key,
+          visitors: Math.round(it.visitors * scale)
+        }));
+        const total = scaled.reduce((s, r) => s + r.visitors, 0) || 1;
+        const maxV = scaled[0].visitors || 1;
+
+        const container = document.getElementById(containerId);
+        container.innerHTML = scaled.map((r) => {
+          const pct = (r.visitors / total) * 100;
+          const barW = Math.max(4, (r.visitors / maxV) * 100);
+          const active = state.filters[filterType] === r.key;
+          const labelHtml = isLtrLabel ? `<bdi dir="ltr">${escapeHtml(r.label)}</bdi>` : escapeHtml(r.label);
+          return `<button type="button" class="breakdown-row ${active ? "is-active" : ""}" data-filter-val="${escapeHtml(r.key)}">
+            <span class="breakdown-row__bar" style="width:${barW.toFixed(1)}%"></span>
+            <span class="breakdown-row__label">${labelHtml}</span>
+            <span class="breakdown-row__metric">
+              <strong>${escapeHtml(fmtInt(r.visitors))}</strong>
+              <span class="breakdown-row__pct">${escapeHtml(fmtPct(pct, 0))}</span>
+            </span>
+          </button>`;
+        }).join("");
+
+        container.querySelectorAll("[data-filter-val]").forEach((btn) => {
+          btn.addEventListener("click", () => toggleFilter(filterType, btn.dataset.filterVal));
+        });
+      }
+
+      function renderOverview() {
+        document.getElementById("overview-period-note").innerHTML =
+          `${escapeHtml(t("periodNotePrefix"))} <strong>${escapeHtml(t("periodNames")[state.range])}</strong> · <bdi dir="ltr">${escapeHtml(state.site)}</bdi>`;
+        renderFilterBar();
+        renderOverviewKpis();
+        renderOverviewChart();
+        renderCountriesAndMap();
+        renderBreakdownCard("pages-list", PAGES_DATA, "page", true, null);
+        renderBreakdownCard("referrers-list", REFERRERS_DATA, "referrer", true, null);
+        if (state.envTab === "devices") {
+          renderBreakdownCard("env-list", DEVICES_DATA, "device", false, t("devices"));
+        } else {
+          renderBreakdownCard("env-list", BROWSERS_DATA, "browser", true, null);
+        }
+      }
+
+      /* ======================================================================
+         8. Render View 2: Realtime
+         ====================================================================== */
+      function renderRealtime() {
+        const mult = SITE_MULTIPLIERS[state.site] || 1;
+        const activeCount = Math.round(state.realtimeCount * mult);
+        document.getElementById("rt-hero-count").textContent = fmtInt(activeCount);
+        document.getElementById("nav-live-badge").textContent = fmtInt(activeCount);
+        document.getElementById("rt-epm").textContent = fmtInt(Math.round(state.realtimeBars[state.realtimeBars.length - 1] * mult));
+        document.getElementById("rt-pages-count").textContent = fmtInt(Math.max(4, Math.round(14 * mult)));
+
+        // 30-min SVG Bars
+        const svg = document.getElementById("realtime-bars-svg");
+        const hoverLabel = document.getElementById("rt-bar-hover");
+        const W = 720;
+        const H = 175;
+        const pad = { top: 14, right: 12, bottom: 26, left: 36 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+        const bars = state.realtimeBars.map((v) => Math.round(v * mult));
+        const maxV = Math.max(...bars, 10) * 1.15;
+        const stepX = plotW / bars.length;
+        const barW = Math.max(6, stepX * 0.65);
+
+        let html = "";
+        [0, 0.5, 1].forEach((ratio) => {
+          const val = maxV * ratio;
+          const y = pad.top + plotH - ratio * plotH;
+          html += `<line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}" stroke="var(--border-hairline)" stroke-width="1"/>`;
+          html += `<text x="${pad.left - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--ink-muted)" font-size="10.5" font-family="var(--font-mono)">${escapeHtml(fmtInt(val))}</text>`;
+        });
+
+        bars.forEach((v, i) => {
+          const x = pad.left + i * stepX + (stepX - barW) / 2;
+          const barH = Math.max(3, (v / maxV) * plotH);
+          const y = pad.top + plotH - barH;
+          const minsAgo = bars.length - 1 - i;
+          const label = minsAgo === 0 ? t("nowLabel") : `-${minsAgo}${t("minutesAgo")}`;
+          html += `<rect class="rt-bar" data-label="${escapeHtml(label)}" data-val="${v}" tabindex="0" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="2" fill="var(--accent-cobalt)" opacity="${i === bars.length - 1 ? "1" : "0.78"}" style="cursor:pointer;" />`;
+        });
+
+        html += `<text x="${pad.left}" y="${H - 6}" fill="var(--ink-muted)" font-size="11">-30m</text>`;
+        html += `<text x="${W / 2}" y="${H - 6}" text-anchor="middle" fill="var(--ink-muted)" font-size="11">-15m</text>`;
+        html += `<text x="${W - pad.right}" y="${H - 6}" text-anchor="end" fill="var(--ink-muted)" font-size="11">${escapeHtml(t("nowLabel"))}</text>`;
+
+        svg.innerHTML = html;
+        svg.querySelectorAll(".rt-bar").forEach((bar) => {
+          const update = () => {
+            hoverLabel.textContent = `${bar.dataset.label}: ${fmtInt(Number(bar.dataset.val))} ${t("eventsUnit")}`;
+          };
+          bar.addEventListener("mouseenter", update);
+          bar.addEventListener("focus", update);
+        });
+
+        // Live Arrivals Stream Table
+        const countryNames = t("countries");
+        const deviceNames = t("devices");
+        const tbody = document.getElementById("rt-stream-body");
+        tbody.innerHTML = state.realtimeStream.map((row) => `
+          <tr>
+            <td class="mono"><bdi dir="ltr">${escapeHtml(row.time)}</bdi></td>
+            <td><span class="tag-pill ${row.type === "event" ? "tag-pill--event" : "tag-pill--pageview"}">${escapeHtml(row.type)}</span></td>
+            <td><bdi dir="ltr" class="mono">${escapeHtml(row.target)}</bdi></td>
+            <td>${escapeHtml(countryNames[row.country] || row.country)}</td>
+            <td>${escapeHtml(deviceNames[row.device] || row.device)}</td>
+            <td><bdi dir="ltr">${escapeHtml(row.referrer)}</bdi></td>
+          </tr>
+        `).join("");
+      }
+
+      /* ======================================================================
+         9. Render View 3: Events
+         ====================================================================== */
+      function renderEvents() {
+        const mult = SITE_MULTIPLIERS[state.site] || 1;
+        const maxCount = Math.max(...EVENTS_DATA.map((e) => e.count)) * mult;
+
+        const listEl = document.getElementById("events-comparison-list");
+        listEl.innerHTML = EVENTS_DATA.map((ev) => {
+          const count = Math.round(ev.count * mult);
+          const barW = Math.max(5, (count / maxCount) * 100);
+          const active = state.selectedEvent === ev.name;
+          const up = ev.delta >= 0;
+          const deltaStr = `${up ? "+" : "-"}${new Intl.NumberFormat(state.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Math.abs(ev.delta))}%`;
+          return `<button type="button" class="breakdown-row ${active ? "is-active" : ""}" data-event-name="${escapeHtml(ev.name)}">
+            <span class="breakdown-row__bar" style="width:${barW.toFixed(1)}%"></span>
+            <span class="breakdown-row__label"><bdi dir="ltr" class="mono">${escapeHtml(ev.name)}</bdi></span>
+            <span class="breakdown-row__metric">
+              <strong>${escapeHtml(fmtInt(count))}</strong>
+              <span class="delta-pill ${up ? "delta-pill--up" : "delta-pill--down"}"><bdi dir="ltr">${escapeHtml(deltaStr)}</bdi></span>
+            </span>
+          </button>`;
+        }).join("");
+
+        listEl.querySelectorAll("[data-event-name]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.selectedEvent = btn.dataset.eventName;
+            renderEvents();
+          });
+        });
+
+        const selected = EVENTS_DATA.find((e) => e.name === state.selectedEvent) || EVENTS_DATA[0];
+        document.getElementById("selected-event-heading").innerHTML = `<bdi dir="ltr" class="mono">${escapeHtml(selected.name)}</bdi>`;
+        document.getElementById("selected-event-total").textContent = `${fmtInt(selected.count * mult)} ${t("eventsUnit")}`;
+
+        const propsEl = document.getElementById("event-properties-panel");
+        propsEl.innerHTML = selected.props.map((group) => {
+          const sum = group.items.reduce((s, x) => s + x.v, 0) || 1;
+          const rowsHtml = group.items.map((item) => {
+            const val = Math.round(item.v * mult);
+            const pct = (item.v / sum) * 100;
+            return `<div class="prop-bar-row">
+              <div class="prop-bar-row__top">
+                <bdi dir="ltr" class="mono">${escapeHtml(item.k)}</bdi>
+                <span class="tabular"><strong>${escapeHtml(fmtInt(val))}</strong> <span style="color:var(--ink-muted)">(${escapeHtml(fmtPct(pct, 0))})</span></span>
+              </div>
+              <div class="prop-track"><div class="prop-fill" style="width:${pct.toFixed(1)}%"></div></div>
+            </div>`;
+          }).join("");
+
+          return `<div class="prop-group">
+            <div class="prop-group__title"><bdi dir="ltr">${escapeHtml(group.label)}</bdi></div>
+            ${rowsHtml}
+          </div>`;
+        }).join("");
+      }
+
+      /* ======================================================================
+         10. Render View 4: Funnels
+         ====================================================================== */
+      function renderFunnels() {
+        const mult = SITE_MULTIPLIERS[state.site] || 1;
+        const steps = FUNNELS_DATA[state.funnelId][state.funnelMode];
+        const firstCount = steps[0].count * mult;
+        const lastCount = steps[steps.length - 1].count * mult;
+
+        document.getElementById("funnel-title").textContent = t("funnelNames")[state.funnelId];
+        document.getElementById("funnel-mode-note").textContent =
+          state.funnelMode === "strict" ? t("funnelStrictDesc") : t("funnelAnyDesc");
+        document.getElementById("funnel-overall-rate").textContent = fmtPct((lastCount / firstCount) * 100, 1);
+
+        document.querySelectorAll("[data-funnel-id]").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b.dataset.funnelId === state.funnelId));
+        });
+        document.querySelectorAll("[data-funnel-mode]").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b.dataset.funnelMode === state.funnelMode));
+        });
+
+        const container = document.getElementById("funnel-steps-container");
+        container.innerHTML = steps.map((step, idx) => {
+          const count = Math.round(step.count * mult);
+          const overallPct = (count / firstCount) * 100;
+          const prevCount = idx === 0 ? count : Math.round(steps[idx - 1].count * mult);
+          const stepDropPct = idx === 0 ? 0 : ((prevCount - count) / prevCount) * 100;
+          const stepRetainedPct = idx === 0 ? 100 : (count / prevCount) * 100;
+
+          return `<div class="funnel-step">
+            <div class="funnel-step__meta">
+              <span class="funnel-step__num">${idx + 1}</span>
+              <div style="min-width:0;">
+                <div class="funnel-step__name">${escapeHtml(step.label)}</div>
+                <div class="funnel-step__target"><bdi dir="ltr" class="mono">${escapeHtml(step.target)}</bdi></div>
+              </div>
+            </div>
+            <div class="funnel-bar-track">
+              <div class="funnel-bar-fill" style="width:${Math.max(8, overallPct).toFixed(1)}%">
+                ${escapeHtml(fmtPct(overallPct, 1))}
+              </div>
+            </div>
+            <div class="funnel-step__stats">
+              <div class="funnel-step__count">${escapeHtml(fmtInt(count))}</div>
+              <div class="funnel-step__drop">
+                ${idx === 0
+                  ? `<span style="color:var(--ink-muted)">100% ${escapeHtml(t("retainedLabel"))}</span>`
+                  : `<bdi dir="ltr">-${escapeHtml(fmtPct(stepDropPct, 1))}</bdi> ${escapeHtml(t("dropoffLabel"))} · ${escapeHtml(fmtPct(stepRetainedPct, 0))}`
+                }
+              </div>
+            </div>
+          </div>`;
+        }).join("");
+      }
+
+      /* ======================================================================
+         11. Render View 5: Errors & Stack Trace Modal
+         ====================================================================== */
+      function renderErrors() {
+        const unresolvedCount = state.errors.filter((e) => e.status === "unresolved").length;
+        document.getElementById("nav-errors-badge").textContent = fmtInt(unresolvedCount);
+
+        document.querySelectorAll("[data-error-filter]").forEach((btn) => {
+          btn.setAttribute("aria-pressed", String(btn.dataset.errorFilter === state.errorFilter));
+        });
+
+        const q = state.errorSearch.trim().toLowerCase();
+        const visible = state.errors.filter((e) => {
+          if (state.errorFilter !== "all" && e.status !== state.errorFilter) return false;
+          if (q && !e.title.toLowerCase().includes(q) && !e.route.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        const statusLabels = {
+          unresolved: t("statusUnresolved"),
+          resolved: t("statusResolved"),
+          ignored: t("statusIgnored")
+        };
+
+        const tbody = document.getElementById("errors-table-body");
+        tbody.innerHTML = visible.map((err) => {
+          const pillClass = `tag-pill--${err.status}`;
+          return `<tr>
+            <td style="min-width:240px;">
+              <div style="font-weight:600;"><bdi dir="ltr" class="mono" style="font-size:0.82rem;">${escapeHtml(err.title)}</bdi></div>
+              <div style="font-size:0.75rem;color:var(--ink-muted);margin-block-start:0.15rem;">
+                <bdi dir="ltr">${escapeHtml(err.route)}</bdi> · <bdi dir="ltr">${escapeHtml(err.release)}</bdi> · <bdi dir="ltr">${escapeHtml(err.lastSeen)}</bdi>
+              </div>
+              <details class="error-details">
+                <summary>
+                  <svg class="error-chevron rtl-flip" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+                  <span>${escapeHtml(t("viewStack"))}</span>
+                </summary>
+                <bdi dir="ltr" class="stack-trace">${escapeHtml(err.stack)}</bdi>
+              </details>
+            </td>
+            <td><span class="tag-pill ${pillClass}">${escapeHtml(statusLabels[err.status])}</span></td>
+            <td class="num">${escapeHtml(fmtInt(err.events))}</td>
+            <td class="num">${escapeHtml(fmtInt(err.users))}</td>
+            <td class="num">
+              <div class="triage-actions">
+                <button type="button" class="btn-mini" data-inspect-error="${err.id}">${escapeHtml(t("openModal"))}</button>
+                ${err.status !== "resolved"
+                  ? `<button type="button" class="btn-mini" data-set-status="${err.id}:resolved">${escapeHtml(t("markResolved"))}</button>`
+                  : `<button type="button" class="btn-mini" data-set-status="${err.id}:unresolved">${escapeHtml(t("reopenError"))}</button>`}
+                ${err.status !== "ignored"
+                  ? `<button type="button" class="btn-mini" data-set-status="${err.id}:ignored">${escapeHtml(t("markIgnored"))}</button>`
+                  : ""}
+              </div>
+            </td>
+          </tr>`;
+        }).join("");
+
+        tbody.querySelectorAll("[data-set-status]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const [id, nextStatus] = btn.dataset.setStatus.split(":");
+            const target = state.errors.find((e) => e.id === id);
+            if (target) {
+              target.status = nextStatus;
+              renderErrors();
+            }
+          });
+        });
+
+        tbody.querySelectorAll("[data-inspect-error]").forEach((btn) => {
+          btn.addEventListener("click", () => openErrorModal(btn.dataset.inspectError));
+        });
+      }
+
+      let lastFocusedBeforeModal = null;
+      function openErrorModal(errId) {
+        const err = state.errors.find((e) => e.id === errId);
+        if (!err) return;
+        lastFocusedBeforeModal = document.activeElement;
+        document.getElementById("modal-error-title").innerHTML = `<bdi dir="ltr" class="mono">${escapeHtml(err.title)}</bdi>`;
+        document.getElementById("modal-meta-grid").innerHTML = `
+          <div><div class="mini-stat__label">${escapeHtml(t("metaRelease"))}</div><div class="mono"><bdi dir="ltr">${escapeHtml(err.release)}</bdi></div></div>
+          <div><div class="mini-stat__label">${escapeHtml(t("metaRoute"))}</div><div class="mono"><bdi dir="ltr">${escapeHtml(err.route)}</bdi></div></div>
+          <div><div class="mini-stat__label">${escapeHtml(t("metaBrowser"))}</div><div class="mono"><bdi dir="ltr">${escapeHtml(err.browser)}</bdi></div></div>
+          <div><div class="mini-stat__label">${escapeHtml(t("metaLastSeen"))}</div><div class="mono"><bdi dir="ltr">${escapeHtml(err.lastSeen)}</bdi></div></div>
+        `;
+        document.getElementById("modal-stack-trace").textContent = err.stack;
+        const modal = document.getElementById("error-modal");
+        modal.classList.add("is-open");
+        document.getElementById("modal-close-btn").focus();
+      }
+
+      function closeErrorModal() {
+        document.getElementById("error-modal").classList.remove("is-open");
+        if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === "function") {
+          lastFocusedBeforeModal.focus();
+        }
+      }
+
+      /* ======================================================================
+         12. Render Overflow More Module Preview
+         ====================================================================== */
+      function renderModulePreview() {
+        if (state.view !== "module" || !state.activeModule) return;
+        const mod = t("moreModules")[state.activeModule];
+        if (!mod) return;
+        document.getElementById("module-preview-title").textContent = mod.label;
+        document.getElementById("module-preview-desc").textContent = mod.desc;
+        const mult = SITE_MULTIPLIERS[state.site] || 1;
+        document.getElementById("module-preview-stats").innerHTML = `
+          <div class="module-stat">
+            <div class="mini-stat__label"><bdi dir="ltr">${escapeHtml(state.site)}</bdi></div>
+            <div class="mini-stat__val">${escapeHtml(mod.label)}</div>
+          </div>
+          <div class="module-stat">
+            <div class="mini-stat__label">${escapeHtml(t("kpiVisitors"))}</div>
+            <div class="mini-stat__val">${escapeHtml(fmtInt(RANGE_BASE[state.range].visitors * mult))}</div>
+          </div>
+          <div class="module-stat">
+            <div class="mini-stat__label">${escapeHtml(t("periodNames")[state.range])}</div>
+            <div class="mini-stat__val"><bdi dir="ltr">OK · Ready</bdi></div>
+          </div>
+        `;
+      }
+
+      function renderAll() {
+        applyLocaleAndTheme();
+        renderMoreMenu();
+        updateViewTabs();
+        renderOverview();
+        renderRealtime();
+        renderEvents();
+        renderFunnels();
+        renderErrors();
+        renderModulePreview();
+      }
+
+      /* ======================================================================
+         13. Event Wiring
+         ====================================================================== */
+      // Theme switcher
+      document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.theme = btn.dataset.themeChoice;
+          applyLocaleAndTheme();
+        });
+      });
+
+      // Locale switcher
+      document.querySelectorAll("[data-locale-choice]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.locale = btn.dataset.localeChoice;
+          renderAll();
+        });
+      });
+
+      // Site breadcrumb dropdown
+      const siteBtn = document.getElementById("site-switcher-btn");
+      const siteMenu = document.getElementById("site-dropdown");
+      siteBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const open = !siteMenu.classList.contains("is-open");
+        closeAllDropdowns();
+        if (open) {
+          siteMenu.classList.add("is-open");
+          siteBtn.setAttribute("aria-expanded", "true");
+        }
+      });
+
+      siteMenu.querySelectorAll("[data-site]").forEach((item) => {
+        item.addEventListener("click", () => {
+          state.site = item.dataset.site;
+          siteMenu.querySelectorAll("[data-site]").forEach((x) => x.classList.remove("is-selected"));
+          item.classList.add("is-selected");
+          closeAllDropdowns();
+          renderAll();
+        });
+      });
+
+      // More overflow dropdown
+      const moreBtn = document.getElementById("more-nav-btn");
+      const moreMenu = document.getElementById("more-dropdown");
+      moreBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const open = !moreMenu.classList.contains("is-open");
+        closeAllDropdowns();
+        if (open) {
+          moreMenu.classList.add("is-open");
+          moreBtn.setAttribute("aria-expanded", "true");
+        }
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest(".dropdown-wrap")) {
+          closeAllDropdowns();
+        }
+      });
+
+      // Primary navigation tabs
+      document.querySelectorAll("[data-view]").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          state.view = tab.dataset.view;
+          state.activeModule = null;
+          closeAllDropdowns();
+          updateViewTabs();
+          renderMoreMenu();
+        });
+      });
+
+      document.getElementById("brand-home-link").addEventListener("click", (e) => {
+        e.preventDefault();
+        state.view = "overview";
+        state.activeModule = null;
+        updateViewTabs();
+      });
+
+      document.getElementById("module-back-btn").addEventListener("click", () => {
+        state.view = "overview";
+        state.activeModule = null;
+        renderAll();
+      });
+
+      // Date range presets
+      document.querySelectorAll("[data-range]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.range = btn.dataset.range;
+          document.querySelectorAll("[data-range]").forEach((b) => {
+            b.setAttribute("aria-pressed", String(b.dataset.range === state.range));
+          });
+          renderOverview();
+          renderModulePreview();
+        });
+      });
+
+      // Chart mode toggle (Bar vs Line)
+      document.querySelectorAll("[data-chart-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.chartMode = btn.dataset.chartMode;
+          document.querySelectorAll("[data-chart-mode]").forEach((b) => {
+            b.setAttribute("aria-pressed", String(b.dataset.chartMode === state.chartMode));
+          });
+          renderOverviewChart();
+        });
+      });
+
+      // Environment breakdown sub-tabs
+      document.querySelectorAll("[data-env-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.envTab = btn.dataset.envTab;
+          document.querySelectorAll("[data-env-tab]").forEach((b) => {
+            b.setAttribute("aria-pressed", String(b.dataset.envTab === state.envTab));
+          });
+          renderOverview();
+        });
+      });
+
+      // Clear filters button
+      document.getElementById("clear-filters-btn").addEventListener("click", () => {
+        state.filters = {};
+        renderOverview();
+      });
+
+      // Realtime pulse simulator
+      const SAMPLE_ARRIVALS = [
+        { type: "pageview", target: "/docs/funnels", country: "US", device: "Desktop", referrer: "google.com" },
+        { type: "event", target: "plan_upgraded", country: "DE", device: "Desktop", referrer: "Direct / None" },
+        { type: "pageview", target: "/pricing", country: "JP", device: "Mobile", referrer: "x.com" },
+        { type: "event", target: "api_token_created", country: "IL", device: "Desktop", referrer: "github.com" },
+        { type: "pageview", target: "/changelog", country: "CA", device: "Desktop", referrer: "news.ycombinator.com" }
+      ];
+      let pulseCursor = 0;
+
+      document.getElementById("realtime-pulse-btn").addEventListener("click", () => {
+        const sample = SAMPLE_ARRIVALS[pulseCursor % SAMPLE_ARRIVALS.length];
+        pulseCursor += 1;
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        const ss = String(now.getSeconds()).padStart(2, "0");
+
+        state.realtimeCount = Math.max(95, state.realtimeCount + (pulseCursor % 2 === 0 ? 3 : -1));
+        state.realtimeBars.shift();
+        state.realtimeBars.push(Math.min(58, Math.max(24, state.realtimeBars[state.realtimeBars.length - 1] + (pulseCursor % 3) - 1)));
+        state.realtimeStream.unshift({ time: `${hh}:${mm}:${ss}`, ...sample });
+        state.realtimeStream = state.realtimeStream.slice(0, 8);
+        renderRealtime();
+      });
+
+      // Funnel selectors
+      document.querySelectorAll("[data-funnel-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.funnelId = btn.dataset.funnelId;
+          renderFunnels();
+        });
+      });
+
+      document.querySelectorAll("[data-funnel-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.funnelMode = btn.dataset.funnelMode;
+          renderFunnels();
+        });
+      });
+
+      // Error triage filters & search
+      document.querySelectorAll("[data-error-filter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.errorFilter = btn.dataset.errorFilter;
+          renderErrors();
+        });
+      });
+
+      document.getElementById("error-search-input").addEventListener("input", (e) => {
+        state.errorSearch = e.target.value;
+        renderErrors();
+      });
+
+      // Modal close wiring
+      document.getElementById("modal-close-btn").addEventListener("click", closeErrorModal);
+      document.getElementById("error-modal").addEventListener("click", (e) => {
+        if (e.target.id === "error-modal") closeErrorModal();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeAllDropdowns();
+          closeErrorModal();
+        }
+      });
+
+      // Initial render
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

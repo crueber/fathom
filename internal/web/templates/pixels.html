@@ -1,0 +1,101 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{t .Locale "pixels.title"}} <span class="num role-pill"><bdi dir="ltr">{{len .Pixels}}</bdi></span></h1>
+    <p class="view-subtitle">{{t .Locale "pixels.subtitle"}}</p>
+  </div>
+</div>
+
+{{if .FlashMessage}}
+  <div class="alert alert-success" role="status">{{.FlashMessage}}</div>
+{{end}}
+{{if .ErrorMessage}}
+  <div class="alert alert-error" role="alert">{{.ErrorMessage}}</div>
+{{end}}
+
+{{if .CanCreateAny}}
+<section class="card" aria-labelledby="createPixelHeading">
+  <div class="card-header">
+    <h2 id="createPixelHeading" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "pixels.create"}}</span></h2>
+  </div>
+  <form method="post" action="/pixels" class="form-grid">
+    <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+    <div class="field">
+      <label for="pixel-name" class="field-label">{{t .Locale "pixels.name"}}</label>
+      <input id="pixel-name" type="text" name="name" class="input" required maxlength="120" value="{{.FormName}}" placeholder="{{t .Locale "pixels.namePlaceholder"}}" {{if index .FieldErrors "name"}}aria-invalid="true" aria-describedby="pixel-name-error"{{end}}>
+      {{with index .FieldErrors "name"}}<p id="pixel-name-error" class="field-error" role="alert">{{.}}</p>{{end}}
+    </div>
+    <div class="field">
+      <label for="pixel-slug" class="field-label">{{t .Locale "pixels.slug"}}</label>
+      <input id="pixel-slug" type="text" name="slug" class="input" maxlength="100" dir="ltr" value="{{.FormSlug}}" placeholder="{{t .Locale "pixels.slugPlaceholder"}}" {{if index .FieldErrors "slug"}}aria-invalid="true" aria-describedby="pixel-slug-error"{{end}}>
+      {{with index .FieldErrors "slug"}}<p id="pixel-slug-error" class="field-error" role="alert">{{.}}</p>{{end}}
+    </div>
+    <div class="field">
+      <label for="pixel-team" class="field-label">{{t .Locale "pixels.ownerScope"}}</label>
+      <select id="pixel-team" name="teamId" class="select" {{if index .FieldErrors "teamId"}}aria-invalid="true" aria-describedby="pixel-team-error"{{end}}>
+        {{if .CanCreatePersonal}}
+          <option value="" {{if eq .FormTeamID ""}}selected{{end}}>{{t .Locale "websites.personal"}}</option>
+        {{end}}
+        {{range .WritableTeams}}
+          <option value="{{.Team.ID}}" {{if eq $.FormTeamID (.Team.ID.String)}}selected{{end}}>{{t $.Locale "websites.team"}} · {{.Team.Name}}</option>
+        {{end}}
+      </select>
+      {{with index .FieldErrors "teamId"}}<p id="pixel-team-error" class="field-error" role="alert">{{.}}</p>{{end}}
+    </div>
+    <div class="field-full form-actions">
+      <button type="submit" class="btn-primary">{{t .Locale "pixels.create"}}</button>
+    </div>
+  </form>
+</section>
+{{end}}
+
+{{if .Pixels}}
+  <section class="entity-grid" aria-label="{{t .Locale "pixels.title"}}">
+    {{range .Pixels}}
+      <article class="entity-card {{.WorkspaceKey}}">
+        <div class="entity-card-head">
+          <div>
+            <a href="/pixels/{{.Pixel.ID}}" class="entity-card-title">{{.Pixel.Name}}</a>
+            <div class="entity-card-sub"><bdi dir="ltr">/p/{{.Pixel.Slug}}</bdi></div>
+          </div>
+          <div class="site-card-badges">
+            <span class="ws-pill {{.WorkspaceKey}}">{{.WorkspaceName}}</span>
+            <span class="role-pill {{if .ViewOnly}}view-only{{end}}">{{.RoleLabel}}</span>
+          </div>
+        </div>
+
+        <div class="snippet-row">
+          <code id="pixelEmbed-{{.Pixel.ID}}" class="snippet-code"><bdi dir="ltr">&lt;img src="{{.PixelURL}}" alt=""&gt;</bdi></code>
+          <button type="button" class="btn-outline" data-copy-target="pixelEmbed-{{.Pixel.ID}}" data-copied-label="{{t $.Locale "websites.copied"}}">{{t $.Locale "pixels.copyUrl"}}</button>
+        </div>
+
+        <div class="entity-card-stats">
+          <div>
+            <div class="entity-stat-val num"><bdi dir="ltr">{{fmtInt .Hits}}</bdi></div>
+            <div class="entity-stat-label">{{t $.Locale "pixels.hits"}}</div>
+          </div>
+          <div>
+            <div class="entity-stat-val num"><bdi dir="ltr">{{fmtInt .Visitors}}</bdi></div>
+            <div class="entity-stat-label">{{t $.Locale "pixels.visitors"}}</div>
+          </div>
+          {{if .SparklineSVG}}
+            <div class="mini-spark-wrap">{{.SparklineSVG}}</div>
+          {{end}}
+        </div>
+
+        <div class="entity-card-actions">
+          <a href="/pixels/{{.Pixel.ID}}" class="card-action-primary">{{t $.Locale "pixels.openAnalytics"}}</a>
+          {{if .CanManage}}
+            <form method="post" action="/pixels/{{.Pixel.ID}}/delete" data-confirm="{{t $.Locale "pixels.confirmDelete"}}">
+              <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+              <button type="submit" class="btn-danger">{{t $.Locale "pixels.delete"}}</button>
+            </form>
+          {{end}}
+        </div>
+      </article>
+    {{end}}
+  </section>
+{{else}}
+  <article class="card empty-state">{{t .Locale "pixels.empty"}}</article>
+{{end}}
+{{end}}

@@ -1,0 +1,199 @@
+{{define "content"}}
+<div id="realtimeRoot"
+  class="realtime-root"
+  data-realtime-url="{{.PollingURL}}"
+  data-live-label="{{t .Locale "realtime.live"}}"
+  data-paused-label="{{t .Locale "realtime.paused"}}"
+  data-pause-label="{{t .Locale "realtime.pause"}}"
+  data-resume-label="{{t .Locale "realtime.resume"}}"
+  data-empty-feed="{{t .Locale "realtime.empty"}}"
+  data-empty-table="{{t .Locale "analytics.table.empty"}}"
+  data-type-session="{{t .Locale "realtime.type.session"}}"
+  data-type-pageview="{{t .Locale "realtime.type.pageview"}}"
+  data-type-event="{{t .Locale "realtime.type.event"}}"
+  data-visitors-label="{{t .Locale "analytics.kpi.visitors"}}">
+
+  <div class="view-heading">
+    <div>
+      <h1 class="view-title">{{t .Locale "realtime.title"}}</h1>
+      <p class="view-subtitle"><bdi dir="ltr">{{.Website.Domain}}</bdi> · {{.Website.Name}}</p>
+    </div>
+    <div class="header-end">
+      <span class="status-pill active" id="realtimeStatusBadge">{{t .Locale "realtime.live"}}</span>
+      <button type="button" class="btn-outline" id="toggleRealtimeBtn">{{t .Locale "realtime.pause"}}</button>
+    </div>
+  </div>
+
+  <nav class="view-tabs-strip" role="tablist" aria-label="{{t .Locale "tabs.realtime"}}">
+    {{range .SubTabs}}
+      <a href="{{.Href}}" class="view-tab-btn" role="tab" {{if .Active}}aria-selected="true" aria-current="page"{{else}}aria-selected="false"{{end}}>{{.Label}}</a>
+    {{end}}
+  </nav>
+
+  <section class="realtime-hero">
+    <article class="card pulse-card">
+      <div class="pulse-indicator">
+        <span class="pulse-dot" id="realtimePulseDot" aria-hidden="true"></span>
+        <span><bdi dir="ltr">{{.Website.Domain}}</bdi></span>
+      </div>
+      <div class="pulse-count num" id="realtimeActiveCount"><bdi dir="ltr">{{fmtInt .ActiveCount}}</bdi></div>
+      <div class="field-hint">{{t .Locale "realtime.activeNow"}}</div>
+    </article>
+
+    <article class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "realtime.last30m"}}</span></h2>
+      </div>
+      <div class="chart-stage" id="sparklineStage">
+        {{.SparklineSVG}}
+        <div class="floating-tooltip" id="sparkTooltip" dir="{{.Dir}}"></div>
+      </div>
+      <script type="application/json" id="sparklineData">{{safeJSON .SparklineJSON}}</script>
+    </article>
+  </section>
+
+  <section class="kpi-grid four-col" aria-label="{{t .Locale "realtime.last30m"}}">
+    <article class="kpi-card">
+      <span class="kpi-label">{{t .Locale "realtime.totals.views"}}</span>
+      <div class="kpi-value num" id="realtimeTotalViews"><bdi dir="ltr">{{fmtInt .Totals.Views}}</bdi></div>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">{{t .Locale "realtime.totals.visitors"}}</span>
+      <div class="kpi-value num" id="realtimeTotalVisitors"><bdi dir="ltr">{{fmtInt .Totals.Visitors}}</bdi></div>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">{{t .Locale "realtime.totals.events"}}</span>
+      <div class="kpi-value num" id="realtimeTotalEvents"><bdi dir="ltr">{{fmtInt .Totals.Events}}</bdi></div>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">{{t .Locale "realtime.totals.countries"}}</span>
+      <div class="kpi-value num" id="realtimeTotalCountries"><bdi dir="ltr">{{fmtInt .Totals.Countries}}</bdi></div>
+    </article>
+  </section>
+
+  <section class="realtime-top-grid">
+    <article class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "realtime.topPages"}}</span></h2>
+      </div>
+      <div id="realtimeTopPages">
+        {{if .TopPages}}
+          <div class="table-scroll">
+            <table class="data-table">
+              <tbody>
+                {{range .TopPages}}
+                  <tr>
+                    <td class="bar-cell">
+                      <div class="bar-track">
+                        <span class="bar-fill" style="width:{{pctBar .Count $.MaxTopPages}}%;"></span>
+                        <span class="bar-label"><bdi dir="ltr">{{.Label}}</bdi></span>
+                      </div>
+                    </td>
+                    <td class="num-col num"><bdi dir="ltr">{{fmtInt .Count}}</bdi></td>
+                  </tr>
+                {{end}}
+              </tbody>
+            </table>
+          </div>
+        {{else}}
+          <div class="empty-state">{{t .Locale "analytics.table.empty"}}</div>
+        {{end}}
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "realtime.topReferrers"}}</span></h2>
+      </div>
+      <div id="realtimeTopReferrers">
+        {{if .TopReferrers}}
+          <div class="table-scroll">
+            <table class="data-table">
+              <tbody>
+                {{range .TopReferrers}}
+                  <tr>
+                    <td class="bar-cell">
+                      <div class="bar-track">
+                        <span class="bar-fill teal" style="width:{{pctBar .Count $.MaxTopRefs}}%;"></span>
+                        <span class="bar-label"><bdi dir="ltr">{{.Label}}</bdi></span>
+                      </div>
+                    </td>
+                    <td class="num-col num"><bdi dir="ltr">{{fmtInt .Count}}</bdi></td>
+                  </tr>
+                {{end}}
+              </tbody>
+            </table>
+          </div>
+        {{else}}
+          <div class="empty-state">{{t .Locale "analytics.table.empty"}}</div>
+        {{end}}
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "realtime.topCountries"}}</span></h2>
+      </div>
+      <div id="realtimeTopCountries">
+        {{if .TopCountries}}
+          <div class="table-scroll">
+            <table class="data-table">
+              <tbody>
+                {{range .TopCountries}}
+                  <tr>
+                    <td class="bar-cell">
+                      <div class="bar-track">
+                        <span class="bar-fill" style="width:{{pctBar .Count $.MaxTopCtry}}%;"></span>
+                        <span class="bar-label">{{.Label}}</span>
+                      </div>
+                    </td>
+                    <td class="num-col num"><bdi dir="ltr">{{fmtInt .Count}}</bdi></td>
+                  </tr>
+                {{end}}
+              </tbody>
+            </table>
+          </div>
+        {{else}}
+          <div class="empty-state">{{t .Locale "analytics.table.empty"}}</div>
+        {{end}}
+      </div>
+    </article>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "realtime.feedTitle"}}</span></h2>
+    </div>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{t .Locale "realtime.col.time"}}</th>
+            <th>{{t .Locale "realtime.col.type"}}</th>
+            <th>{{t .Locale "realtime.col.path"}}</th>
+            <th>{{t .Locale "realtime.col.country"}}</th>
+            <th>{{t .Locale "realtime.col.client"}}</th>
+          </tr>
+        </thead>
+        <tbody id="realtimeFeedBody">
+          {{if .Feed}}
+            {{range .Feed}}
+              <tr>
+                <td class="num"><bdi dir="ltr">{{.TimeAgo}}</bdi></td>
+                <td><span class="status-pill {{.PillClass}}">{{.TypeLabel}}</span></td>
+                <td><bdi dir="ltr">{{.Path}}</bdi></td>
+                <td>{{if .CountryName}}{{.CountryName}}{{if .Country}} (<bdi dir="ltr">{{.Country}}</bdi>){{end}}{{else}}-{{end}}</td>
+                <td><bdi dir="ltr">{{.Client}}</bdi></td>
+              </tr>
+            {{end}}
+          {{else}}
+            <tr>
+              <td colspan="5" class="empty-state">{{t .Locale "realtime.empty"}}</td>
+            </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{{end}}

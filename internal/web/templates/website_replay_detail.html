@@ -1,0 +1,170 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{if .Detail.Summary.SavedName}}{{.Detail.Summary.SavedName}}{{else}}{{t .Locale "replays.player.title"}}{{end}}</h1>
+    <p class="view-subtitle"><bdi dir="ltr">{{.Website.Domain}}</bdi> · <bdi dir="ltr">{{.Detail.Summary.VisitID}}</bdi></p>
+  </div>
+  <div class="header-end">
+    <a href="{{.BackHref}}" class="btn-outline">{{t .Locale "replays.player.backToList"}}</a>
+    {{if .Detail.Summary.IsSaved}}
+      <span class="status-pill active">{{t .Locale "replays.savedBadge"}}</span>
+    {{end}}
+    <span class="ws-pill {{.Item.WorkspaceKey}}">{{.Item.WorkspaceName}}</span>
+    <span class="role-pill {{if .Item.ViewOnly}}view-only{{end}}">{{t .Locale "websites.role"}}: {{.Item.RoleLabel}}</span>
+  </div>
+</div>
+
+<nav class="view-tabs-strip" role="tablist" aria-label="{{t .Locale "tabs.replays"}}">
+  {{range .SubTabs}}
+    <a href="{{.Href}}" class="view-tab-btn" role="tab" {{if .Active}}aria-selected="true" aria-current="page"{{else}}aria-selected="false"{{end}}>{{.Label}}</a>
+  {{end}}
+</nav>
+
+{{if .FlashMessage}}
+  <div class="alert alert-success" role="status">{{.FlashMessage}}</div>
+{{end}}
+{{if .ErrorMessage}}
+  <div class="alert alert-error" role="alert">{{.ErrorMessage}}</div>
+{{end}}
+
+<section class="card" aria-label="{{t .Locale "replays.player.title"}}">
+  <div class="kv-grid replay-meta-grid">
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "analytics.breakdown.entry"}}</span>
+      <span class="kv-val"><bdi dir="ltr">{{if .Detail.Summary.EntryPage}}{{.Detail.Summary.EntryPage}}{{else}}/{{end}}</bdi></span>
+    </div>
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "replays.col.device"}}</span>
+      <span class="kv-val"><bdi dir="ltr">{{.ClientSummary}}</bdi></span>
+    </div>
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "replays.col.country"}}</span>
+      <span class="kv-val">{{if .CountryName}}{{.CountryName}}{{if .Detail.Summary.Country}} (<bdi dir="ltr">{{.Detail.Summary.Country}}</bdi>){{end}}{{else}}-{{end}}</span>
+    </div>
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "replays.label.duration"}}</span>
+      <span class="kv-val num"><bdi dir="ltr">{{fmtDuration .Detail.Summary.DurationSeconds}}</bdi></span>
+    </div>
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "replays.label.eventCount"}}</span>
+      <span class="kv-val num"><bdi dir="ltr">{{fmtInt (int64 .EventCount)}}</bdi> {{t .Locale "replays.label.eventsUnit"}}</span>
+    </div>
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "replays.col.captured"}}</span>
+      <span class="kv-val num"><bdi dir="ltr">{{fmtTimeSec .Detail.Summary.StartedAt}}</bdi></span>
+    </div>
+  </div>
+</section>
+
+<section class="card replay-player-card" id="replayPlayerRoot"
+  data-play-label="{{t .Locale "replays.player.play"}}"
+  data-pause-label="{{t .Locale "replays.player.pause"}}"
+  data-empty-label="{{t .Locale "replays.empty"}}">
+  <div class="card-header">
+    <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "replays.player.title"}}</span></h2>
+    <div class="replay-hud">
+      <span class="tag-chip num" id="replayEventCounter"><bdi dir="ltr">0 / {{.EventCount}}</bdi></span>
+      <span class="tag-chip" id="replayCurrentEventMeta"><bdi dir="ltr">-</bdi></span>
+    </div>
+  </div>
+
+  <div class="replay-toolbar" role="toolbar" aria-label="{{t .Locale "replays.player.title"}}">
+    <button type="button" class="btn-primary" id="replayPlayPauseBtn" {{if eq .EventCount 0}}disabled{{end}}>{{t .Locale "replays.player.play"}}</button>
+
+    <div class="range-group" role="group" aria-label="{{t .Locale "replays.player.speed"}}">
+      <button type="button" class="range-btn replay-speed-btn" data-replay-speed="1" aria-pressed="true"><bdi dir="ltr">1x</bdi></button>
+      <button type="button" class="range-btn replay-speed-btn" data-replay-speed="2" aria-pressed="false"><bdi dir="ltr">2x</bdi></button>
+      <button type="button" class="range-btn replay-speed-btn" data-replay-speed="4" aria-pressed="false"><bdi dir="ltr">4x</bdi></button>
+    </div>
+
+    <label class="replay-scrubber-wrap">
+      <span class="sr-only">{{t .Locale "replays.player.timeline"}}</span>
+      <input type="range" id="replayTimelineRange" class="replay-scrubber" min="0" max="{{if gt .EventCount 0}}{{sub .EventCount 1}}{{else}}0{{end}}" value="0" dir="ltr" {{if eq .EventCount 0}}disabled{{end}}>
+    </label>
+  </div>
+
+  <div class="replay-stage-shell">
+    <iframe id="replayViewportFrame" class="replay-stage-frame" sandbox="" referrerpolicy="no-referrer" title="{{t .Locale "replays.player.title"}}"></iframe>
+  </div>
+
+  <script type="application/json" id="replayEventsData">{{safeJSON .EventsJSON}}</script>
+</section>
+
+<section class="dual-grid">
+  <article class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "replays.col.events"}}</span></h2>
+      <span class="nav-badge num"><bdi dir="ltr">{{.EventCount}}</bdi></span>
+    </div>
+    {{if .EventSteps}}
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="num-col">#</th>
+              <th>{{t .Locale "replays.col.duration"}}</th>
+              <th>{{t .Locale "events.col.type"}}</th>
+              <th>{{t .Locale "events.col.path"}}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .EventSteps}}
+              <tr>
+                <td class="num-col num"><bdi dir="ltr">{{.Index}}</bdi></td>
+                <td class="num"><bdi dir="ltr">{{.Offset}}</bdi></td>
+                <td><span class="type-badge"><bdi dir="ltr">{{.Type}}</bdi></span></td>
+                <td><bdi dir="ltr">{{if .Target}}{{.Target}}{{else if .Viewport}}{{.Viewport}}{{else}}-{{end}}</bdi></td>
+              </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    {{else}}
+      <div class="empty-state">{{t .Locale "replays.empty"}}</div>
+    {{end}}
+  </article>
+
+  {{if not .Item.ViewOnly}}
+    <article class="card" aria-labelledby="saveReplayTitle">
+      <div class="card-header">
+        <h2 id="saveReplayTitle" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "replays.saveModal.title"}}</span></h2>
+      </div>
+      <form method="post" action="{{.SaveAction}}" class="reports-stack">
+        <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+        <label class="field">
+          <span class="field-label">{{t .Locale "replays.saveModal.name"}}</span>
+          <input type="text" name="name" class="input" maxlength="100" value="{{.FormName}}">
+        </label>
+        <label class="field">
+          <span class="field-label">{{t .Locale "replays.saveModal.notes"}}</span>
+          <textarea name="notes" class="textarea" maxlength="500">{{.FormNotes}}</textarea>
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">{{t .Locale "replays.saveModal.save"}}</button>
+        </div>
+      </form>
+
+      {{if .Detail.Summary.IsSaved}}
+        <form method="post" action="{{.UnsaveAction}}" class="replay-secondary-action">
+          <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+          <button type="submit" class="btn-outline">{{t .Locale "replays.saveModal.unsave"}}</button>
+        </form>
+      {{end}}
+
+      {{if .Item.CanManage}}
+        <form method="post" action="{{.DeleteAction}}" class="replay-secondary-action" data-confirm="{{t .Locale "replays.confirmDelete"}}">
+          <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+          <button type="submit" class="btn-danger">{{t .Locale "replays.delete"}}</button>
+        </form>
+      {{end}}
+    </article>
+  {{else if .Detail.Summary.SavedNotes}}
+    <article class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "replays.saveModal.notes"}}</span></h2>
+      </div>
+      <p>{{.Detail.Summary.SavedNotes}}</p>
+    </article>
+  {{end}}
+</section>
+{{end}}

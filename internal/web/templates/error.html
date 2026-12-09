@@ -1,0 +1,25 @@
+{{define "content"}}
+<section class="bare-card" aria-labelledby="errTitle">
+  <div class="brand-mark">
+    <div class="brand-icon" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"/>
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+        <path d="M12 12l5.5-5.5"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <span class="brand-name">{{t .Locale "app.name"}}</span>
+      <span class="brand-sub">HTTP <span class="num">{{.StatusCode}}</span></span>
+    </div>
+  </div>
+
+  <div>
+    <h1 id="errTitle" class="view-title">{{.ErrorTitle}}</h1>
+    <p class="view-subtitle">{{.ErrorMessage}}</p>
+  </div>
+
+  <a href="{{.BackHref}}" class="btn-primary login-cta">{{.BackLabel}}</a>
+</section>
+{{end}}

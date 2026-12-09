@@ -1,0 +1,246 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{.Share.Name}}</h1>
+    {{if .EntityName}}<p class="view-subtitle"><bdi dir="ltr">{{.EntityName}}</bdi></p>{{end}}
+  </div>
+  <div class="header-end">
+    <span class="public-badge">{{t .Locale "shares.publicBadge"}}</span>
+    <span class="role-pill">{{.EntityTypeLabel}}</span>
+  </div>
+</div>
+
+{{if .AllowFilter}}
+<div class="analytics-toolbar">
+  <div class="toolbar-controls">
+    <div class="range-group" role="group" aria-label="{{t .Locale "analytics.range.label"}}">
+      {{range .Ranges}}
+        <a href="{{.Href}}" class="range-btn" {{if .Active}}aria-current="page"{{end}}>{{.Label}}</a>
+      {{end}}
+    </div>
+  </div>
+</div>
+{{end}}
+
+{{if .IsWebsite}}
+  {{if .ShowOverview}}
+    <section class="kpi-grid" aria-label="{{t .Locale "analytics.chart.title"}}">
+      {{range .KPIs}}
+        <article class="kpi-card">
+          <span class="kpi-label">{{.Label}}</span>
+          <div class="kpi-value-row">
+            <span class="kpi-value num"><bdi dir="ltr">{{.Value}}</bdi></span>
+          </div>
+        </article>
+      {{end}}
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "analytics.chart.title"}}</span></h2>
+      </div>
+      {{if .TrajectorySVG}}
+        <div class="chart-stage" id="trajectoryStage" data-curr-label="{{t .Locale "analytics.chart.visitors"}}" data-prev-label="{{t .Locale "analytics.chart.previous"}}">
+          {{.TrajectorySVG}}
+          <div class="floating-tooltip" id="trajectoryTooltip" dir="{{.Dir}}"></div>
+        </div>
+        <script type="application/json" id="trajectoryData">{{safeJSON .TrajectoryJSON}}</script>
+      {{else}}
+        <div class="empty-state">{{t .Locale "analytics.chart.empty"}}</div>
+      {{end}}
+    </section>
+  {{end}}
+
+  {{if .ShowRealtime}}
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "tabs.realtime"}}</span></h2>
+        <span class="pulse-indicator">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span class="num"><bdi dir="ltr">{{fmtInt .ActiveVisitors}}</bdi></span>
+          <span>{{t .Locale "analytics.kpi.activeNow"}}</span>
+        </span>
+      </div>
+    </section>
+  {{end}}
+
+  {{if .ShowBreakdown}}
+    <section class="reports-two-col">
+      {{range $idx, $card := .MetricCards}}
+        <article class="card">
+          <div class="card-header">
+            <h2 id="publicSiteMetricHeading-{{$idx}}" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{$card.Title}}</span></h2>
+          </div>
+          {{if $card.Rows}}
+            <div class="table-scroll">
+              <table class="data-table" aria-labelledby="publicSiteMetricHeading-{{$idx}}">
+                <thead>
+                  <tr>
+                    <th scope="col">{{t $.Locale "analytics.table.name"}}</th>
+                    <th scope="col" class="num-col">{{t $.Locale "analytics.table.visitors"}}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {{range $card.Rows}}
+                    <tr>
+                      <td class="bar-cell">
+                        <div class="bar-track">
+                          <span class="bar-fill" style="width:{{pctBar .Y $.MaxMetric}}%;"></span>
+                          <span class="bar-label">{{if .IsLTR}}<bdi dir="ltr">{{.Label}}</bdi>{{else}}{{.Label}}{{end}}</span>
+                        </div>
+                      </td>
+                      <td class="num-col num"><bdi dir="ltr">{{fmtInt .Y}}</bdi></td>
+                    </tr>
+                  {{end}}
+                </tbody>
+              </table>
+            </div>
+          {{else}}
+            <div class="empty-state">{{t $.Locale "analytics.table.empty"}}</div>
+          {{end}}
+        </article>
+      {{end}}
+    </section>
+  {{end}}
+
+  {{if .ShowEventsSummary}}
+    <section class="card">
+      <div class="card-header">
+        <h2 id="publicEventsHeading" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "tabs.events"}}</span></h2>
+      </div>
+      {{if .EventRows}}
+        <div class="table-scroll">
+          <table class="data-table" aria-labelledby="publicEventsHeading">
+            <thead>
+              <tr>
+                <th scope="col">{{t .Locale "events.col.name"}}</th>
+                <th scope="col" class="num-col">{{t .Locale "analytics.table.views"}}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{range .EventRows}}
+                <tr>
+                  <td><bdi dir="ltr">{{.Label}}</bdi></td>
+                  <td class="num-col num"><bdi dir="ltr">{{fmtInt .Y}}</bdi></td>
+                </tr>
+              {{end}}
+            </tbody>
+          </table>
+        </div>
+      {{else}}
+        <div class="empty-state">{{t .Locale "events.empty"}}</div>
+      {{end}}
+    </section>
+  {{end}}
+{{else if .IsEntity}}
+  <section class="kpi-grid three-col">
+    <article class="kpi-card">
+      <span class="kpi-label">{{.HitsLabel}}</span>
+      <div class="kpi-value-row"><span class="kpi-value num"><bdi dir="ltr">{{fmtInt .EntityStats.Pageviews}}</bdi></span></div>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">{{t .Locale "analytics.kpi.visitors"}}</span>
+      <div class="kpi-value-row"><span class="kpi-value num"><bdi dir="ltr">{{fmtInt .EntityStats.Visitors}}</bdi></span></div>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">{{t .Locale "analytics.kpi.visits"}}</span>
+      <div class="kpi-value-row"><span class="kpi-value num"><bdi dir="ltr">{{fmtInt .EntityStats.Visits}}</bdi></span></div>
+    </article>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "analytics.chart.title"}}</span></h2>
+    </div>
+    {{if .TrajectorySVG}}
+      <div class="chart-stage" id="trajectoryStage" data-curr-label="{{.HitsLabel}}" data-prev-label="{{t .Locale "analytics.chart.previous"}}">
+        {{.TrajectorySVG}}
+        <div class="floating-tooltip" id="trajectoryTooltip" dir="{{.Dir}}"></div>
+      </div>
+      <script type="application/json" id="trajectoryData">{{safeJSON .TrajectoryJSON}}</script>
+    {{else}}
+      <div class="empty-state">{{t .Locale "analytics.chart.empty"}}</div>
+    {{end}}
+  </section>
+
+  <section class="reports-two-col">
+    {{range $idx, $card := .MetricCards}}
+      <article class="card">
+        <div class="card-header">
+          <h2 id="publicEntityMetricHeading-{{$idx}}" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{$card.Title}}</span></h2>
+        </div>
+        {{if $card.Rows}}
+          <div class="table-scroll">
+            <table class="data-table" aria-labelledby="publicEntityMetricHeading-{{$idx}}">
+              <thead>
+                <tr>
+                  <th scope="col">{{t $.Locale "analytics.table.name"}}</th>
+                  <th scope="col" class="num-col">{{$.HitsLabel}}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {{range $card.Rows}}
+                  <tr>
+                    <td class="bar-cell">
+                      <div class="bar-track">
+                        <span class="bar-fill" style="width:{{pctBar .Y $.MaxMetric}}%;"></span>
+                        <span class="bar-label">{{if .IsLTR}}<bdi dir="ltr">{{.Label}}</bdi>{{else}}{{.Label}}{{end}}</span>
+                      </div>
+                    </td>
+                    <td class="num-col num"><bdi dir="ltr">{{fmtInt .Y}}</bdi></td>
+                  </tr>
+                {{end}}
+              </tbody>
+            </table>
+          </div>
+        {{else}}
+          <div class="empty-state">{{t $.Locale "analytics.table.empty"}}</div>
+        {{end}}
+      </article>
+    {{end}}
+  </section>
+{{else if .IsBoard}}
+  {{if .BoardRows}}
+    <section class="board-rows" aria-label="{{.Share.Name}}">
+      {{range .BoardRows}}
+        <div class="board-row">
+          {{range .Columns}}
+            <div class="board-col {{.SizeClass}}">
+              <article class="card board-widget-card">
+                <div class="card-header">
+                  <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{.Title}}</span></h2>
+                  <span class="role-pill">{{.EntityTypeLabel}}</span>
+                </div>
+                {{if .EntityName}}
+                  <div class="entity-card-sub"><bdi dir="ltr">{{.EntityName}}</bdi></div>
+                {{end}}
+                {{if .HasStats}}
+                  <div class="dashboard-stat-pills">
+                    <span class="dashboard-stat-pill">
+                      <span>{{t $.Locale "analytics.kpi.visitors"}}</span>
+                      <strong class="num"><bdi dir="ltr">{{fmtInt .Stats.Visitors}}</bdi></strong>
+                    </span>
+                    <span class="dashboard-stat-pill">
+                      <span>{{t $.Locale "analytics.kpi.pageviews"}}</span>
+                      <strong class="num"><bdi dir="ltr">{{fmtInt .Stats.Pageviews}}</bdi></strong>
+                    </span>
+                    <span class="dashboard-stat-pill">
+                      <span>{{t $.Locale "analytics.kpi.visits"}}</span>
+                      <strong class="num"><bdi dir="ltr">{{fmtInt .Stats.Visits}}</bdi></strong>
+                    </span>
+                  </div>
+                {{end}}
+                {{if .Description}}
+                  <p class="field-hint">{{.Description}}</p>
+                {{end}}
+              </article>
+            </div>
+          {{end}}
+        </div>
+      {{end}}
+    </section>
+  {{else}}
+    <article class="card empty-state">{{t .Locale "shares.boardEmpty"}}</article>
+  {{end}}
+{{end}}
+{{end}}

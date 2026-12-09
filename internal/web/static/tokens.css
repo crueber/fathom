@@ -1,0 +1,110 @@
+/* Astral Observatory Round 2 Design Tokens — Dark & Light Themes */
+:root {
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", "Noto Sans Hebrew", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --rail-width: 256px;
+  --rail-collapsed: 68px;
+  --transition: 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html,
+html[data-theme="dark"] {
+  --bg: #0a0e18;
+  --bg-glow: radial-gradient(circle at 18% 0%, rgba(99, 102, 241, 0.14), transparent 46%),
+             radial-gradient(circle at 86% 12%, rgba(212, 162, 76, 0.10), transparent 42%);
+  --surface: #121727;
+  --surface-elevated: #182035;
+  --surface-subtle: #0e1320;
+  --surface-hover: #1e2740;
+  --border: #27324d;
+  --border-strong: #37466b;
+  --text: #f1f5f9;
+  --text-muted: #9eb0cb;
+  --text-dim: #7b8eab;
+  --gold: #e0b05c;
+  --gold-strong: #d4a24c;
+  --gold-soft: rgba(212, 162, 76, 0.14);
+  --gold-text-on: #0b0f19;
+  --teal: #2dd4bf;
+  --teal-soft: rgba(45, 212, 191, 0.14);
+  --teal-border: rgba(45, 212, 191, 0.32);
+  --indigo: #818cf8;
+  --indigo-soft: rgba(129, 140, 248, 0.16);
+  --positive: #34d399;
+  --positive-bg: rgba(52, 211, 153, 0.14);
+  --negative: #fb7185;
+  --negative-bg: rgba(251, 113, 133, 0.14);
+  --warning: #fbbf24;
+  --warning-bg: rgba(251, 191, 36, 0.14);
+  --focus-ring: #e0b05c;
+  --map-land: #1a2236;
+  --map-land-stroke: #2c3857;
+  --map-grid: rgba(129, 140, 248, 0.10);
+  --map-tier-1: rgba(45, 212, 191, 0.30);
+  --map-tier-2: rgba(45, 212, 191, 0.62);
+  --map-tier-3: rgba(212, 162, 76, 0.64);
+  --map-tier-4: rgba(212, 162, 76, 0.94);
+  --heat-tier-1-bg: rgba(45, 212, 191, 0.16);
+  --heat-tier-1-border: rgba(45, 212, 191, 0.32);
+  --heat-tier-2-bg: rgba(45, 212, 191, 0.32);
+  --heat-tier-2-border: rgba(45, 212, 191, 0.48);
+  --heat-tier-3-bg: rgba(212, 162, 76, 0.26);
+  --heat-tier-3-border: rgba(212, 162, 76, 0.42);
+  --heat-tier-4-bg: rgba(212, 162, 76, 0.48);
+  --heat-tier-4-border: rgba(212, 162, 76, 0.65);
+  --replay-stage-bg: #ffffff;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(2, 6, 18, 0.35);
+  --shadow-popover: 0 18px 44px rgba(2, 6, 18, 0.72);
+}
+
+html[data-theme="light"] {
+  --bg: #f3f5f9;
+  --bg-glow: radial-gradient(circle at 18% 0%, rgba(67, 56, 202, 0.06), transparent 46%),
+             radial-gradient(circle at 86% 10%, rgba(183, 130, 35, 0.07), transparent 40%);
+  --surface: #ffffff;
+  --surface-elevated: #eef1f7;
+  --surface-subtle: #f8f9fc;
+  --surface-hover: #e5eaf4;
+  --border: #d5dce9;
+  --border-strong: #b6c2d6;
+  --text: #111827;
+  --text-muted: #475569;
+  --text-dim: #5c6b80;
+  --gold: #946110;
+  --gold-strong: #b78223;
+  --gold-soft: rgba(183, 130, 35, 0.13);
+  --gold-text-on: #2c1e03;
+  --teal: #0f766e;
+  --teal-soft: rgba(15, 118, 110, 0.12);
+  --teal-border: rgba(15, 118, 110, 0.30);
+  --indigo: #4338ca;
+  --indigo-soft: rgba(67, 56, 202, 0.10);
+  --positive: #047857;
+  --positive-bg: rgba(4, 120, 87, 0.11);
+  --negative: #be123c;
+  --negative-bg: rgba(190, 18, 60, 0.11);
+  --warning: #7a4a05;
+  --warning-bg: rgba(161, 98, 7, 0.12);
+  --focus-ring: #4338ca;
+  --map-land: #dfe5f0;
+  --map-land-stroke: #c1cbe0;
+  --map-grid: rgba(67, 56, 202, 0.08);
+  --map-tier-1: rgba(15, 118, 110, 0.28);
+  --map-tier-2: rgba(15, 118, 110, 0.58);
+  --map-tier-3: rgba(183, 130, 35, 0.62);
+  --map-tier-4: rgba(183, 130, 35, 0.92);
+  --heat-tier-1-bg: rgba(15, 118, 110, 0.14);
+  --heat-tier-1-border: rgba(15, 118, 110, 0.30);
+  --heat-tier-2-bg: rgba(15, 118, 110, 0.28);
+  --heat-tier-2-border: rgba(15, 118, 110, 0.46);
+  --heat-tier-3-bg: rgba(183, 130, 35, 0.24);
+  --heat-tier-3-border: rgba(183, 130, 35, 0.42);
+  --heat-tier-4-bg: rgba(183, 130, 35, 0.44);
+  --heat-tier-4-border: rgba(183, 130, 35, 0.64);
+  --replay-stage-bg: var(--surface);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 6px 20px rgba(15, 23, 42, 0.04);
+  --shadow-popover: 0 16px 40px rgba(15, 23, 42, 0.18);
+}

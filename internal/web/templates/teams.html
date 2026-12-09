@@ -1,0 +1,100 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{t .Locale "teams.title"}}</h1>
+    <p class="view-subtitle">{{t .Locale "teams.subtitle"}}</p>
+  </div>
+</div>
+
+{{if .ErrorMessage}}
+  <div class="alert alert-error" role="alert">{{.ErrorMessage}}</div>
+{{end}}
+{{if .FlashMessage}}
+  <div class="alert alert-success" role="status">{{.FlashMessage}}</div>
+{{end}}
+
+<div class="two-col-grid">
+  {{if .CanCreateTeam}}
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "teams.create"}}</span></h2>
+    </div>
+    <form method="post" action="/teams" class="form-inline">
+      <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+      <label class="field" style="flex:1 1 200px;">
+        <span class="field-label">{{t .Locale "teams.name"}}</span>
+        <input type="text" name="name" class="input" required maxlength="120" value="{{.CreateName}}">
+      </label>
+      <button type="submit" class="btn-primary">{{t .Locale "teams.create"}}</button>
+    </form>
+  </section>
+  {{end}}
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "teams.join"}}</span></h2>
+    </div>
+    <form method="post" action="/teams/join" class="form-inline">
+      <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+      <label class="field" style="flex:1 1 200px;">
+        <span class="field-label">{{t .Locale "teams.accessCode"}}</span>
+        <input type="text" name="accessCode" class="input" required dir="ltr" value="{{.JoinCode}}">
+      </label>
+      <button type="submit" class="btn-outline">{{t .Locale "teams.join"}}</button>
+    </form>
+  </section>
+</div>
+
+<section class="card">
+  {{if .Teams}}
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{t .Locale "teams.name"}}</th>
+            <th>{{t .Locale "common.role"}}</th>
+            <th>{{t .Locale "teams.accessCode"}}</th>
+            <th class="num-col">{{t .Locale "teams.members"}}</th>
+            <th class="num-col">{{t .Locale "websites.title"}}</th>
+            <th class="num-col">{{t .Locale "common.actions"}}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Teams}}
+          <tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
+                <a href="/teams/{{.Team.Team.ID}}" style="font-weight:700;">{{.Team.Team.Name}}</a>
+                {{if eq .Team.Source "oidc"}}
+                  <span class="status-pill oidc" title="{{t $.Locale "teams.oidcManagedHint"}}">{{t $.Locale "teams.sourceOidc"}}</span>
+                {{else}}
+                  <span class="status-pill local">{{t $.Locale "teams.sourceLocal"}}</span>
+                {{end}}
+                {{if .Team.Team.OIDCGroup}}
+                  <span class="tag-chip"><bdi dir="ltr">{{.Team.Team.OIDCGroup}}</bdi></span>
+                {{end}}
+              </div>
+            </td>
+            <td><span class="role-pill">{{.Team.Role}}</span></td>
+            <td>
+              {{if .CanManage}}
+                <code class="tag-chip"><bdi dir="ltr">{{.Team.Team.AccessCode}}</bdi></code>
+              {{else}}
+                <span style="color:var(--text-dim);">—</span>
+              {{end}}
+            </td>
+            <td class="num-col num">{{.Team.MemberCount}}</td>
+            <td class="num-col num">{{.Team.WebsiteCount}}</td>
+            <td class="num-col">
+              <a href="/teams/{{.Team.Team.ID}}" class="btn-outline">{{t $.Locale "websites.open"}}</a>
+            </td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  {{else}}
+    <div class="empty-state">{{t .Locale "teams.subtitle"}}</div>
+  {{end}}
+</section>
+{{end}}

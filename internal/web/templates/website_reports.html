@@ -1,0 +1,939 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{t .Locale "reports.title"}}</h1>
+    <p class="view-subtitle"><bdi dir="ltr">{{.Website.Domain}}</bdi> · {{t .Locale "reports.subtitle"}}</p>
+  </div>
+  <div class="header-end">
+    <span class="ws-pill {{.Item.WorkspaceKey}}">{{.Item.WorkspaceName}}</span>
+    <span class="role-pill {{if .Item.ViewOnly}}view-only{{end}}">{{t .Locale "websites.role"}}: {{.Item.RoleLabel}}</span>
+  </div>
+</div>
+
+<nav class="view-tabs-strip" role="tablist" aria-label="{{t .Locale "tabs.reports"}}">
+  {{range .SubTabs}}
+    <a href="{{.Href}}" class="view-tab-btn" role="tab" {{if .Active}}aria-selected="true" aria-current="page"{{else}}aria-selected="false"{{end}}>{{.Label}}</a>
+  {{end}}
+</nav>
+
+<nav class="report-subtabs" role="tablist" aria-label="{{t .Locale "reports.title"}}">
+  {{range .ReportSubTabs}}
+    <a href="{{.Href}}" class="report-subtab-btn" role="tab" {{if .Active}}aria-selected="true" aria-current="page"{{else}}aria-selected="false"{{end}}>{{.Label}}</a>
+  {{end}}
+</nav>
+
+{{if .FlashMessage}}
+  <div class="alert alert-success" role="status">{{.FlashMessage}}</div>
+{{end}}
+{{if .ErrorMessage}}
+  <div class="alert alert-error" role="alert">{{.ErrorMessage}}</div>
+{{end}}
+
+<div class="analytics-toolbar">
+  <div class="toolbar-controls">
+    <div class="range-group" role="group" aria-label="{{t .Locale "analytics.range.30d"}}">
+      {{range .Ranges}}
+        <a href="{{.Href}}" class="range-btn" aria-pressed="{{if .Active}}true{{else}}false{{end}}">{{.Label}}</a>
+      {{end}}
+    </div>
+
+    {{if .ShowCompare}}
+      <form method="get" action="/websites/{{.Website.ID}}/reports" class="compare-select-wrap">
+        <input type="hidden" name="report" value="{{.ActiveReport}}">
+        <input type="hidden" name="range" value="{{.Range}}">
+        {{if ne .Timezone "UTC"}}<input type="hidden" name="tz" value="{{.Timezone}}">{{end}}
+        {{if .RevCurrency}}<input type="hidden" name="currency" value="{{.RevCurrency}}">{{end}}
+        <label class="compare-select-wrap">
+          <span>{{t .Locale "analytics.compare.label"}}</span>
+          <select name="compare" class="select" data-auto-submit="true">
+            {{range .CompareOptions}}
+              <option value="{{.Key}}" {{if .Selected}}selected{{end}}>{{.Label}}</option>
+            {{end}}
+          </select>
+        </label>
+      </form>
+    {{end}}
+  </div>
+</div>
+
+{{if eq .ActiveReport "funnels"}}
+  <section class="reports-split-grid">
+    <div class="reports-stack">
+      <article class="card">
+        <div class="card-header">
+          <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "funnels.title"}}</span></h2>
+          <span class="nav-badge num"><bdi dir="ltr">{{len .Funnels}}</bdi></span>
+        </div>
+        {{if .Funnels}}
+          <div class="saved-report-list">
+            {{range .Funnels}}
+              <div class="saved-report-card {{if and $.ActiveFunnel (eq $.ActiveFunnel.ID .ID)}}active{{end}}">
+                <a href="/websites/{{$.Website.ID}}/reports?report=funnels&amp;range={{$.Range}}&amp;funnelId={{.ID}}{{if ne $.Timezone "UTC"}}&amp;tz={{$.Timezone}}{{end}}" class="saved-report-link">
+                  <span class="saved-report-name">{{.Name}}</span>
+                  {{if .Description}}<span class="saved-report-meta">{{.Description}}</span>{{end}}
+                  <span class="saved-report-meta num">
+                    <bdi dir="ltr">{{len .Parameters.Steps}}</bdi> {{t $.Locale "funnels.steps"}} · <bdi dir="ltr">{{.Parameters.Window}}m</bdi>
+                  </span>
+                </a>
+                {{if not $.Item.ViewOnly}}
+                  <form method="post" action="/websites/{{$.Website.ID}}/reports/funnels/{{.ID}}/delete" data-confirm="{{t $.Locale "funnels.confirmDelete"}}">
+                    <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+                    <button type="submit" class="btn-danger">{{t $.Locale "funnels.delete"}}</button>
+                  </form>
+                {{end}}
+              </div>
+            {{end}}
+          </div>
+        {{else}}
+          <div class="empty-state">{{t .Locale "funnels.empty"}}</div>
+        {{end}}
+      </article>
+
+      {{if not .Item.ViewOnly}}
+        <article class="card" aria-labelledby="createFunnelHeading">
+          <div class="card-header">
+            <h2 id="createFunnelHeading" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "funnels.create"}}</span></h2>
+          </div>
+          <form method="post" action="/websites/{{.Website.ID}}/reports/funnels" class="reports-stack">
+            <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+            <label class="field">
+              <span class="field-label">{{t .Locale "funnels.name"}}</span>
+              <input type="text" name="name" class="input" required maxlength="200" value="{{.FunnelFormName}}" placeholder="{{t .Locale "funnels.name"}}">
+            </label>
+            <label class="field">
+              <span class="field-label">{{t .Locale "funnels.description"}}</span>
+              <input type="text" name="description" class="input" maxlength="500" value="{{.FunnelFormDesc}}">
+            </label>
+            <div class="reports-two-col">
+              <label class="field">
+                <span class="field-label">{{t .Locale "funnels.window"}}</span>
+                <input type="number" name="window" class="input" min="1" max="525600" dir="ltr" value="{{.FunnelFormWindow}}">
+              </label>
+              <label class="checkbox-row">
+                <input type="checkbox" name="strict" value="true" {{if .FunnelFormStrict}}checked{{end}}>
+                <span>{{t .Locale "funnels.strict"}}</span>
+              </label>
+            </div>
+            <div class="field">
+              <span class="field-label">{{t .Locale "funnels.steps"}}</span>
+              <span id="funnelStepTypeLabel" class="sr-only">{{t .Locale "funnels.stepType"}}</span>
+              <span id="funnelStepValueLabel" class="sr-only">{{t .Locale "funnels.stepValue"}}</span>
+              <span id="funnelStepDeleteLabel" class="sr-only">{{t .Locale "common.delete"}}</span>
+              <div class="funnel-steps-list" id="funnelStepsList">
+                {{range $idx, $st := .FunnelFormSteps}}
+                  <div class="funnel-step-builder-row">
+                    <span id="funnelStepNum-{{$idx}}" class="funnel-step-num num"><bdi dir="ltr">{{add $idx 1}}</bdi></span>
+                    <select id="funnelStepType-{{$idx}}" name="stepType" class="select" aria-labelledby="funnelStepNum-{{$idx}} funnelStepTypeLabel">
+                      <option value="path" {{if ne $st.Type "event"}}selected{{end}}>{{t $.Locale "funnels.typePath"}}</option>
+                      <option value="event" {{if eq $st.Type "event"}}selected{{end}}>{{t $.Locale "funnels.typeEvent"}}</option>
+                    </select>
+                    <input id="funnelStepValue-{{$idx}}" type="text" name="stepValue" class="input" dir="ltr" {{if lt $idx 2}}required{{end}} value="{{$st.Value}}" placeholder="/pricing" aria-labelledby="funnelStepNum-{{$idx}} funnelStepValueLabel">
+                    <button type="button" class="btn-outline" data-remove-funnel-step="true" aria-labelledby="funnelStepNum-{{$idx}} funnelStepDeleteLabel">&times;</button>
+                  </div>
+                {{end}}
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn-outline" id="addFunnelStepBtn">+ {{t .Locale "funnels.addStep"}}</button>
+              <button type="submit" class="btn-primary">{{t .Locale "funnels.create"}}</button>
+            </div>
+          </form>
+        </article>
+      {{end}}
+    </div>
+
+    <div class="reports-stack">
+      {{if .ActiveFunnel}}
+        <article class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{.ActiveFunnel.Name}}</span></h2>
+            {{if .FunnelTimes.Total}}
+              <span class="nav-badge num">{{t .Locale "funnels.medianTime"}}: <bdi dir="ltr">{{fmtDurationPtr .FunnelTimes.Total}}</bdi></span>
+            {{end}}
+          </div>
+          {{if .FunnelBarsSVG}}
+            <div class="chart-stage">{{.FunnelBarsSVG}}</div>
+          {{end}}
+          <div class="funnel-conversion-list">
+            {{range .FunnelSteps}}
+              <div class="funnel-step-result">
+                <div class="funnel-step-result-head">
+                  <div class="funnel-step-title">
+                    <span class="funnel-step-num num"><bdi dir="ltr">{{.Index}}</bdi></span>
+                    <span class="type-badge">{{if eq .Type "event"}}{{t $.Locale "funnels.typeEvent"}}{{else}}{{t $.Locale "funnels.typePath"}}{{end}}</span>
+                    <bdi dir="ltr">{{.Value}}</bdi>
+                  </div>
+                  <div class="funnel-step-stats num">
+                    <span><strong><bdi dir="ltr">{{fmtInt .Visitors}}</bdi></strong> {{t $.Locale "analytics.table.visitors"}}</span>
+                    <span class="funnel-remaining-pill">{{t $.Locale "funnels.remaining"}}: <bdi dir="ltr">{{fmtRatioPct .Remaining}}</bdi></span>
+                    {{if .Dropoff}}
+                      <span class="funnel-dropoff-pill">{{t $.Locale "funnels.dropoff"}}: <bdi dir="ltr">{{fmtRatioPtrPct .Dropoff}}</bdi> (<bdi dir="ltr">{{fmtInt .Dropped}}</bdi>)</span>
+                    {{end}}
+                    {{if .MedianTime}}
+                      <span>{{t $.Locale "funnels.medianTime"}}: <bdi dir="ltr">{{fmtDurationPtr .MedianTime}}</bdi></span>
+                    {{end}}
+                  </div>
+                </div>
+              </div>
+            {{end}}
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "reports.breakdown"}}</span></h2>
+            <form method="get" action="/websites/{{.Website.ID}}/reports" class="compare-select-wrap">
+              <input type="hidden" name="report" value="funnels">
+              <input type="hidden" name="range" value="{{.Range}}">
+              <input type="hidden" name="funnelId" value="{{.ActiveFunnel.ID}}">
+              {{if ne .Timezone "UTC"}}<input type="hidden" name="tz" value="{{.Timezone}}">{{end}}
+              <select name="breakdownField" class="select" data-auto-submit="true" aria-label="{{t .Locale "breakdown.fields"}}">
+                {{range .FunnelBreakdownFields}}
+                  <option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Label}}</option>
+                {{end}}
+              </select>
+            </form>
+          </div>
+          {{if .FunnelBreakdown}}
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>{{t .Locale "analytics.table.name"}}</th>
+                    {{range .FunnelSteps}}
+                      <th class="num-col">{{t $.Locale "funnels.steps"}} <bdi dir="ltr">{{.Index}}</bdi></th>
+                    {{end}}
+                  </tr>
+                </thead>
+                <tbody>
+                  {{range .FunnelBreakdown}}
+                    <tr>
+                      <td class="cell-strong">{{if .Name}}<bdi dir="ltr">{{.Name}}</bdi>{{else}}{{t $.Locale "analytics.filter.none"}}{{end}}</td>
+                      {{range .Visitors}}
+                        <td class="num-col num"><bdi dir="ltr">{{fmtInt .}}</bdi></td>
+                      {{end}}
+                    </tr>
+                  {{end}}
+                </tbody>
+              </table>
+            </div>
+          {{else}}
+            <div class="empty-state">{{t .Locale "analytics.table.empty"}}</div>
+          {{end}}
+        </article>
+      {{else}}
+        <article class="card">
+          <div class="empty-state">{{t .Locale "funnels.empty"}}</div>
+        </article>
+      {{end}}
+    </div>
+  </section>
+
+{{else if eq .ActiveReport "goals"}}
+  <section class="reports-split-grid">
+    <div class="reports-stack">
+      <article class="card">
+        <div class="card-header">
+          <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "goals.title"}}</span></h2>
+          <span class="nav-badge num"><bdi dir="ltr">{{len .Goals}}</bdi></span>
+        </div>
+        {{if .Goals}}
+          <div class="saved-report-list">
+            {{range .Goals}}
+              <div class="saved-report-card {{if and $.ActiveGoal (eq $.ActiveGoal.ID .ID)}}active{{end}}">
+                <a href="/websites/{{$.Website.ID}}/reports?report=goals&amp;range={{$.Range}}&amp;goalId={{.ID}}{{if ne $.Timezone "UTC"}}&amp;tz={{$.Timezone}}{{end}}" class="saved-report-link">
+                  <span class="saved-report-name">{{.Name}}</span>
+                  {{if .Description}}<span class="saved-report-meta">{{.Description}}</span>{{end}}
+                  <span class="saved-report-meta"><bdi dir="ltr">{{.Parameters.Type}}: {{.Parameters.Value}}</bdi></span>
+                </a>
+                {{if not $.Item.ViewOnly}}
+                  <form method="post" action="/websites/{{$.Website.ID}}/reports/goals/{{.ID}}/delete" data-confirm="{{t $.Locale "goals.confirmDelete"}}">
+                    <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+                    <button type="submit" class="btn-danger">{{t $.Locale "goals.delete"}}</button>
+                  </form>
+                {{end}}
+              </div>
+            {{end}}
+          </div>
+        {{else}}
+          <div class="empty-state">{{t .Locale "goals.empty"}}</div>
+        {{end}}
+      </article>
+
+      {{if not .Item.ViewOnly}}
+        <article class="card" aria-labelledby="createGoalHeading">
+          <div class="card-header">
+            <h2 id="createGoalHeading" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "goals.create"}}</span></h2>
+          </div>
+          <form method="post" action="/websites/{{.Website.ID}}/reports/goals" class="reports-stack">
+            <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+            <label class="field">
+              <span class="field-label">{{t .Locale "goals.name"}}</span>
+              <input type="text" name="name" class="input" required maxlength="200" value="{{.GoalFormName}}" placeholder="{{t .Locale "goals.name"}}">
+            </label>
+            <label class="field">
+              <span class="field-label">{{t .Locale "goals.description"}}</span>
+              <input type="text" name="description" class="input" maxlength="500" value="{{.GoalFormDesc}}">
+            </label>
+            <label class="field">
+              <span class="field-label">{{t .Locale "goals.type"}}</span>
+              <select name="type" class="select">
+                <option value="path" {{if ne .GoalFormType "event"}}selected{{end}}>{{t .Locale "funnels.typePath"}}</option>
+                <option value="event" {{if eq .GoalFormType "event"}}selected{{end}}>{{t .Locale "funnels.typeEvent"}}</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field-label">{{t .Locale "goals.value"}}</span>
+              <input type="text" name="value" class="input" required dir="ltr" value="{{.GoalFormValue}}" placeholder="/checkout">
+            </label>
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">{{t .Locale "goals.create"}}</button>
+            </div>
+          </form>
+        </article>
+      {{end}}
+    </div>
+
+    <div class="reports-stack">
+      {{if .ActiveGoal}}
+        <section class="kpi-grid four-col" aria-label="{{.ActiveGoal.Name}}">
+          <article class="kpi-card">
+            <span class="kpi-label">{{t .Locale "goals.visitors"}}</span>
+            <div class="kpi-value-row">
+              <span class="kpi-value num"><bdi dir="ltr">{{fmtInt .GoalStats.Num}} / {{fmtInt .GoalStats.Total}}</bdi></span>
+            </div>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">{{t .Locale "goals.conversionRate"}}</span>
+            <div class="kpi-value-row">
+              <span class="kpi-value num"><bdi dir="ltr">{{fmtPctVal .GoalConvRate}}</bdi></span>
+            </div>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">{{t .Locale "goals.completions"}}</span>
+            <div class="kpi-value-row">
+              <span class="kpi-value num"><bdi dir="ltr">{{fmtInt .GoalSummary.Completions}}</bdi></span>
+            </div>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">{{t .Locale "goals.medianTime"}}</span>
+            <div class="kpi-value-row">
+              <span class="kpi-value num"><bdi dir="ltr">{{fmtDurationPtr .GoalSummary.Median}}</bdi></span>
+            </div>
+          </article>
+        </section>
+
+        <article class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{.ActiveGoal.Name}} — {{t .Locale "reports.breakdown"}}</span></h2>
+            <form method="get" action="/websites/{{.Website.ID}}/reports" class="compare-select-wrap">
+              <input type="hidden" name="report" value="goals">
+              <input type="hidden" name="range" value="{{.Range}}">
+              <input type="hidden" name="goalId" value="{{.ActiveGoal.ID}}">
+              {{if ne .Timezone "UTC"}}<input type="hidden" name="tz" value="{{.Timezone}}">{{end}}
+              <select name="breakdownField" class="select" data-auto-submit="true" aria-label="{{t .Locale "breakdown.fields"}}">
+                {{range .GoalBreakdownFields}}
+                  <option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Label}}</option>
+                {{end}}
+              </select>
+            </form>
+          </div>
+          {{if .GoalBreakdown}}
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>{{t .Locale "analytics.table.name"}}</th>
+                    <th class="num-col">{{t .Locale "goals.visitors"}}</th>
+                    <th class="num-col">{{t .Locale "goals.completions"}}</th>
+                    <th class="num-col">{{t .Locale "goals.conversionRate"}}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {{range .GoalBreakdown}}
+                    <tr>
+                      <td class="cell-strong">{{if .Name}}<bdi dir="ltr">{{.Name}}</bdi>{{else}}{{t $.Locale "analytics.filter.none"}}{{end}}</td>
+                      <td class="num-col num"><bdi dir="ltr">{{fmtInt .Visitors}}</bdi></td>
+                      <td class="num-col num"><bdi dir="ltr">{{fmtInt .Converted}}</bdi></td>
+                      <td class="num-col num"><bdi dir="ltr">{{fmtPct .Converted .Visitors}}</bdi></td>
+                    </tr>
+                  {{end}}
+                </tbody>
+              </table>
+            </div>
+          {{else}}
+            <div class="empty-state">{{t .Locale "analytics.table.empty"}}</div>
+          {{end}}
+        </article>
+      {{else}}
+        <article class="card">
+          <div class="empty-state">{{t .Locale "goals.empty"}}</div>
+        </article>
+      {{end}}
+    </div>
+  </section>
+
+{{else if eq .ActiveReport "journeys"}}
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "journeys.title"}}</span></h2>
+      <span class="nav-badge num"><bdi dir="ltr">{{len .JourneyRows}}</bdi></span>
+    </div>
+    <form method="get" action="/websites/{{.Website.ID}}/reports" class="report-filter-form">
+      <input type="hidden" name="report" value="journeys">
+      <input type="hidden" name="range" value="{{.Range}}">
+      {{if ne .Timezone "UTC"}}<input type="hidden" name="tz" value="{{.Timezone}}">{{end}}
+      <label class="field">
+        <span class="field-label">{{t .Locale "journeys.steps"}}</span>
+        <select name="steps" class="select" data-auto-submit="true">
+          {{range .JourneyStepOpts}}
+            <option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Label}}</option>
+          {{end}}
+        </select>
+      </label>
+      <label class="field field-grow-sm">
+        <span class="field-label">{{t .Locale "journeys.startStep"}}</span>
+        <input type="text" name="startStep" class="input" dir="ltr" value="{{.JourneyStartStep}}" placeholder="/">
+      </label>
+      <label class="field field-grow-sm">
+        <span class="field-label">{{t .Locale "journeys.endStep"}}</span>
+        <input type="text" name="endStep" class="input" dir="ltr" value="{{.JourneyEndStep}}" placeholder="/checkout">
+      </label>
+      <button type="submit" class="btn-primary">{{t .Locale "analytics.filter.apply"}}</button>
+    </form>
+  </section>
+
+  <section class="card">
+    {{if .JourneyRows}}
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{t .Locale "journeys.steps"}}</th>
+              <th class="num-col">{{t .Locale "journeys.count"}}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .JourneyRows}}
+              <tr>
+                <td>
+                  <div class="journey-flow">
+                    {{range $idx, $item := .Items}}
+                      {{if gt $idx 0}}<span class="journey-arrow" aria-hidden="true">&rarr;</span>{{end}}
+                      <span class="journey-step-chip"><bdi dir="ltr">{{$item}}</bdi></span>
+                    {{end}}
+                  </div>
+                </td>
+                <td class="num-col num cell-strong"><bdi dir="ltr">{{fmtInt .Count}}</bdi></td>
+              </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    {{else}}
+      <div class="empty-state">{{t .Locale "journeys.empty"}}</div>
+    {{end}}
+  </section>
+
+{{else if eq .ActiveReport "retention"}}
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "retention.title"}}</span></h2>
+      <span class="nav-badge num"><bdi dir="ltr">{{len .RetentionRows}}</bdi></span>
+    </div>
+    {{if .RetentionRows}}
+      <div class="table-scroll">
+        <table class="data-table retention-table">
+          <thead>
+            <tr>
+              <th>{{t .Locale "retention.cohortDate"}}</th>
+              <th class="num-col">{{t .Locale "retention.visitors"}}</th>
+              {{range .RetentionDays}}
+                <th class="ret-day-col num">{{t $.Locale "retention.day"}} <bdi dir="ltr">{{.}}</bdi></th>
+              {{end}}
+            </tr>
+          </thead>
+          <tbody>
+            {{range .RetentionRows}}
+              <tr>
+                <td class="cell-strong num"><bdi dir="ltr">{{.Date}}</bdi></td>
+                <td class="num-col num"><bdi dir="ltr">{{fmtInt .Visitors}}</bdi></td>
+                {{range .Cells}}
+                  <td class="ret-cell num">
+                    {{if .Present}}
+                      <span class="ret-badge {{.TierClass}}"><bdi dir="ltr">{{fmtPctVal .Percentage}}</bdi></span>
+                    {{else}}
+                      <span class="ret-badge ret-tier-0">-</span>
+                    {{end}}
+                  </td>
+                {{end}}
+              </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    {{else}}
+      <div class="empty-state">{{t .Locale "retention.empty"}}</div>
+    {{end}}
+  </section>
+
+{{else if eq .ActiveReport "breakdown"}}
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "breakdown.title"}}</span></h2>
+      <span class="nav-badge num"><bdi dir="ltr">{{len .BreakdownRows}}</bdi></span>
+    </div>
+    <form method="get" action="/websites/{{.Website.ID}}/reports" class="report-filter-form">
+      <input type="hidden" name="report" value="breakdown">
+      <input type="hidden" name="range" value="{{.Range}}">
+      {{if ne .Timezone "UTC"}}<input type="hidden" name="tz" value="{{.Timezone}}">{{end}}
+      <label class="field">
+        <span class="field-label">{{t .Locale "breakdown.fields"}}</span>
+        <select name="field" class="select" data-auto-submit="true">
+          {{range .BreakdownFields}}
+            <option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Label}}</option>
+          {{end}}
+        </select>
+      </label>
+      <label class="field">
+        <span class="field-label">{{t .Locale "breakdown.fields"}} <bdi dir="ltr">2</bdi></span>
+        <select name="field2" class="select" data-auto-submit="true">
+          {{range .BreakdownField2Opts}}
+            <option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Label}}</option>
+          {{end}}
+        </select>
+      </label>
+      <button type="submit" class="btn-primary">{{t .Locale "analytics.filter.apply"}}</button>
+    </form>
+  </section>
+
+  <section class="card">
+    {{if .BreakdownRows}}
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              {{range .BreakdownColumns}}
+                <th>{{.}}</th>
+              {{end}}
+              <th class="num-col">{{t .Locale "breakdown.views"}}</th>
+              <th class="num-col">{{t .Locale "analytics.kpi.visitors"}}</th>
+              <th class="num-col">{{t .Locale "analytics.kpi.visits"}}</th>
+              <th class="num-col">{{t .Locale "analytics.kpi.bounceRate"}}</th>
+              <th class="num-col">{{t .Locale "sessions.totalTime"}}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .BreakdownRows}}
+              <tr>
+                {{range .Dimensions}}
+                  <td class="cell-strong"><bdi dir="ltr">{{.Value}}</bdi></td>
+                {{end}}
+                <td class="num-col num"><bdi dir="ltr">{{fmtInt .Views}}</bdi></td>
+                <td class="num-col num"><bdi dir="ltr">{{fmtInt .Visitors}}</bdi></td>
+                <td class="num-col num"><bdi dir="ltr">{{fmtInt .Visits}}</bdi></td>
+                <td class="num-col num"><bdi dir="ltr">{{fmtInt .Bounces}}</bdi></td>
+                <td class="num-col num"><bdi dir="ltr">{{fmtDuration .TotalTime}}</bdi></td>
+              </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    {{else}}
+      <div class="empty-state">{{t .Locale "breakdown.empty"}}</div>
+    {{end}}
+  </section>
+
+{{else if eq .ActiveReport "attribution"}}
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "attribution.title"}}</span></h2>
+    </div>
+    <form method="get" action="/websites/{{.Website.ID}}/reports" class="report-filter-form">
+      <input type="hidden" name="report" value="attribution">
+      <input type="hidden" name="range" value="{{.Range}}">
+      {{if ne .Timezone "UTC"}}<input type="hidden" name="tz" value="{{.Timezone}}">{{end}}
+      <label class="field">
+        <span class="field-label">{{t .Locale "attribution.model"}}</span>
+        <select name="model" class="select" data-auto-submit="true">
+          {{range .AttrModelOpts}}
+            <option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Label}}</option>
+          {{end}}
+        </select>
+      </label>
+      <label class="field">
+        <span class="field-label">{{t .Locale "goals.type"}}</span>
+        <select name="stepType" class="select">
+          {{range .AttrStepTypes}}
+            <option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Label}}</option>
+          {{end}}
+        </select>
+      </label>
+      <label class="field field-grow-md">
+        <span class="field-label">{{t .Locale "attribution.step"}}</span>
+        <input type="text" name="stepValue" class="input" required dir="ltr" value="{{.AttrStepValue}}" placeholder="/">
+      </label>
+      <button type="submit" class="btn-primary">{{t .Locale "analytics.filter.apply"}}</button>
+    </form>
+  </section>
+
+  <section class="kpi-grid four-col" aria-label="{{t .Locale "attribution.title"}}">
+    <article class="kpi-card">
+      <span class="kpi-label">{{t .Locale "analytics.kpi.pageviews"}}</span>
+      <div class="kpi-value-row"><span class="kpi-value num"><bdi dir="ltr">{{fmtInt .AttrResult.Total.Pageviews}}</bdi></span></div>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">{{t .Locale "analytics.kpi.visitors"}}</span>
+      <div class="kpi-value-row"><span class="kpi-value num"><bdi dir="ltr">{{fmtInt .AttrResult.Total.Visitors}}</bdi></span></div>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">{{t .Locale "analytics.kpi.visits"}}</span>
+      <div class="kpi-value-row"><span class="kpi-value num"><bdi dir="ltr">{{fmtInt .AttrResult.Total.Visits}}</bdi></span></div>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">{{t .Locale "attribution.step"}}</span>
+      <div class="kpi-value-row"><span class="kpi-value"><bdi dir="ltr">{{.AttrStepValue}}</bdi></span></div>
+    </article>
+  </section>
+
+  <section class="reports-three-col">
+    <article class="card">
+      <div class="card-header">
+        <h3 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "analytics.breakdown.referrers"}}</span></h3>
+      </div>
+      {{if .AttrResult.Referrer}}
+        <div class="table-scroll">
+          <table class="data-table">
+            <tbody>
+              {{range .AttrResult.Referrer}}
+                <tr>
+                  <td class="cell-strong"><bdi dir="ltr">{{.Name}}</bdi></td>
+                  <td class="num-col num"><bdi dir="ltr">{{fmtInt .Value}}</bdi></td>
+                </tr>
+              {{end}}
+            </tbody>
+          </table>
+        </div>
+      {{else}}
+        <div class="empty-state">{{t .Locale "attribution.empty"}}</div>
+      {{end}}
+    </article>
+
+    <article class="card">
+      <div class="card-header">
+        <h3 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "analytics.channel.paidAds"}}</span></h3>
+      </div>
+      {{if .AttrResult.PaidAds}}
+        <div class="table-scroll">
+          <table class="data-table">
+            <tbody>
+              {{range .AttrResult.PaidAds}}
+                <tr>
+                  <td class="cell-strong"><bdi dir="ltr">{{.Name}}</bdi></td>
+                  <td class="num-col num"><bdi dir="ltr">{{fmtInt .Value}}</bdi></td>
+                </tr>
+              {{end}}
+            </tbody>
+          </table>
+        </div>
+      {{else}}
+        <div class="empty-state">{{t .Locale "attribution.empty"}}</div>
+      {{end}}
+    </article>
+
+    <article class="card">
+      <div class="card-header">
+        <h3 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "utm.source"}}</span></h3>
+      </div>
+      {{if .AttrResult.UTMSource}}
+        <div class="table-scroll">
+          <table class="data-table">
+            <tbody>
+              {{range .AttrResult.UTMSource}}
+                <tr>
+                  <td class="cell-strong"><bdi dir="ltr">{{.Name}}</bdi></td>
+                  <td class="num-col num"><bdi dir="ltr">{{fmtInt .Value}}</bdi></td>
+                </tr>
+              {{end}}
+            </tbody>
+          </table>
+        </div>
+      {{else}}
+        <div class="empty-state">{{t .Locale "attribution.empty"}}</div>
+      {{end}}
+    </article>
+  </section>
+
+  <section class="reports-two-col">
+    <article class="card">
+      <div class="card-header">
+        <h3 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "utm.medium"}} &amp; {{t .Locale "utm.campaign"}}</span></h3>
+      </div>
+      {{if or .AttrResult.UTMMedium .AttrResult.UTMCampaign}}
+        <div class="table-scroll">
+          <table class="data-table">
+            <tbody>
+              {{range .AttrResult.UTMMedium}}
+                <tr>
+                  <td><span class="type-badge">{{t $.Locale "utm.medium"}}</span> <bdi dir="ltr">{{.Name}}</bdi></td>
+                  <td class="num-col num"><bdi dir="ltr">{{fmtInt .Value}}</bdi></td>
+                </tr>
+              {{end}}
+              {{range .AttrResult.UTMCampaign}}
+                <tr>
+                  <td><span class="type-badge">{{t $.Locale "utm.campaign"}}</span> <bdi dir="ltr">{{.Name}}</bdi></td>
+                  <td class="num-col num"><bdi dir="ltr">{{fmtInt .Value}}</bdi></td>
+                </tr>
+              {{end}}
+            </tbody>
+          </table>
+        </div>
+      {{else}}
+        <div class="empty-state">{{t .Locale "attribution.empty"}}</div>
+      {{end}}
+    </article>
+
+    <article class="card">
+      <div class="card-header">
+        <h3 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "utm.content"}} &amp; {{t .Locale "utm.term"}}</span></h3>
+      </div>
+      {{if or .AttrResult.UTMContent .AttrResult.UTMTerm}}
+        <div class="table-scroll">
+          <table class="data-table">
+            <tbody>
+              {{range .AttrResult.UTMContent}}
+                <tr>
+                  <td><span class="type-badge">{{t $.Locale "utm.content"}}</span> <bdi dir="ltr">{{.Name}}</bdi></td>
+                  <td class="num-col num"><bdi dir="ltr">{{fmtInt .Value}}</bdi></td>
+                </tr>
+              {{end}}
+              {{range .AttrResult.UTMTerm}}
+                <tr>
+                  <td><span class="type-badge">{{t $.Locale "utm.term"}}</span> <bdi dir="ltr">{{.Name}}</bdi></td>
+                  <td class="num-col num"><bdi dir="ltr">{{fmtInt .Value}}</bdi></td>
+                </tr>
+              {{end}}
+            </tbody>
+          </table>
+        </div>
+      {{else}}
+        <div class="empty-state">{{t .Locale "attribution.empty"}}</div>
+      {{end}}
+    </article>
+  </section>
+
+{{else if eq .ActiveReport "utm"}}
+  <section class="reports-two-col">
+    {{range .UTMSections}}
+      <article class="card">
+        <div class="card-header">
+          <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{.Title}}</span></h2>
+          <span class="nav-badge num"><bdi dir="ltr">{{len .Rows}}</bdi></span>
+        </div>
+        {{if .Rows}}
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>{{.Title}}</th>
+                  <th class="num-col">{{t $.Locale "analytics.table.views"}}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {{range .Rows}}
+                  <tr>
+                    <td class="cell-strong"><bdi dir="ltr">{{.UTM}}</bdi></td>
+                    <td class="num-col num"><bdi dir="ltr">{{fmtInt .Views}}</bdi></td>
+                  </tr>
+                {{end}}
+              </tbody>
+            </table>
+          </div>
+        {{else}}
+          <div class="empty-state">{{t $.Locale "utm.empty"}}</div>
+        {{end}}
+      </article>
+    {{end}}
+  </section>
+
+{{else if eq .ActiveReport "revenue"}}
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "revenue.title"}}</span></h2>
+      <form method="get" action="/websites/{{.Website.ID}}/reports" class="compare-select-wrap">
+        <input type="hidden" name="report" value="revenue">
+        <input type="hidden" name="range" value="{{.Range}}">
+        <input type="hidden" name="compare" value="{{if .Compare}}{{.Compare}}{{else}}off{{end}}">
+        {{if ne .Timezone "UTC"}}<input type="hidden" name="tz" value="{{.Timezone}}">{{end}}
+        <label class="compare-select-wrap">
+          <span>{{t .Locale "revenue.currency"}}</span>
+          <select name="currency" class="select" data-auto-submit="true">
+            {{range .RevCurrencyOpts}}
+              <option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Label}}</option>
+            {{end}}
+          </select>
+        </label>
+      </form>
+    </div>
+  </section>
+
+  <section class="kpi-grid" aria-label="{{t .Locale "revenue.title"}}">
+    {{range .RevKPIs}}
+      <article class="kpi-card">
+        <span class="kpi-label">{{.Label}}</span>
+        <div class="kpi-value-row">
+          <span class="kpi-value num"><bdi dir="ltr">{{.Value}}</bdi></span>
+          {{if .Delta}}
+            <span class="delta-badge {{.DeltaCls}} num"><bdi dir="ltr">{{.Delta}}</bdi></span>
+          {{end}}
+        </div>
+        {{if .SubLabel}}<span class="kpi-sub">{{.SubLabel}}</span>{{end}}
+      </article>
+    {{end}}
+  </section>
+
+  <section class="reports-three-col">
+    <article class="card">
+      <div class="card-header">
+        <h3 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "analytics.breakdown.countries"}}</span></h3>
+        <span class="currency-badge"><bdi dir="ltr">{{.RevCurrency}}</bdi></span>
+      </div>
+      {{if .RevCountries}}
+        <div class="table-scroll">
+          <table class="data-table">
+            <tbody>
+              {{range .RevCountries}}
+                <tr>
+                  <td class="cell-strong">{{if .Name}}<bdi dir="ltr">{{.Name}}</bdi>{{else}}{{t $.Locale "analytics.filter.none"}}{{end}}</td>
+                  <td class="num-col num"><bdi dir="ltr">{{fmtCurrency $.RevCurrency .Value}}</bdi></td>
+                </tr>
+              {{end}}
+            </tbody>
+          </table>
+        </div>
+      {{else}}
+        <div class="empty-state">{{t .Locale "revenue.empty"}}</div>
+      {{end}}
+    </article>
+
+    <article class="card">
+      <div class="card-header">
+        <h3 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "analytics.breakdown.channels"}}</span></h3>
+        <span class="currency-badge"><bdi dir="ltr">{{.RevCurrency}}</bdi></span>
+      </div>
+      {{if .RevChannels}}
+        <div class="table-scroll">
+          <table class="data-table">
+            <tbody>
+              {{range .RevChannels}}
+                <tr>
+                  <td class="cell-strong">{{if .Name}}<bdi dir="ltr">{{.Name}}</bdi>{{else}}{{t $.Locale "analytics.channel.direct"}}{{end}}</td>
+                  <td class="num-col num"><bdi dir="ltr">{{fmtCurrency $.RevCurrency .Value}}</bdi></td>
+                </tr>
+              {{end}}
+            </tbody>
+          </table>
+        </div>
+      {{else}}
+        <div class="empty-state">{{t .Locale "revenue.empty"}}</div>
+      {{end}}
+    </article>
+
+    <article class="card">
+      <div class="card-header">
+        <h3 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "analytics.breakdown.referrers"}}</span></h3>
+        <span class="currency-badge"><bdi dir="ltr">{{.RevCurrency}}</bdi></span>
+      </div>
+      {{if .RevReferrers}}
+        <div class="table-scroll">
+          <table class="data-table">
+            <tbody>
+              {{range .RevReferrers}}
+                <tr>
+                  <td class="cell-strong">{{if .Name}}<bdi dir="ltr">{{.Name}}</bdi>{{else}}{{t $.Locale "analytics.channel.direct"}}{{end}}</td>
+                  <td class="num-col num"><bdi dir="ltr">{{fmtCurrency $.RevCurrency .Value}}</bdi></td>
+                </tr>
+              {{end}}
+            </tbody>
+          </table>
+        </div>
+      {{else}}
+        <div class="empty-state">{{t .Locale "revenue.empty"}}</div>
+      {{end}}
+    </article>
+  </section>
+
+{{else if eq .ActiveReport "performance"}}
+  <section class="vitals-grid" aria-label="{{t .Locale "performance.title"}}">
+    {{range .PerfCards}}
+      <a href="{{.Href}}" class="vital-card {{if .Active}}active{{end}}">
+        <div class="vital-card-head">
+          <span class="vital-name"><bdi dir="ltr">{{.Label}}</bdi></span>
+          {{if .RatingLabel}}
+            <span class="vital-rating-badge {{.RatingClass}}">{{.RatingLabel}}</span>
+          {{else}}
+            <span class="vital-rating-badge vital-neutral">-</span>
+          {{end}}
+        </div>
+        <div class="vital-p75-value num"><bdi dir="ltr">{{.P75}}</bdi></div>
+        <div class="vital-percentiles num">
+          <span>{{t $.Locale "performance.p50"}}: <bdi dir="ltr">{{.P50}}</bdi></span>
+          <span>{{t $.Locale "performance.p95"}}: <bdi dir="ltr">{{.P95}}</bdi></span>
+        </div>
+      </a>
+    {{end}}
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "performance.title"}}</span></h2>
+      <form method="get" action="/websites/{{.Website.ID}}/reports" class="toolbar-controls">
+        <input type="hidden" name="report" value="performance">
+        <input type="hidden" name="range" value="{{.Range}}">
+        {{if ne .Timezone "UTC"}}<input type="hidden" name="tz" value="{{.Timezone}}">{{end}}
+        <select name="metric" class="select" data-auto-submit="true" aria-label="{{t .Locale "performance.metric"}}">
+          {{range .PerfMetricOpts}}
+            <option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Label}}</option>
+          {{end}}
+        </select>
+        <select name="metricType" class="select" data-auto-submit="true" aria-label="{{t .Locale "breakdown.fields"}}">
+          {{range .PerfDimOpts}}
+            <option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Label}}</option>
+          {{end}}
+        </select>
+      </form>
+    </div>
+    {{if .PerfRows}}
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{t .Locale "analytics.table.name"}}</th>
+              <th class="num-col">{{t .Locale "performance.p50"}}</th>
+              <th class="num-col">{{t .Locale "performance.p75"}}</th>
+              <th class="num-col">{{t .Locale "performance.p95"}}</th>
+              <th class="num-col">{{t .Locale "performance.samples"}}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .PerfRows}}
+              <tr>
+                <td class="cell-strong"><bdi dir="ltr">{{.Name}}</bdi></td>
+                <td class="num-col num"><bdi dir="ltr">{{.P50}}</bdi></td>
+                <td class="num-col num">
+                  <bdi dir="ltr">{{.P75}}</bdi>
+                  {{if .RatingLabel}}<span class="vital-rating-badge {{.RatingClass}}">{{.RatingLabel}}</span>{{end}}
+                </td>
+                <td class="num-col num"><bdi dir="ltr">{{.P95}}</bdi></td>
+                <td class="num-col num"><bdi dir="ltr">{{fmtInt .Count}}</bdi></td>
+              </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    {{else}}
+      <div class="empty-state">{{t .Locale "performance.empty"}}</div>
+    {{end}}
+  </section>
+{{end}}
+{{end}}

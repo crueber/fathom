@@ -1,0 +1,231 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{t .Locale "heatmaps.title"}}</h1>
+    <p class="view-subtitle"><bdi dir="ltr">{{.Website.Domain}}</bdi> · {{t .Locale "heatmaps.subtitle"}}</p>
+  </div>
+  <div class="header-end">
+    <span class="ws-pill {{.Item.WorkspaceKey}}">{{.Item.WorkspaceName}}</span>
+    <span class="role-pill {{if .Item.ViewOnly}}view-only{{end}}">{{t .Locale "websites.role"}}: {{.Item.RoleLabel}}</span>
+  </div>
+</div>
+
+<nav class="view-tabs-strip" role="tablist" aria-label="{{t .Locale "tabs.heatmaps"}}">
+  {{range .SubTabs}}
+    <a href="{{.Href}}" class="view-tab-btn" role="tab" {{if .Active}}aria-selected="true" aria-current="page"{{else}}aria-selected="false"{{end}}>{{.Label}}</a>
+  {{end}}
+</nav>
+
+<div class="analytics-toolbar">
+  <div class="toolbar-controls">
+    <div class="range-group" role="group" aria-label="{{t .Locale "analytics.range.30d"}}">
+      {{range .Ranges}}
+        <a href="{{.Href}}" class="range-btn" {{if .Active}}aria-current="page"{{end}}>{{.Label}}</a>
+      {{end}}
+    </div>
+
+    <div class="range-group" role="group" aria-label="{{t .Locale "heatmaps.title"}}">
+      {{range .ModeOptions}}
+        <a href="{{.Href}}" class="range-btn" {{if .Active}}aria-current="page"{{end}}>{{.Label}}</a>
+      {{end}}
+    </div>
+  </div>
+
+  <form method="get" action="/websites/{{.Website.ID}}/heatmaps" class="toolbar-search-form">
+    <input type="hidden" name="range" value="{{.Range}}">
+    <input type="hidden" name="mode" value="{{.Mode}}">
+    {{if ne .Timezone "UTC"}}<input type="hidden" name="tz" value="{{.Timezone}}">{{end}}
+    <select name="path" class="select" aria-label="{{t .Locale "heatmaps.pagePath"}}" data-auto-submit="true">
+      {{if .Pages}}
+        {{range .Pages}}
+          <option value="{{.URLPath}}" {{if .Selected}}selected{{end}}>{{.URLPath}} ({{fmtInt .Clicks}} / {{fmtInt .Scrolls}})</option>
+        {{end}}
+      {{else}}
+        <option value="">{{t .Locale "heatmaps.selectPage"}}</option>
+      {{end}}
+    </select>
+    <select name="device" class="select" aria-label="{{t .Locale "heatmaps.device.label"}}" data-auto-submit="true">
+      {{range .DeviceOptions}}
+        <option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Label}}</option>
+      {{end}}
+    </select>
+    <button type="submit" class="btn-outline">{{t .Locale "analytics.filter.apply"}}</button>
+    {{if or .Device .SelectedPath}}
+      <a href="{{.ClearFiltersHref}}" class="reset-filters-btn">{{t .Locale "analytics.filter.reset"}}</a>
+    {{end}}
+  </form>
+</div>
+
+<section class="kpi-grid three-col" aria-label="{{t .Locale "heatmaps.title"}}">
+  <article class="kpi-card">
+    <span class="kpi-label">{{t .Locale "heatmaps.kpi.totalClicks"}}</span>
+    <div class="kpi-value-row">
+      <span class="kpi-value num"><bdi dir="ltr">{{fmtInt .Summary.TotalClicks}}</bdi></span>
+    </div>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">{{t .Locale "heatmaps.kpi.scrollSessions"}}</span>
+    <div class="kpi-value-row">
+      <span class="kpi-value num"><bdi dir="ltr">{{fmtInt .Summary.TotalScrolls}}</bdi></span>
+    </div>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">{{t .Locale "heatmaps.kpi.avgScrollDepth"}}</span>
+    <div class="kpi-value-row">
+      <span class="kpi-value num"><bdi dir="ltr">{{fmtPctVal .Summary.AvgScrollPct}}</bdi></span>
+    </div>
+  </article>
+</section>
+
+{{if .HasData}}
+  {{if eq .Mode "scroll"}}
+    <section class="card" aria-labelledby="scrollFunnelTitle">
+      <div class="card-header">
+        <h2 id="scrollFunnelTitle" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "heatmaps.scroll.title"}}</span></h2>
+        {{if .SelectedPath}}<span class="tag-chip"><bdi dir="ltr">{{.SelectedPath}}</bdi></span>{{end}}
+      </div>
+      {{if .ScrollFunnelSVG}}
+        <div class="chart-stage">{{.ScrollFunnelSVG}}</div>
+      {{end}}
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{t .Locale "heatmaps.mode.scroll"}}</th>
+              <th class="num-col">{{t .Locale "heatmaps.scroll.sessionsReached"}}</th>
+              <th class="num-col">{{t .Locale "analytics.table.share"}}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .ScrollBandRows}}
+              <tr>
+                <td class="cell-strong">{{.Label}}</td>
+                <td class="num-col num"><bdi dir="ltr">{{fmtInt .Count}}</bdi></td>
+                <td class="num-col num"><bdi dir="ltr">{{fmtPctVal .Pct}}</bdi></td>
+              </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {{end}}
+
+  <section class="dual-grid">
+    <article class="card" aria-labelledby="clickGridTitle">
+      <div class="card-header">
+        <h2 id="clickGridTitle" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "heatmaps.mode.click"}}</span></h2>
+        {{if .SelectedPath}}<span class="tag-chip"><bdi dir="ltr">{{.SelectedPath}}</bdi></span>{{end}}
+      </div>
+      <div class="heatmap-density-wrap" dir="ltr" aria-hidden="true">
+        <div class="heatmap-density-x-axis">
+          <span></span>
+          {{range .GridXLabels}}
+            <span class="num"><bdi dir="ltr">{{.}}</bdi></span>
+          {{end}}
+        </div>
+        <div class="heatmap-density-grid">
+          {{range .GridRows}}
+            <div class="heatmap-density-row">
+              <span class="heatmap-density-y-label num"><bdi dir="ltr">{{.YLabel}}</bdi></span>
+              {{range .Cells}}
+                <div class="heatmap-density-cell {{.TierClass}}" title="{{.AriaLabel}}">
+                  {{if gt .Count 0}}<span class="heatmap-cell-count num"><bdi dir="ltr">{{fmtInt .Count}}</bdi></span>{{end}}
+                </div>
+              {{end}}
+            </div>
+          {{end}}
+        </div>
+      </div>
+      <div class="heatmap-legend">
+        <span>{{t .Locale "analytics.map.low"}}</span>
+        <span class="map-gradient-bar" aria-hidden="true"></span>
+        <span>{{t .Locale "analytics.map.high"}}</span>
+      </div>
+    </article>
+
+    <article class="card" aria-labelledby="topSelectorsTitle">
+      <div class="card-header">
+        <h2 id="topSelectorsTitle" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "heatmaps.clicks.title"}}</span></h2>
+        <span class="nav-badge num"><bdi dir="ltr">{{len .Summary.TopSelectors}}</bdi></span>
+      </div>
+      {{if .Summary.TopSelectors}}
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>{{t .Locale "heatmaps.col.selector"}}</th>
+                <th class="num-col">{{t .Locale "heatmaps.col.clicks"}}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{range .Summary.TopSelectors}}
+                <tr>
+                  <td><code class="tag-chip"><bdi dir="ltr">{{.Selector}}</bdi></code></td>
+                  <td class="num-col num"><bdi dir="ltr">{{fmtInt .Count}}</bdi></td>
+                </tr>
+              {{end}}
+            </tbody>
+          </table>
+        </div>
+      {{else if .TopBuckets}}
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>{{t .Locale "heatmaps.col.coordinates"}}</th>
+                <th class="num-col">{{t .Locale "heatmaps.col.clicks"}}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{range .TopBuckets}}
+                <tr>
+                  <td><code class="tag-chip"><bdi dir="ltr">{{.XPct}}%, {{.YPct}}%</bdi></code></td>
+                  <td class="num-col num"><bdi dir="ltr">{{fmtInt .Count}}</bdi></td>
+                </tr>
+              {{end}}
+            </tbody>
+          </table>
+        </div>
+      {{else}}
+        <div class="empty-state">{{t .Locale "heatmaps.empty"}}</div>
+      {{end}}
+    </article>
+  </section>
+
+  {{if ne .Mode "scroll"}}
+    <section class="card" aria-labelledby="scrollFunnelTitle">
+      <div class="card-header">
+        <h2 id="scrollFunnelTitle" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "heatmaps.scroll.title"}}</span></h2>
+        {{if .SelectedPath}}<span class="tag-chip"><bdi dir="ltr">{{.SelectedPath}}</bdi></span>{{end}}
+      </div>
+      {{if .ScrollFunnelSVG}}
+        <div class="chart-stage">{{.ScrollFunnelSVG}}</div>
+      {{end}}
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{t .Locale "heatmaps.mode.scroll"}}</th>
+              <th class="num-col">{{t .Locale "heatmaps.scroll.sessionsReached"}}</th>
+              <th class="num-col">{{t .Locale "analytics.table.share"}}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .ScrollBandRows}}
+              <tr>
+                <td class="cell-strong">{{.Label}}</td>
+                <td class="num-col num"><bdi dir="ltr">{{fmtInt .Count}}</bdi></td>
+                <td class="num-col num"><bdi dir="ltr">{{fmtPctVal .Pct}}</bdi></td>
+              </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {{end}}
+{{else}}
+  <section class="card">
+    <div class="empty-state">{{t .Locale "heatmaps.empty"}}</div>
+  </section>
+{{end}}
+{{end}}

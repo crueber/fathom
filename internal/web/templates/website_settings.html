@@ -1,0 +1,217 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title"><bdi dir="ltr">{{.Website.Domain}}</bdi></h1>
+    <p class="view-subtitle">{{.Website.Name}}</p>
+  </div>
+  <div class="header-end">
+    <span class="ws-pill {{.Item.WorkspaceKey}}">{{.Item.WorkspaceName}}</span>
+    <span class="role-pill {{if .Item.ViewOnly}}view-only{{end}}">{{t .Locale "websites.role"}}: {{.Item.RoleLabel}}</span>
+    <form method="post" action="/websites/{{.Website.ID}}/pin">
+      <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+      <input type="hidden" name="pinned" value="{{if .Item.Pinned}}false{{else}}true{{end}}">
+      <input type="hidden" name="redirect" value="/websites/{{.Website.ID}}/settings">
+      <button type="submit" class="btn-outline">
+        <span>{{if .Item.Pinned}}★{{else}}☆{{end}}</span>
+        <span>{{if .Item.Pinned}}{{t .Locale "websites.unpin"}}{{else}}{{t .Locale "websites.pin"}}{{end}}</span>
+      </button>
+    </form>
+  </div>
+</div>
+
+<nav class="view-tabs-strip" role="tablist" aria-label="{{t .Locale "tabs.settings"}}">
+  {{range .SubTabs}}
+    <a href="{{.Href}}" class="view-tab-btn" role="tab" {{if .Active}}aria-selected="true" aria-current="page"{{else}}aria-selected="false"{{end}}>{{.Label}}</a>
+  {{end}}
+</nav>
+
+{{if .FlashMessage}}
+  <div class="alert alert-success" role="status">{{.FlashMessage}}</div>
+{{end}}
+{{if .ErrorMessage}}
+  <div class="alert alert-error" role="alert">{{.ErrorMessage}}</div>
+{{end}}
+
+<section class="card" aria-labelledby="trackerSnippetTitle">
+  <div class="card-header">
+    <h2 id="trackerSnippetTitle" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "websites.trackingCodeTitle"}}</span></h2>
+    <button type="button" class="btn-outline" data-copy-target="trackerSnippetCode" data-copied-label="{{t .Locale "websites.copied"}}">{{t .Locale "websites.copySnippet"}}</button>
+  </div>
+  <p class="field-hint hint-lead">{{t .Locale "websites.trackingCodeHelp"}}</p>
+  <pre class="code-box"><code id="trackerSnippetCode"><bdi dir="ltr">&lt;script defer src="{{.ScriptURL}}" data-website-id="{{.Website.ID}}"&gt;&lt;/script&gt;</bdi></code></pre>
+</section>
+
+<section class="card" aria-labelledby="recorderSettingsTitle">
+  <div class="card-header">
+    <h2 id="recorderSettingsTitle" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "settings.recorder.title"}}</span></h2>
+    <div class="header-end">
+      <span class="status-pill {{if .RecorderEnabled}}active{{else}}ignored{{end}}">{{if .RecorderEnabled}}{{t .Locale "settings.mcp.statusEnabled"}}{{else}}{{t .Locale "analytics.compare.off"}}{{end}}</span>
+      <button type="button" class="btn-outline" data-copy-target="recorderSnippetCode" data-copied-label="{{t .Locale "settings.recorder.copied"}}">{{t .Locale "settings.recorder.copySnippet"}}</button>
+    </div>
+  </div>
+  <p class="field-hint hint-lead">{{t .Locale "settings.recorder.description"}}</p>
+  <p class="field-hint hint-lead">{{t .Locale "settings.recorder.snippetHelp"}}</p>
+  <pre class="code-box"><code id="recorderSnippetCode"><bdi dir="ltr">&lt;script defer src="{{.RecorderScriptURL}}" data-website-id="{{.Website.ID}}"&gt;&lt;/script&gt;</bdi></code></pre>
+
+  {{if .Item.CanManage}}
+    <form method="post" action="/websites/{{.Website.ID}}/settings/recorder" class="recorder-settings-form">
+      <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+      <div class="recorder-checkbox-grid">
+        <label class="checkbox-row">
+          <input type="checkbox" name="recorderEnabled" value="true" {{if .RecorderEnabled}}checked{{end}}>
+          <span>{{t .Locale "settings.recorder.enabled"}}</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" name="replayEnabled" value="true" {{if .ReplayConfig.ReplayEnabled}}checked{{end}}>
+          <span>{{t .Locale "settings.recorder.replayEnabled"}}</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" name="heatmapEnabled" value="true" {{if .ReplayConfig.HeatmapEnabled}}checked{{end}}>
+          <span>{{t .Locale "settings.recorder.heatmapEnabled"}}</span>
+        </label>
+      </div>
+
+      <div class="recorder-fields-grid">
+        <label class="field">
+          <span class="field-label">{{t .Locale "settings.recorder.replaySampleRate"}}</span>
+          <input type="number" name="sampleRate" class="input" min="0" max="100" step="any" dir="ltr" value="{{.SampleRatePct}}">
+          <span class="field-hint">{{t .Locale "settings.recorder.replaySampleRateHelp"}}</span>
+        </label>
+        <label class="field">
+          <span class="field-label">{{t .Locale "settings.recorder.heatmapSampleRate"}}</span>
+          <input type="number" name="heatmapSampleRate" class="input" min="0" max="100" step="any" dir="ltr" value="{{.HeatmapSampleRatePct}}">
+          <span class="field-hint">{{t .Locale "settings.recorder.heatmapSampleRateHelp"}}</span>
+        </label>
+        <label class="field">
+          <span class="field-label">{{t .Locale "settings.recorder.maskLevel"}}</span>
+          <select name="maskLevel" class="select">
+            <option value="strict" {{if eq .ReplayConfig.MaskLevel "strict"}}selected{{end}}>{{t .Locale "settings.recorder.maskStrict"}}</option>
+            <option value="balanced" {{if eq .ReplayConfig.MaskLevel "balanced"}}selected{{end}}>{{t .Locale "settings.recorder.maskBalanced"}}</option>
+            <option value="minimal" {{if eq .ReplayConfig.MaskLevel "minimal"}}selected{{end}}>{{t .Locale "settings.recorder.maskMinimal"}}</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">{{t .Locale "settings.recorder.maxDuration"}} ({{t .Locale "settings.recorder.unitSeconds"}})</span>
+          <input type="number" name="maxDuration" class="input" min="0" max="86400" dir="ltr" value="{{.ReplayConfig.MaxDuration}}">
+          <span class="field-hint">{{t .Locale "settings.recorder.maxDurationHelp"}}</span>
+        </label>
+      </div>
+
+      <label class="field">
+        <span class="field-label">{{t .Locale "settings.recorder.blockSelector"}}</span>
+        <input type="text" name="blockSelector" class="input" maxlength="500" dir="ltr" value="{{.ReplayConfig.BlockSelector}}" placeholder=".sensitive, [data-private]">
+        <span class="field-hint">{{t .Locale "settings.recorder.blockSelectorHelp"}}</span>
+      </label>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-primary">{{t .Locale "settings.recorder.save"}}</button>
+      </div>
+    </form>
+  {{end}}
+</section>
+
+{{if .MCPEnabled}}
+<section class="card" aria-labelledby="mcpStatusTitle">
+  <div class="card-header">
+    <h2 id="mcpStatusTitle" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "settings.mcp.title"}}</span></h2>
+    <span class="status-pill active">{{t .Locale "settings.mcp.statusEnabled"}}</span>
+  </div>
+  <p class="field-hint hint-lead">{{t .Locale "settings.mcp.subtitle"}}</p>
+  <div class="kv-grid">
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "settings.mcp.endpointLabel"}}</span>
+      <span class="kv-val"><code class="tag-chip"><bdi dir="ltr">{{.MCPEndpointURL}}</bdi></code></span>
+    </div>
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "settings.mcp.toolsLabel"}}</span>
+      <span class="kv-val">{{t .Locale "settings.mcp.bearerNote"}}</span>
+    </div>
+  </div>
+</section>
+{{end}}
+
+<section class="card">
+  <div class="kv-grid">
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "websites.name"}}</span>
+      <span class="kv-val">{{.Website.Name}}</span>
+    </div>
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "websites.domain"}}</span>
+      <span class="kv-val"><bdi dir="ltr">{{.Website.Domain}}</bdi></span>
+    </div>
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "websites.ownerScope"}}</span>
+      <span class="kv-val">{{.Item.WorkspaceName}}</span>
+    </div>
+    <div class="kv-item">
+      <span class="kv-key">{{t .Locale "common.created"}}</span>
+      <span class="kv-val num"><bdi dir="ltr">{{fmtTime .Website.CreatedAt}}</bdi></span>
+    </div>
+  </div>
+</section>
+
+{{if .Item.CanManage}}
+<section class="card" aria-labelledby="editWebsiteTitle">
+  <div class="card-header">
+    <h2 id="editWebsiteTitle" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "websites.editTitle"}}</span></h2>
+  </div>
+  <form method="post" action="/websites/{{.Website.ID}}/update" class="form-inline">
+    <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+    <input type="hidden" name="redirect" value="/websites/{{.Website.ID}}/settings">
+    <label class="field field-grow-sm">
+      <span class="field-label">{{t .Locale "websites.name"}}</span>
+      <input type="text" name="name" class="input" required maxlength="120" value="{{.Website.Name}}">
+    </label>
+    <label class="field field-grow-md">
+      <span class="field-label">{{t .Locale "websites.domain"}}</span>
+      <input type="text" name="domain" class="input" required maxlength="253" dir="ltr" value="{{.Website.Domain}}">
+    </label>
+    <button type="submit" class="btn-primary">{{t .Locale "websites.saveChanges"}}</button>
+  </form>
+</section>
+
+<section class="card" aria-labelledby="transferWebsiteTitle">
+  <div class="card-header">
+    <h2 id="transferWebsiteTitle" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "websites.transferTitle"}}</span></h2>
+  </div>
+  <p class="field-hint hint-lead">{{t .Locale "websites.transferHelp"}}</p>
+  <form method="post" action="/websites/{{.Website.ID}}/transfer" class="form-inline">
+    <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+    <input type="hidden" name="redirect" value="/websites/{{.Website.ID}}/settings">
+    <label class="field field-grow-lg">
+      <span class="field-label">{{t .Locale "websites.transferTarget"}}</span>
+      <select name="target" class="select">
+        {{range .TransferOptions}}
+          <option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Label}}</option>
+        {{end}}
+      </select>
+    </label>
+    <button type="submit" class="btn-outline">{{t .Locale "websites.transferButton"}}</button>
+  </form>
+</section>
+
+<section class="card" aria-labelledby="resetWebsiteTitle">
+  <div class="card-header">
+    <h2 id="resetWebsiteTitle" class="card-title">{{t .Locale "websites.resetTitle"}}</h2>
+  </div>
+  <p class="field-hint hint-lead-lg">{{t .Locale "websites.resetHelp"}}</p>
+  <form method="post" action="/websites/{{.Website.ID}}/reset" data-confirm="{{t .Locale "websites.confirmReset"}}">
+    <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+    <input type="hidden" name="redirect" value="/websites/{{.Website.ID}}/settings">
+    <button type="submit" class="btn-danger">{{t .Locale "websites.resetButton"}}</button>
+  </form>
+</section>
+
+<section class="card" aria-labelledby="deleteWebsiteTitle">
+  <div class="card-header">
+    <h2 id="deleteWebsiteTitle" class="card-title">{{t .Locale "websites.delete"}}</h2>
+  </div>
+  <form method="post" action="/websites/{{.Website.ID}}/delete" data-confirm="{{t .Locale "websites.confirmDelete"}}">
+    <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+    <button type="submit" class="btn-danger">{{t .Locale "websites.delete"}}</button>
+  </form>
+</section>
+{{end}}
+{{end}}
+

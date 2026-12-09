@@ -1,0 +1,90 @@
+# Deploy from the ready-made image published to GitHub Packages (no build):
+#   curl -fsSLO https://raw.githubusercontent.com/crueber/fathom/main/docker-compose.prod.yml
+#   docker compose -f docker-compose.prod.yml up -d
+# Pull the same image from another registry with FATHOM_IMAGE:
+#   FATHOM_IMAGE=registry.example.com/crueber/fathom
+# Fathom listens on plain HTTP (:8080); place a TLS-terminating reverse proxy
+# (Caddy, Traefik, nginx) in front and set FATHOM_BASE_URL=https://...
+services:
+  fathom:
+    image: ${FATHOM_IMAGE:-ghcr.io/crueber/fathom}:${FATHOM_TAG:-latest}
+    restart: unless-stopped
+    # hardening: the container runs as non-root (UID 1000) and writes only to /data and /tmp.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    ports:
+      - "127.0.0.1:${FATHOM_PORT:-8080}:8080"
+    volumes:
+      - fathom-data:/data
+    environment:
+      FATHOM_ADDR: ":8080"
+      FATHOM_BASE_URL: ${FATHOM_BASE_URL:?set the public URL (e.g. https://analytics.example.com)}
+      FATHOM_DATABASE_URL: postgres://fathom:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/fathom?sslmode=disable
+      FATHOM_APP_SECRET: ${FATHOM_APP_SECRET:?set FATHOM_APP_SECRET (openssl rand -hex 32)}
+      FATHOM_OIDC_ISSUER: ${FATHOM_OIDC_ISSUER:?set FATHOM_OIDC_ISSUER (OIDC is the only way to sign in)}
+      FATHOM_OIDC_CLIENT_ID: ${FATHOM_OIDC_CLIENT_ID:?set FATHOM_OIDC_CLIENT_ID}
+      FATHOM_OIDC_CLIENT_SECRET: ${FATHOM_OIDC_CLIENT_SECRET:?set FATHOM_OIDC_CLIENT_SECRET}
+      FATHOM_OIDC_SCOPES: ${FATHOM_OIDC_SCOPES:-}
+      FATHOM_OIDC_GROUPS_CLAIM: ${FATHOM_OIDC_GROUPS_CLAIM:-}
+      FATHOM_OIDC_EMAIL_CLAIM: ${FATHOM_OIDC_EMAIL_CLAIM:-}
+      FATHOM_OIDC_NAME_CLAIM: ${FATHOM_OIDC_NAME_CLAIM:-}
+      FATHOM_OIDC_USERNAME_CLAIM: ${FATHOM_OIDC_USERNAME_CLAIM:-}
+      FATHOM_OIDC_ADMIN_GROUP: ${FATHOM_OIDC_ADMIN_GROUP:-}
+      FATHOM_OIDC_USER_GROUP: ${FATHOM_OIDC_USER_GROUP:-}
+      FATHOM_OIDC_VIEWER_GROUP: ${FATHOM_OIDC_VIEWER_GROUP:-}
+      FATHOM_OIDC_TEAM_PREFIX: ${FATHOM_OIDC_TEAM_PREFIX:-}
+      FATHOM_OIDC_REQUIRE_GROUP: ${FATHOM_OIDC_REQUIRE_GROUP:-}
+      FATHOM_OIDC_AUTO_PROVISION: ${FATHOM_OIDC_AUTO_PROVISION:-}
+      FATHOM_SESSION_HOURS: ${FATHOM_SESSION_HOURS:-}
+      FATHOM_COOKIE_SECURE: ${FATHOM_COOKIE_SECURE:-auto}
+      FATHOM_TRUSTED_PROXIES: ${FATHOM_TRUSTED_PROXIES:-private,loopback}
+      FATHOM_CLIENT_IP_HEADER: ${FATHOM_CLIENT_IP_HEADER:-}
+      FATHOM_IGNORE_IP: ${FATHOM_IGNORE_IP:-}
+      FATHOM_IGNORE_ASN: ${FATHOM_IGNORE_ASN:-}
+      FATHOM_DISABLE_BOT_CHECK: ${FATHOM_DISABLE_BOT_CHECK:-}
+      FATHOM_SALT_ROTATION: ${FATHOM_SALT_ROTATION:-}
+      FATHOM_ENABLE_CLIENT_SALT: ${FATHOM_ENABLE_CLIENT_SALT:-}
+      FATHOM_REMOVE_TRAILING_SLASH: ${FATHOM_REMOVE_TRAILING_SLASH:-}
+      FATHOM_COLLECT_API_ENDPOINT: ${FATHOM_COLLECT_API_ENDPOINT:-}
+      FATHOM_TRACKER_SCRIPT_NAME: ${FATHOM_TRACKER_SCRIPT_NAME:-}
+      FATHOM_GEOLITE_CITY_PATH: ${FATHOM_GEOLITE_CITY_PATH:-}
+      FATHOM_GEOLITE_ASN_PATH: ${FATHOM_GEOLITE_ASN_PATH:-}
+      FATHOM_MCP_ENABLED: ${FATHOM_MCP_ENABLED:-}
+      FATHOM_ERRORS_PER_MINUTE: ${FATHOM_ERRORS_PER_MINUTE:-}
+      FATHOM_RECORD_QUEUE_SIZE: ${FATHOM_RECORD_QUEUE_SIZE:-}
+      FATHOM_RECORD_WORKERS: ${FATHOM_RECORD_WORKERS:-}
+      FATHOM_DEFAULT_LOCALE: ${FATHOM_DEFAULT_LOCALE:-}
+      FATHOM_LOG_LEVEL: ${FATHOM_LOG_LEVEL:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  postgres:
+    image: docker.io/library/postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fathom
+      POSTGRES_USER: fathom
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - fathom-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fathom -d fathom"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  fathom-data:
+  fathom-pgdata:

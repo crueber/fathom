@@ -1,0 +1,99 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{t .Locale "websites.title"}} <span class="num" style="font-size:0.85rem;color:var(--gold);font-weight:700;">({{len .FilteredSites}}/{{.TotalWebsites}})</span></h1>
+    <p class="view-subtitle">{{t .Locale "websites.subtitle"}}</p>
+  </div>
+</div>
+
+{{if .FlashMessage}}
+  <div class="alert alert-success" role="status">{{.FlashMessage}}</div>
+{{end}}
+{{if .ErrorMessage}}
+  <div class="alert alert-error" role="alert">{{.ErrorMessage}}</div>
+{{end}}
+
+{{if .CanCreateAny}}
+<section class="card" aria-labelledby="addWebsiteHeading">
+  <div class="card-header">
+    <h2 id="addWebsiteHeading" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "websites.add"}}</span></h2>
+  </div>
+  <form method="post" action="/websites" class="form-inline">
+    <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+    <label class="field" style="flex:1 1 180px;">
+      <span class="field-label">{{t .Locale "websites.name"}}</span>
+      <input type="text" name="name" class="input" required maxlength="120" value="{{.FormName}}" placeholder="My Website">
+    </label>
+    <label class="field" style="flex:1 1 200px;">
+      <span class="field-label">{{t .Locale "websites.domain"}}</span>
+      <input type="text" name="domain" class="input" required maxlength="253" dir="ltr" value="{{.FormDomain}}" placeholder="example.com">
+    </label>
+    <label class="field" style="flex:1 1 180px;">
+      <span class="field-label">{{t .Locale "websites.ownerScope"}}</span>
+      <select name="teamId" class="select">
+        {{if .CanCreatePersonal}}
+          <option value="" {{if eq .FormTeamID ""}}selected{{end}}>{{t .Locale "websites.personal"}}</option>
+        {{end}}
+        {{range .WritableTeams}}
+          <option value="{{.Team.ID}}" {{if eq $.FormTeamID (.Team.ID.String)}}selected{{end}}>{{t $.Locale "websites.team"}} · {{.Team.Name}}</option>
+        {{end}}
+      </select>
+    </label>
+    <button type="submit" class="btn-primary">{{t .Locale "websites.add"}}</button>
+  </form>
+</section>
+{{end}}
+
+<div class="portfolio-toolbar">
+  <div class="scope-pills" role="group" aria-label="{{t .Locale "websites.ownerScope"}}">
+    {{range .ScopePills}}
+      <a href="/websites?scope={{.Key}}{{if $.SearchQuery}}&q={{$.SearchQuery}}{{end}}" class="scope-pill" {{if eq $.ActiveScope .Key}}aria-pressed="true"{{else}}aria-pressed="false"{{end}}>
+        {{if .DotClass}}<span class="ws-dot {{.DotClass}}" aria-hidden="true"></span>{{else if eq .Key "pinned"}}<span style="color:var(--gold-strong);" aria-hidden="true">★</span>{{end}}
+        <span>{{.Label}}</span>
+        <span class="scope-count num">{{.Count}}</span>
+      </a>
+    {{end}}
+  </div>
+
+  <form method="get" action="/websites" class="search-box">
+    {{if ne .ActiveScope "all"}}<input type="hidden" name="scope" value="{{.ActiveScope}}">{{end}}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+    <input type="search" name="q" id="portfolioSearchInput" value="{{.SearchQuery}}" placeholder="{{t .Locale "websites.searchPlaceholder"}}" aria-label="{{t .Locale "websites.searchPlaceholder"}}">
+  </form>
+</div>
+
+{{if .FilteredSites}}
+  <section class="portfolio-grid" id="portfolioGrid" aria-label="{{t .Locale "websites.title"}}">
+    {{range .FilteredSites}}
+      <article class="site-card {{.WorkspaceKey}}" data-search="{{.Website.Domain}} {{.Website.Name}} {{.WorkspaceName}} {{.RoleLabel}}">
+        <div class="site-card-head">
+          <div style="min-width:0;display:flex;flex-direction:column;gap:0.35rem;">
+            <a href="/websites/{{.Website.ID}}" class="site-card-title">
+              <span class="ws-dot {{.WorkspaceKey}}" aria-hidden="true"></span>
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><bdi dir="ltr">{{.Website.Domain}}</bdi></span>
+            </a>
+            <span class="site-card-sub">{{.Website.Name}}</span>
+            <div class="site-card-badges">
+              <span class="ws-pill {{.WorkspaceKey}}">{{.WorkspaceName}}</span>
+              <span class="role-pill {{if .ViewOnly}}view-only{{end}}">{{.RoleLabel}}</span>
+            </div>
+          </div>
+          <form method="post" action="/websites/{{.Website.ID}}/pin">
+            <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+            <input type="hidden" name="pinned" value="{{if .Pinned}}false{{else}}true{{end}}">
+            <input type="hidden" name="redirect" value="{{$.CurrentPath}}">
+            <button type="submit" class="pin-btn {{if .Pinned}}pinned{{end}}" aria-pressed="{{if .Pinned}}true{{else}}false{{end}}" aria-label="{{if .Pinned}}{{t $.Locale "websites.unpin"}}{{else}}{{t $.Locale "websites.pin"}}{{end}}" title="{{if .Pinned}}{{t $.Locale "websites.unpin"}}{{else}}{{t $.Locale "websites.pin"}}{{end}}">{{if .Pinned}}★{{else}}☆{{end}}</button>
+          </form>
+        </div>
+
+        <div class="site-card-actions">
+          <a href="/websites/{{.Website.ID}}" class="card-action-primary">{{t $.Locale "websites.open"}}</a>
+        </div>
+      </article>
+    {{end}}
+  </section>
+  <article class="card empty-state" id="portfolioLiveEmpty" hidden>{{t .Locale "websites.empty"}}</article>
+{{else}}
+  <article class="card empty-state">{{t .Locale "websites.empty"}}</article>
+{{end}}
+{{end}}

@@ -1,0 +1,65 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{t .Locale "admin.users.title"}}</h1>
+  </div>
+</div>
+
+{{if .ErrorMessage}}
+  <div class="alert alert-error" role="alert">{{.ErrorMessage}}</div>
+{{end}}
+{{if .FlashMessage}}
+  <div class="alert alert-success" role="status">{{.FlashMessage}}</div>
+{{end}}
+
+<section class="card">
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{{t .Locale "teams.username"}}</th>
+          <th>{{t .Locale "profile.displayName"}}</th>
+          <th>{{t .Locale "profile.email"}}</th>
+          <th>{{t .Locale "common.role"}}</th>
+          <th>{{t .Locale "admin.users.status"}}</th>
+          <th>{{t .Locale "admin.users.lastLogin"}}</th>
+          <th class="num-col">{{t .Locale "common.actions"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Users}}
+        <tr>
+          <td style="font-weight:650;"><bdi dir="ltr">{{.Username}}</bdi></td>
+          <td>{{.DisplayName}}</td>
+          <td><bdi dir="ltr">{{.Email}}</bdi></td>
+          <td><span class="role-pill">{{.Role}}</span></td>
+          <td>
+            {{if .IsActive}}
+              <span class="status-pill active">{{t $.Locale "admin.users.active"}}</span>
+            {{else}}
+              <span class="status-pill inactive">{{t $.Locale "admin.users.inactive"}}</span>
+            {{end}}
+          </td>
+          <td class="num">
+            {{if .LastLoginAt}}
+              <bdi dir="ltr">{{fmtTimePtr .LastLoginAt}}</bdi>
+            {{else}}
+              {{t $.Locale "keys.never"}}
+            {{end}}
+          </td>
+          <td class="num-col">
+            <form method="post" action="/admin/users/{{.ID}}/active" style="display:inline;">
+              <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+              <input type="hidden" name="active" value="{{if .IsActive}}false{{else}}true{{end}}">
+              <button type="submit" class="btn-outline" style="min-height:32px;" {{if and .IsActive (eq .ID $.User.ID)}}disabled{{end}}>
+                {{t $.Locale "admin.users.toggleActive"}}
+              </button>
+            </form>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</section>
+{{end}}

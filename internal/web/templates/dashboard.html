@@ -1,0 +1,146 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{t .Locale "dashboard.title"}}</h1>
+    <p class="view-subtitle">{{t .Locale "dashboard.subtitle"}}</p>
+  </div>
+</div>
+
+{{if .FlashMessage}}
+  <div class="alert alert-success" role="status">{{.FlashMessage}}</div>
+{{end}}
+{{if .ErrorMessage}}
+  <div class="alert alert-error" role="alert">{{.ErrorMessage}}</div>
+{{end}}
+
+<div class="analytics-toolbar">
+  <div class="toolbar-controls">
+    <div class="range-group" role="group" aria-label="{{t .Locale "analytics.range.label"}}">
+      {{range .Ranges}}
+        <a href="{{.Href}}" class="range-btn" {{if .Active}}aria-current="page"{{end}}>{{.Label}}</a>
+      {{end}}
+    </div>
+  </div>
+</div>
+
+<section class="kpi-grid six-col" aria-label="{{t .Locale "dashboard.title"}}">
+  <article class="kpi-card">
+    <span class="kpi-label">{{t .Locale "dashboard.totalPageviews"}}</span>
+    <div class="kpi-value-row">
+      <span class="kpi-value num"><bdi dir="ltr">{{fmtInt .Summary.TotalPageviews}}</bdi></span>
+    </div>
+    <span class="kpi-sub">{{.RangeLabel}}</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">{{t .Locale "dashboard.totalVisitors"}}</span>
+    <div class="kpi-value-row">
+      <span class="kpi-value num"><bdi dir="ltr">{{fmtInt .Summary.TotalVisitors}}</bdi></span>
+    </div>
+    <span class="kpi-sub">{{.RangeLabel}}</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">{{t .Locale "dashboard.activeNow"}}</span>
+    <div class="kpi-value-row">
+      <span class="kpi-value num"><bdi dir="ltr">{{fmtInt .Summary.ActiveNow}}</bdi></span>
+    </div>
+    <span class="kpi-sub">{{t .Locale "dashboard.activeWindow"}}</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">{{t .Locale "dashboard.linksCount"}}</span>
+    <div class="kpi-value-row">
+      <span class="kpi-value num"><bdi dir="ltr">{{fmtInt (int64 .Summary.LinksCount)}}</bdi></span>
+    </div>
+    <span class="kpi-sub">{{t .Locale "dashboard.allWorkspaces"}}</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">{{t .Locale "dashboard.pixelsCount"}}</span>
+    <div class="kpi-value-row">
+      <span class="kpi-value num"><bdi dir="ltr">{{fmtInt (int64 .Summary.PixelsCount)}}</bdi></span>
+    </div>
+    <span class="kpi-sub">{{t .Locale "dashboard.allWorkspaces"}}</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">{{t .Locale "dashboard.boardsCount"}}</span>
+    <div class="kpi-value-row">
+      <span class="kpi-value num"><bdi dir="ltr">{{fmtInt (int64 .Summary.BoardsCount)}}</bdi></span>
+    </div>
+    <span class="kpi-sub">{{t .Locale "dashboard.allWorkspaces"}}</span>
+  </article>
+</section>
+
+<section class="card" aria-labelledby="portfolioHeading">
+  <div class="card-header">
+    <h2 id="portfolioHeading" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "dashboard.portfolioTitle"}}</span></h2>
+    <div class="toolbar-controls">
+      <span class="role-pill">{{.RangeLabel}}</span>
+      <a href="/websites" class="btn-outline">{{t .Locale "nav.websites"}}</a>
+      <a href="/links" class="btn-outline">{{t .Locale "nav.links"}}</a>
+      <a href="/pixels" class="btn-outline">{{t .Locale "nav.pixels"}}</a>
+      <a href="/boards" class="btn-outline">{{t .Locale "nav.boards"}}</a>
+    </div>
+  </div>
+  {{if .Portfolio}}
+    <div class="entity-grid">
+      {{range .Portfolio}}
+        <article class="entity-card {{.WorkspaceKey}}">
+          <div class="entity-card-head">
+            <div>
+              <a href="/websites/{{.Website.ID}}?range={{$.Range}}" class="entity-card-title"><bdi dir="ltr">{{.Website.Domain}}</bdi></a>
+              <div class="entity-card-sub">{{.Website.Name}}</div>
+            </div>
+            <span class="ws-pill {{.WorkspaceKey}}">{{.WorkspaceName}}</span>
+          </div>
+          <div class="dashboard-stat-pills">
+            <span class="dashboard-stat-pill">
+              <span>{{t $.Locale "analytics.kpi.visitors"}}</span>
+              <strong class="num"><bdi dir="ltr">{{fmtInt .Visitors}}</bdi></strong>
+            </span>
+            <span class="dashboard-stat-pill">
+              <span>{{t $.Locale "analytics.kpi.pageviews"}}</span>
+              <strong class="num"><bdi dir="ltr">{{fmtInt .Pageviews}}</bdi></strong>
+            </span>
+            <span class="dashboard-stat-pill">
+              <span>{{t $.Locale "analytics.kpi.activeNow"}}</span>
+              <strong class="num"><bdi dir="ltr">{{fmtInt .Active}}</bdi></strong>
+            </span>
+          </div>
+          <div class="entity-card-actions">
+            <span class="role-pill {{if .ViewOnly}}view-only{{end}}">{{.RoleLabel}}</span>
+            <a href="/websites/{{.Website.ID}}?range={{$.Range}}" class="card-action-primary">{{t $.Locale "websites.open"}}</a>
+          </div>
+        </article>
+      {{end}}
+    </div>
+  {{else}}
+    <div class="empty-state">{{t .Locale "dashboard.empty"}}</div>
+  {{end}}
+</section>
+
+<section class="card" aria-labelledby="dashboardLayoutHeading">
+  <div class="card-header">
+    <h2 id="dashboardLayoutHeading" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "dashboard.saveLayout"}}</span></h2>
+  </div>
+  <form method="post" action="/dashboard" class="form-grid">
+    <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+    <input type="hidden" name="range" value="{{.Range}}">
+    <div class="field">
+      <label for="dashboard-name" class="field-label">{{t .Locale "boards.name"}}</label>
+      <input id="dashboard-name" type="text" name="name" class="input" required maxlength="120" value="{{.DashboardName}}" {{if index .FieldErrors "name"}}aria-invalid="true" aria-describedby="dashboard-name-error"{{end}}>
+      {{with index .FieldErrors "name"}}<p id="dashboard-name-error" class="field-error" role="alert">{{.}}</p>{{end}}
+    </div>
+    <div class="field">
+      <label for="dashboard-description" class="field-label">{{t .Locale "boards.description"}}</label>
+      <input id="dashboard-description" type="text" name="description" class="input" maxlength="500" value="{{.DashboardDescription}}" {{if index .FieldErrors "description"}}aria-invalid="true" aria-describedby="dashboard-description-error"{{end}}>
+      {{with index .FieldErrors "description"}}<p id="dashboard-description-error" class="field-error" role="alert">{{.}}</p>{{end}}
+    </div>
+    <div class="field field-full">
+      <label for="dashboard-layout" class="field-label">{{t .Locale "dashboard.customLayout"}}</label>
+      <textarea id="dashboard-layout" name="layout" class="textarea" dir="ltr" spellcheck="false" {{if index .FieldErrors "layout"}}aria-invalid="true" aria-describedby="dashboard-layout-error"{{end}}>{{.LayoutJSON}}</textarea>
+      {{with index .FieldErrors "layout"}}<p id="dashboard-layout-error" class="field-error" role="alert">{{.}}</p>{{end}}
+    </div>
+    <div class="field-full form-actions">
+      <button type="submit" class="btn-primary">{{t .Locale "dashboard.saveLayout"}}</button>
+    </div>
+  </form>
+</section>
+{{end}}

@@ -1,0 +1,177 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{.Team.Team.Name}}</h1>
+    <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;margin-block-start:0.35rem;">
+      {{if eq .Team.Source "oidc"}}
+        <span class="status-pill oidc">{{t .Locale "teams.sourceOidc"}}</span>
+      {{else}}
+        <span class="status-pill local">{{t .Locale "teams.sourceLocal"}}</span>
+      {{end}}
+      <span class="role-pill">{{.Team.Role}}</span>
+      {{if .Team.Team.OIDCGroup}}
+        <span class="tag-chip"><bdi dir="ltr">{{.Team.Team.OIDCGroup}}</bdi></span>
+      {{end}}
+    </div>
+  </div>
+  <a href="/teams" class="btn-outline">{{t .Locale "nav.teams"}}</a>
+</div>
+
+{{if .ErrorMessage}}
+  <div class="alert alert-error" role="alert">{{.ErrorMessage}}</div>
+{{end}}
+{{if .FlashMessage}}
+  <div class="alert alert-success" role="status">{{.FlashMessage}}</div>
+{{end}}
+
+{{if .CanManage}}
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "nav.settings"}}</span></h2>
+    <span class="tag-chip">{{t .Locale "teams.accessCode"}}: <bdi dir="ltr">{{.Team.Team.AccessCode}}</bdi></span>
+  </div>
+  <form method="post" action="/teams/{{.Team.Team.ID}}/update" class="form-inline">
+    <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+    <label class="field" style="flex:1 1 220px;">
+      <span class="field-label">{{t .Locale "teams.name"}}</span>
+      <input type="text" name="name" class="input" required maxlength="120" value="{{.Team.Team.Name}}">
+    </label>
+    <label class="checkbox-row" style="min-height:38px;">
+      <input type="checkbox" name="regenerateAccessCode" value="true">
+      <span>{{t .Locale "teams.rotateCode"}}</span>
+    </label>
+    <button type="submit" class="btn-primary">{{t .Locale "common.save"}}</button>
+  </form>
+</section>
+{{end}}
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "teams.members"}}</span></h2>
+  </div>
+
+  {{if .CanManage}}
+  <form method="post" action="/teams/{{.Team.Team.ID}}/members" class="form-inline" style="margin-block-end:1rem;">
+    <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+    <label class="field" style="flex:1 1 220px;">
+      <span class="field-label">User ID (UUID)</span>
+      <input type="text" name="userId" class="input" required dir="ltr" placeholder="00000000-0000-0000-0000-000000000000">
+    </label>
+    <label class="field" style="flex:0 1 180px;">
+      <span class="field-label">{{t .Locale "teams.role"}}</span>
+      <select name="role" class="select">
+        <option value="team-member">team-member</option>
+        <option value="team-manager">team-manager</option>
+        <option value="team-view-only">team-view-only</option>
+        {{if or .IsAdmin (eq .Team.Role "team-owner")}}
+          <option value="team-owner">team-owner</option>
+        {{end}}
+      </select>
+    </label>
+    <button type="submit" class="btn-outline">{{t .Locale "teams.addMember"}}</button>
+  </form>
+  {{end}}
+
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{{t .Locale "teams.username"}}</th>
+          <th>{{t .Locale "profile.displayName"}}</th>
+          <th>{{t .Locale "profile.email"}}</th>
+          <th>{{t .Locale "teams.role"}}</th>
+          <th class="num-col">{{t .Locale "common.actions"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Members}}
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;">
+              <bdi dir="ltr">{{.Username}}</bdi>
+              {{if eq .Source "oidc"}}
+                <span class="status-pill oidc">{{t $.Locale "teams.sourceOidc"}}</span>
+              {{else}}
+                <span class="status-pill local">{{t $.Locale "teams.sourceLocal"}}</span>
+              {{end}}
+            </div>
+          </td>
+          <td>{{.DisplayName}}</td>
+          <td><bdi dir="ltr">{{.Email}}</bdi></td>
+          <td>
+            {{if $.CanManage}}
+              <form method="post" action="/teams/{{$.Team.Team.ID}}/members/role" class="form-inline" style="gap:0.35rem;">
+                <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+                <input type="hidden" name="userId" value="{{.UserID}}">
+                <select name="role" class="select" style="width:auto;min-height:32px;padding-block:0.2rem;">
+                  <option value="team-owner" {{if eq .Role "team-owner"}}selected{{end}}>team-owner</option>
+                  <option value="team-manager" {{if eq .Role "team-manager"}}selected{{end}}>team-manager</option>
+                  <option value="team-member" {{if eq .Role "team-member"}}selected{{end}}>team-member</option>
+                  <option value="team-view-only" {{if eq .Role "team-view-only"}}selected{{end}}>team-view-only</option>
+                </select>
+                <button type="submit" class="btn-outline" style="min-height:32px;">{{t $.Locale "common.save"}}</button>
+              </form>
+            {{else}}
+              <span class="role-pill">{{.Role}}</span>
+            {{end}}
+          </td>
+          <td class="num-col">
+            {{if or $.CanManage (eq .UserID $.User.ID)}}
+              <form method="post" action="/teams/{{$.Team.Team.ID}}/members/remove" style="display:inline;">
+                <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+                <input type="hidden" name="userId" value="{{.UserID}}">
+                <button type="submit" class="btn-danger" style="min-height:32px;">
+                  {{if eq .UserID $.User.ID}}{{t $.Locale "teams.leave"}}{{else}}{{t $.Locale "teams.remove"}}{{end}}
+                </button>
+              </form>
+            {{end}}
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "websites.title"}}</span></h2>
+  </div>
+  {{if .TeamWebsites}}
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{t .Locale "websites.domain"}}</th>
+            <th>{{t .Locale "websites.name"}}</th>
+            <th class="num-col">{{t .Locale "common.actions"}}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .TeamWebsites}}
+          <tr>
+            <td><bdi dir="ltr">{{.Domain}}</bdi></td>
+            <td>{{.Name}}</td>
+            <td class="num-col"><a href="/websites/{{.ID}}" class="btn-outline">{{t $.Locale "websites.open"}}</a></td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  {{else}}
+    <div class="empty-state">{{t .Locale "websites.empty"}}</div>
+  {{end}}
+</section>
+
+{{if .CanDelete}}
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">{{t .Locale "teams.delete"}}</h2>
+  </div>
+  <form method="post" action="/teams/{{.Team.Team.ID}}/delete" data-confirm="{{t .Locale "teams.delete"}}?">
+    <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+    <button type="submit" class="btn-danger">{{t .Locale "teams.delete"}}</button>
+  </form>
+</section>
+{{end}}
+{{end}}

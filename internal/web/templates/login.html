@@ -1,0 +1,39 @@
+{{define "content"}}
+<section class="bare-card" aria-labelledby="loginTitle">
+  <div class="brand-mark">
+    <div class="brand-icon" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"/>
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+        <path d="M12 12l5.5-5.5"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <span class="brand-name">{{t .Locale "app.name"}}</span>
+      <span class="brand-sub">{{t .Locale "app.tagline"}}</span>
+    </div>
+  </div>
+
+  <div>
+    <h1 id="loginTitle" class="view-title">{{t .Locale "login.title"}}</h1>
+    <p class="view-subtitle">{{t .Locale "login.subtitle"}}</p>
+  </div>
+
+  {{if .ErrorBanner}}
+    <div class="alert alert-error" role="alert">{{.ErrorBanner}}</div>
+  {{else if not .OIDCReady}}
+    <div class="alert alert-warning" role="status">{{t .Locale "login.errorUnconfigured"}}</div>
+  {{end}}
+
+  <a href="/auth/oidc/login" class="btn-primary login-cta">{{t .Locale "login.ssoButton"}}</a>
+
+  <p class="bare-note">{{t .Locale "login.oidcOnlyNote"}}</p>
+
+  <div class="locale-bar" role="group" aria-label="{{t .Locale "profile.locale"}}">
+    <a href="/login?lang=en-US" class="locale-btn" lang="en-US" hreflang="en-US" {{if eq .Locale "en-US"}}aria-current="true"{{end}}><bdi dir="ltr">en-US</bdi></a>
+    <a href="/login?lang=ja-JP" class="locale-btn" lang="ja-JP" hreflang="ja-JP" {{if eq .Locale "ja-JP"}}aria-current="true"{{end}}>日本語</a>
+    <a href="/login?lang=he-IL" class="locale-btn" lang="he-IL" hreflang="he-IL" {{if eq .Locale "he-IL"}}aria-current="true"{{end}}>עברית</a>
+  </div>
+</section>
+{{end}}

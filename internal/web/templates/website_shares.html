@@ -1,0 +1,131 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{t .Locale "shares.title"}}</h1>
+    <p class="view-subtitle"><bdi dir="ltr">{{.Website.Domain}}</bdi> · {{t .Locale "shares.subtitle"}}</p>
+  </div>
+  <div class="header-end">
+    <span class="ws-pill {{.Item.WorkspaceKey}}">{{.Item.WorkspaceName}}</span>
+    <span class="role-pill {{if .Item.ViewOnly}}view-only{{end}}">{{t .Locale "websites.role"}}: {{.Item.RoleLabel}}</span>
+  </div>
+</div>
+
+<nav class="view-tabs-strip" aria-label="{{t .Locale "tabs.shares"}}">
+  {{range .SubTabs}}
+    <a href="{{.Href}}" class="view-tab-btn" {{if .Active}}aria-current="page"{{end}}>{{.Label}}</a>
+  {{end}}
+</nav>
+
+{{if .FlashMessage}}
+  <div class="alert alert-success" role="status">{{.FlashMessage}}</div>
+{{end}}
+{{if .ErrorMessage}}
+  <div class="alert alert-error" role="alert">{{.ErrorMessage}}</div>
+{{end}}
+
+{{if .Item.CanManage}}
+<section class="card" aria-labelledby="createWebsiteShareHeading">
+  <div class="card-header">
+    <h2 id="createWebsiteShareHeading" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "shares.create"}}</span></h2>
+  </div>
+  <form method="post" action="/websites/{{.Website.ID}}/shares" class="form-grid">
+    <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+    <div class="field">
+      <label for="website-share-name" class="field-label">{{t .Locale "shares.name"}}</label>
+      <input id="website-share-name" type="text" name="name" class="input" required maxlength="120" value="{{.FormName}}" placeholder="{{t .Locale "shares.namePlaceholder"}}" {{if index .FieldErrors "name"}}aria-invalid="true" aria-describedby="website-share-name-error"{{end}}>
+      {{with index .FieldErrors "name"}}<p id="website-share-name-error" class="field-error" role="alert">{{.}}</p>{{end}}
+    </div>
+    <div class="field">
+      <label for="website-share-slug" class="field-label">{{t .Locale "shares.slug"}}</label>
+      <input id="website-share-slug" type="text" name="slug" class="input" maxlength="100" dir="ltr" value="{{.FormSlug}}" placeholder="{{t .Locale "shares.slugPlaceholder"}}" {{if index .FieldErrors "slug"}}aria-invalid="true" aria-describedby="website-share-slug-error"{{end}}>
+      {{with index .FieldErrors "slug"}}<p id="website-share-slug-error" class="field-error" role="alert">{{.}}</p>{{end}}
+    </div>
+    <div class="field">
+      <label for="website-share-theme" class="field-label">{{t .Locale "shares.theme"}}</label>
+      <select id="website-share-theme" name="theme" class="select" {{if index .FieldErrors "theme"}}aria-invalid="true" aria-describedby="website-share-theme-error"{{end}}>
+        <option value="" {{if eq .FormTheme ""}}selected{{end}}>{{t .Locale "shares.themeAuto"}}</option>
+        <option value="dark" {{if eq .FormTheme "dark"}}selected{{end}}>{{t .Locale "shares.themeDark"}}</option>
+        <option value="light" {{if eq .FormTheme "light"}}selected{{end}}>{{t .Locale "shares.themeLight"}}</option>
+      </select>
+      {{with index .FieldErrors "theme"}}<p id="website-share-theme-error" class="field-error" role="alert">{{.}}</p>{{end}}
+    </div>
+    <fieldset class="field checkbox-fieldset">
+      <legend class="sr-only">{{t .Locale "shares.allowFilter"}}</legend>
+      <label class="checkbox-row">
+        <input type="checkbox" name="allowFilter" value="true" {{if .FormAllowFilter}}checked{{end}}>
+        <span>{{t .Locale "shares.allowFilter"}}</span>
+      </label>
+    </fieldset>
+    <fieldset class="field field-full checkbox-fieldset" {{if index .FieldErrors "sections"}}aria-invalid="true" aria-describedby="website-share-sections-error"{{end}}>
+      <legend class="field-label">{{t .Locale "shares.sections"}}</legend>
+      <div class="share-sections-grid">
+        {{range .SectionOptions}}
+          <label class="checkbox-row">
+            <input type="checkbox" name="sections" value="{{.Key}}" {{if .Checked}}checked{{end}}>
+            <span>{{.Label}}</span>
+          </label>
+        {{end}}
+      </div>
+      {{with index .FieldErrors "sections"}}<p id="website-share-sections-error" class="field-error" role="alert">{{.}}</p>{{end}}
+    </fieldset>
+    <div class="field-full form-actions">
+      <button type="submit" class="btn-primary">{{t .Locale "shares.create"}}</button>
+    </div>
+  </form>
+</section>
+{{end}}
+
+<section class="card" aria-labelledby="websiteSharesListHeading">
+  <div class="card-header">
+    <h2 id="websiteSharesListHeading" class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "shares.title"}}</span></h2>
+    <span class="nav-badge num"><bdi dir="ltr">{{len .Shares}}</bdi></span>
+  </div>
+  {{if .Shares}}
+    <div class="table-scroll">
+      <table class="data-table" aria-labelledby="websiteSharesListHeading">
+        <thead>
+          <tr>
+            <th scope="col">{{t .Locale "shares.name"}}</th>
+            <th scope="col">{{t .Locale "shares.publicUrl"}}</th>
+            <th scope="col">{{t .Locale "shares.theme"}}</th>
+            <th scope="col">{{t .Locale "shares.sections"}}</th>
+            {{if .Item.CanManage}}<th scope="col" class="num-col">{{t .Locale "common.actions"}}</th>{{end}}
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Shares}}
+            <tr>
+              <td class="cell-strong">{{.Share.Name}}</td>
+              <td>
+                <div class="snippet-row">
+                  <a href="/share/{{.Share.Slug}}" class="snippet-code"><bdi dir="ltr">{{.PublicURL}}</bdi></a>
+                  <button type="button" class="btn-outline" data-copy-target="siteShareUrl-{{.Share.ID}}" data-copied-label="{{t $.Locale "websites.copied"}}">{{t $.Locale "shares.copyUrl"}}</button>
+                  <span id="siteShareUrl-{{.Share.ID}}" hidden><bdi dir="ltr">{{.PublicURL}}</bdi></span>
+                </div>
+              </td>
+              <td><span class="role-pill">{{.ThemeLabel}}</span></td>
+              <td>
+                <div class="tag-list">
+                  {{range .SectionLabels}}
+                    <span class="tag-chip">{{.}}</span>
+                  {{end}}
+                </div>
+              </td>
+              {{if $.Item.CanManage}}
+                <td class="num-col">
+                  <form method="post" action="/websites/{{$.Website.ID}}/shares/{{.Share.ID}}/delete" data-confirm="{{t $.Locale "shares.confirmDelete"}}">
+                    <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+                    <button type="submit" class="btn-danger">{{t $.Locale "shares.delete"}}</button>
+                  </form>
+                </td>
+              {{end}}
+            </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  {{else}}
+    <div class="empty-state">{{t .Locale "shares.empty"}}</div>
+  {{end}}
+</section>
+{{end}}

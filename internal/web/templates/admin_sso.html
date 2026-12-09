@@ -1,0 +1,170 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{t .Locale "admin.sso.title"}}</h1>
+    <p class="view-subtitle">{{t .Locale "admin.sso.subtitle"}}</p>
+  </div>
+</div>
+
+{{if .Saved}}
+  <div class="alert alert-success" role="status">{{t .Locale "admin.sso.saved"}}</div>
+{{end}}
+{{if .ErrorMessage}}
+  <div class="alert alert-error" role="alert">{{.ErrorMessage}}</div>
+{{end}}
+
+<div class="alert alert-info" role="note">{{t .Locale "admin.sso.envOverrideNote"}}</div>
+
+<form method="post" action="/admin/sso" style="display:flex;flex-direction:column;gap:1rem;">
+  <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>OIDC Provider</span></h2>
+    </div>
+    <div class="form-grid">
+      <div class="field field-full">
+        <span class="field-label">{{t .Locale "admin.sso.redirectUri"}}</span>
+        <div class="kv-item">
+          <span class="kv-val"><bdi dir="ltr">{{.Settings.RedirectURL}}</bdi></span>
+        </div>
+      </div>
+
+      <label class="field">
+        <span class="field-label">
+          <span>{{t .Locale "admin.sso.issuer"}}</span>
+          {{if hasEnv .Settings.FromEnv "issuer"}}<span class="env-badge">ENV</span>{{end}}
+        </span>
+        <input type="url" name="issuer" class="input" dir="ltr" value="{{.Settings.Issuer}}" {{if hasEnv .Settings.FromEnv "issuer"}}disabled{{end}}>
+      </label>
+
+      <label class="field">
+        <span class="field-label">
+          <span>{{t .Locale "admin.sso.clientId"}}</span>
+          {{if hasEnv .Settings.FromEnv "clientId"}}<span class="env-badge">ENV</span>{{end}}
+        </span>
+        <input type="text" name="clientId" class="input" dir="ltr" value="{{.Settings.ClientID}}" {{if hasEnv .Settings.FromEnv "clientId"}}disabled{{end}}>
+      </label>
+
+      <label class="field">
+        <span class="field-label">
+          <span>{{t .Locale "admin.sso.clientSecret"}}</span>
+          {{if hasEnv .Settings.FromEnv "clientSecret"}}<span class="env-badge">ENV</span>{{end}}
+        </span>
+        <input type="password" name="clientSecret" class="input" dir="ltr" autocomplete="new-password" placeholder="{{if .Settings.HasSecret}}••••••••••••{{end}}" {{if hasEnv .Settings.FromEnv "clientSecret"}}disabled{{end}}>
+        <span class="field-hint">{{t .Locale "admin.sso.clientSecretHelp"}}</span>
+      </label>
+
+      <label class="field">
+        <span class="field-label">
+          <span>{{t .Locale "admin.sso.scopes"}}</span>
+          {{if hasEnv .Settings.FromEnv "scopes"}}<span class="env-badge">ENV</span>{{end}}
+        </span>
+        <input type="text" name="scopes" class="input" dir="ltr" value="{{.Settings.Scopes}}" {{if hasEnv .Settings.FromEnv "scopes"}}disabled{{end}}>
+      </label>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "admin.sso.claimsHeading"}}</span></h2>
+    </div>
+    <div class="form-grid">
+      <label class="field">
+        <span class="field-label">
+          <span>{{t .Locale "admin.sso.emailClaim"}}</span>
+          {{if hasEnv .Settings.FromEnv "emailClaim"}}<span class="env-badge">ENV</span>{{end}}
+        </span>
+        <input type="text" name="emailClaim" class="input" dir="ltr" value="{{.Settings.EmailClaim}}" {{if hasEnv .Settings.FromEnv "emailClaim"}}disabled{{end}}>
+      </label>
+
+      <label class="field">
+        <span class="field-label">
+          <span>{{t .Locale "admin.sso.nameClaim"}}</span>
+          {{if hasEnv .Settings.FromEnv "nameClaim"}}<span class="env-badge">ENV</span>{{end}}
+        </span>
+        <input type="text" name="nameClaim" class="input" dir="ltr" value="{{.Settings.NameClaim}}" {{if hasEnv .Settings.FromEnv "nameClaim"}}disabled{{end}}>
+      </label>
+
+      <label class="field">
+        <span class="field-label">
+          <span>{{t .Locale "admin.sso.usernameClaim"}}</span>
+          {{if hasEnv .Settings.FromEnv "usernameClaim"}}<span class="env-badge">ENV</span>{{end}}
+        </span>
+        <input type="text" name="usernameClaim" class="input" dir="ltr" value="{{.Settings.UsernameClaim}}" {{if hasEnv .Settings.FromEnv "usernameClaim"}}disabled{{end}}>
+      </label>
+
+      <label class="field">
+        <span class="field-label">
+          <span>{{t .Locale "admin.sso.groupsClaim"}}</span>
+          {{if hasEnv .Settings.FromEnv "groupsClaim"}}<span class="env-badge">ENV</span>{{end}}
+        </span>
+        <input type="text" name="groupsClaim" class="input" dir="ltr" value="{{.Settings.GroupsClaim}}" {{if hasEnv .Settings.FromEnv "groupsClaim"}}disabled{{end}}>
+      </label>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "admin.sso.groupsHeading"}}</span></h2>
+    </div>
+    <p class="view-subtitle" style="margin-block-end:0.85rem;">{{t .Locale "admin.sso.groupsHelp"}}</p>
+    <div class="form-grid">
+      <label class="field">
+        <span class="field-label">
+          <span>{{t .Locale "admin.sso.adminGroup"}}</span>
+          {{if hasEnv .Settings.FromEnv "adminGroup"}}<span class="env-badge">ENV</span>{{end}}
+        </span>
+        <input type="text" name="adminGroup" class="input" dir="ltr" value="{{.Settings.AdminGroup}}" {{if hasEnv .Settings.FromEnv "adminGroup"}}disabled{{end}}>
+      </label>
+
+      <label class="field">
+        <span class="field-label">
+          <span>{{t .Locale "admin.sso.userGroup"}}</span>
+          {{if hasEnv .Settings.FromEnv "userGroup"}}<span class="env-badge">ENV</span>{{end}}
+        </span>
+        <input type="text" name="userGroup" class="input" dir="ltr" value="{{.Settings.UserGroup}}" {{if hasEnv .Settings.FromEnv "userGroup"}}disabled{{end}}>
+      </label>
+
+      <label class="field">
+        <span class="field-label">
+          <span>{{t .Locale "admin.sso.viewerGroup"}}</span>
+          {{if hasEnv .Settings.FromEnv "viewerGroup"}}<span class="env-badge">ENV</span>{{end}}
+        </span>
+        <input type="text" name="viewerGroup" class="input" dir="ltr" value="{{.Settings.ViewerGroup}}" {{if hasEnv .Settings.FromEnv "viewerGroup"}}disabled{{end}}>
+      </label>
+
+      <label class="field">
+        <span class="field-label">
+          <span>{{t .Locale "admin.sso.teamPrefix"}}</span>
+          {{if hasEnv .Settings.FromEnv "teamPrefix"}}<span class="env-badge">ENV</span>{{end}}
+        </span>
+        <input type="text" name="teamPrefix" class="input" dir="ltr" value="{{.Settings.TeamPrefix}}" {{if hasEnv .Settings.FromEnv "teamPrefix"}}disabled{{end}}>
+      </label>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "admin.sso.policyHeading"}}</span></h2>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:0.7rem;">
+      <label class="checkbox-row">
+        <input type="checkbox" name="requireGroup" value="true" {{if .Settings.RequireGroup}}checked{{end}} {{if hasEnv .Settings.FromEnv "requireGroup"}}disabled{{end}}>
+        <span>{{t .Locale "admin.sso.requireGroup"}}</span>
+        {{if hasEnv .Settings.FromEnv "requireGroup"}}<span class="env-badge">ENV</span>{{end}}
+      </label>
+
+      <label class="checkbox-row">
+        <input type="checkbox" name="autoProvision" value="true" {{if .Settings.AutoProvision}}checked{{end}} {{if hasEnv .Settings.FromEnv "autoProvision"}}disabled{{end}}>
+        <span>{{t .Locale "admin.sso.autoProvision"}}</span>
+        {{if hasEnv .Settings.FromEnv "autoProvision"}}<span class="env-badge">ENV</span>{{end}}
+      </label>
+    </div>
+
+    <div class="form-actions" style="margin-block-start:1rem;">
+      <button type="submit" class="btn-primary">{{t .Locale "admin.sso.save"}}</button>
+    </div>
+  </section>
+</form>
+{{end}}

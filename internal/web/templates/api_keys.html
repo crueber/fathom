@@ -1,0 +1,77 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{t .Locale "keys.title"}}</h1>
+    <p class="view-subtitle">{{t .Locale "keys.subtitle"}}</p>
+  </div>
+</div>
+
+{{if .NewRawKey}}
+  <div class="alert alert-success" role="status">
+    <strong>{{t .Locale "keys.createdNotice"}}</strong>
+    <div class="key-reveal-row">
+      <code id="newApiKeyValue" class="key-reveal-code"><bdi dir="ltr">{{.NewRawKey}}</bdi></code>
+      <button type="button" class="btn-outline" data-copy-target="newApiKeyValue" data-copied-label="✓">Copy</button>
+    </div>
+  </div>
+{{end}}
+{{if .ErrorMessage}}
+  <div class="alert alert-error" role="alert">{{.ErrorMessage}}</div>
+{{end}}
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "keys.create"}}</span></h2>
+  </div>
+  <form method="post" action="/settings/api-keys" class="form-inline">
+    <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+    <label class="field" style="flex:1 1 240px;">
+      <span class="field-label">{{t .Locale "keys.name"}}</span>
+      <input type="text" name="name" class="input" required maxlength="100" placeholder="CI / Automation">
+    </label>
+    <button type="submit" class="btn-primary">{{t .Locale "keys.create"}}</button>
+  </form>
+</section>
+
+<section class="card">
+  {{if .Keys}}
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{t .Locale "keys.name"}}</th>
+            <th>{{t .Locale "keys.prefix"}}</th>
+            <th>{{t .Locale "common.created"}}</th>
+            <th>{{t .Locale "keys.lastUsed"}}</th>
+            <th class="num-col">{{t .Locale "common.actions"}}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Keys}}
+          <tr>
+            <td style="font-weight:650;">{{.Name}}</td>
+            <td><code class="tag-chip"><bdi dir="ltr">{{.KeyPrefix}}</bdi></code></td>
+            <td class="num"><bdi dir="ltr">{{fmtTime .CreatedAt}}</bdi></td>
+            <td class="num">
+              {{if .LastUsedAt}}
+                <bdi dir="ltr">{{fmtTimePtr .LastUsedAt}}</bdi>
+              {{else}}
+                {{t $.Locale "keys.never"}}
+              {{end}}
+            </td>
+            <td class="num-col">
+              <form method="post" action="/settings/api-keys/{{.ID}}/delete" style="display:inline;">
+                <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+                <button type="submit" class="btn-danger" style="min-height:32px;">{{t $.Locale "keys.revoke"}}</button>
+              </form>
+            </td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  {{else}}
+    <div class="empty-state">{{t .Locale "keys.empty"}}</div>
+  {{end}}
+</section>
+{{end}}

@@ -1,0 +1,87 @@
+{{define "content"}}
+<div class="view-heading">
+  <div>
+    <h1 class="view-title">{{t .Locale "profile.title"}}</h1>
+  </div>
+</div>
+
+{{if .Saved}}
+  <div class="alert alert-success" role="status">{{t .Locale "profile.saved"}}</div>
+{{end}}
+{{if .ErrorMessage}}
+  <div class="alert alert-error" role="alert">{{.ErrorMessage}}</div>
+{{end}}
+
+<div class="two-col-grid">
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "profile.title"}}</span></h2>
+    </div>
+    <form method="post" action="/settings/profile" class="form-grid">
+      <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
+      <label class="field field-full">
+        <span class="field-label">{{t .Locale "profile.displayName"}}</span>
+        <input type="text" name="displayName" class="input" required maxlength="120" value="{{.User.DisplayName}}">
+      </label>
+
+      <label class="field">
+        <span class="field-label">{{t .Locale "profile.locale"}}</span>
+        <select name="locale" class="select">
+          <option value="en-US" {{if eq .User.Locale "en-US"}}selected{{end}}>English (en-US)</option>
+          <option value="ja-JP" {{if eq .User.Locale "ja-JP"}}selected{{end}}>日本語 (ja-JP)</option>
+          <option value="he-IL" {{if eq .User.Locale "he-IL"}}selected{{end}}>עברית (he-IL)</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span class="field-label">{{t .Locale "profile.theme"}}</span>
+        <select name="theme" class="select">
+          <option value="dark" {{if eq .User.Theme "dark"}}selected{{end}}>{{t .Locale "profile.themeDark"}}</option>
+          <option value="light" {{if eq .User.Theme "light"}}selected{{end}}>{{t .Locale "profile.themeLight"}}</option>
+        </select>
+      </label>
+
+      <div class="form-actions field-full">
+        <button type="submit" class="btn-primary">{{t .Locale "profile.save"}}</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title"><span class="card-title-accent" aria-hidden="true"></span><span>{{t .Locale "profile.oidcIdentity"}}</span></h2>
+      <span class="role-pill">{{.User.Role}}</span>
+    </div>
+    <div class="kv-grid">
+      <div class="kv-item">
+        <span class="kv-key">{{t .Locale "profile.issuer"}}</span>
+        <span class="kv-val"><bdi dir="ltr">{{.User.OIDCIssuer}}</bdi></span>
+      </div>
+      <div class="kv-item">
+        <span class="kv-key">{{t .Locale "profile.subject"}}</span>
+        <span class="kv-val"><bdi dir="ltr">{{.User.OIDCSubject}}</bdi></span>
+      </div>
+      <div class="kv-item">
+        <span class="kv-key">{{t .Locale "teams.username"}}</span>
+        <span class="kv-val"><bdi dir="ltr">{{.User.Username}}</bdi></span>
+      </div>
+      <div class="kv-item">
+        <span class="kv-key">{{t .Locale "profile.email"}}</span>
+        <span class="kv-val"><bdi dir="ltr">{{.User.Email}}</bdi></span>
+      </div>
+      <div class="kv-item" style="grid-column:1/-1;">
+        <span class="kv-key">{{t .Locale "profile.groups"}}</span>
+        <div class="tag-list">
+          {{if .User.OIDCGroups}}
+            {{range .User.OIDCGroups}}
+              <span class="tag-chip"><bdi dir="ltr">{{.}}</bdi></span>
+            {{end}}
+          {{else}}
+            <span style="color:var(--text-dim);">—</span>
+          {{end}}
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{{end}}
