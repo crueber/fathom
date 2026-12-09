@@ -47,7 +47,7 @@ web app, a marketing site, a docs site, a storefront, a dashboard, an Electron r
 
 7. [x] **Meta titles and descriptions.** Verified (owner-approved non-indexable app) — nothing in Fathom is indexable: `internal/web/templates/base.html` emits unconditional `<meta name="robots" content="noindex, nofollow">` on every page, `internal/server/server.go` sends `X-Robots-Tag: noindex, nofollow` globally, and `GET /robots.txt` serves `Disallow: /`, while each page renders a clean localized `<title>{{.Title}} — {{t .Locale "app.name"}}</title>`.
 
-8. [x] **Social preview image.** Verified (owner approved) — `N/A` for the non-indexable app itself; repository social preview shipped at `docs/social-preview.png` (`1200x630` PNG, `136,482` bytes / `133.3 KiB` `< 300 KB`) and referenced in `README.md`.
+8. [x] **Social preview image.** Verified (owner approved) — `N/A` for the non-indexable app itself; repository social preview shipped at `docs/social-preview.png` (`1200x630` PNG, `136,379` bytes / `133.2 KiB` `< 300 KB`) and referenced in `README.md`.
 
 9. [x] **Favicon.** Verified in codebase (`internal/web/static/favicon.svg`, `internal/web/web.go`, `internal/web/templates/base.html`, `internal/web/phase7_test.go`, `internal/server/server_test.go`): self-hosted Observatory geometric gold-on-obsidian SVG icon (`#e0b05c` on `#0a0e18`) is linked in `base.html` `<head>` via `<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">` and served at both `/favicon.svg` (`Cache-Control: public, max-age=86400`) and `/static/favicon.svg` (`Cache-Control: public, max-age=3600`). Evergreen browsers render SVG favicons directly; raster `.ico`/`.png`/manifest files are not shipped.
 
