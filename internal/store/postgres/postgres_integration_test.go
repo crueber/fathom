@@ -202,6 +202,42 @@ func TestPostgresStoreIntegration(t *testing.T) {
 	if okCount != 1 || conflictCount != 1 {
 		t.Fatalf("expected exactly 1 success and 1 ErrConflict on concurrent last-owner demotion, got ok=%d conflict=%d", okCount, conflictCount)
 	}
+
+	// SearchUsersForTeam matches active non-members by display_name/username/email, escapes LIKE wildcards, and respects limit.
+	uSearch := domain.User{
+		ID: uuid.New(), OIDCIssuer: "https://id.example.com", OIDCSubject: "pg-search-" + uuid.NewString()[:8],
+		Username: "search_target", Email: "100%_real@example.com", DisplayName: "Target Searcher",
+		Role: domain.RoleUser, Locale: "en-US", Theme: "dark", IsActive: true, CreatedAt: now, UpdatedAt: now,
+	}
+	if err := st.CreateUser(ctx, uSearch); err != nil {
+		t.Fatalf("CreateUser(uSearch) failed: %v", err)
+	}
+	defer func() { _ = st.DeleteUser(ctx, uSearch.ID) }()
+
+	uInactive := domain.User{
+		ID: uuid.New(), OIDCIssuer: "https://id.example.com", OIDCSubject: "pg-inact-" + uuid.NewString()[:8],
+		Username: "search_inactive", Email: "search_inactive@example.com", DisplayName: "Inactive Searcher",
+		Role: domain.RoleUser, Locale: "en-US", Theme: "dark", IsActive: false, CreatedAt: now, UpdatedAt: now,
+	}
+	if err := st.CreateUser(ctx, uInactive); err != nil {
+		t.Fatalf("CreateUser(uInactive) failed: %v", err)
+	}
+	defer func() { _ = st.DeleteUser(ctx, uInactive.ID) }()
+
+	found, err := st.SearchUsersForTeam(ctx, raceTeam.ID, "100%_", 10)
+	if err != nil {
+		t.Fatalf("SearchUsersForTeam(100%%_) failed: %v", err)
+	}
+	if len(found) != 1 || found[0].ID != uSearch.ID {
+		t.Fatalf("SearchUsersForTeam(100%%_) = %+v, want [%s]", found, uSearch.ID)
+	}
+	foundByName, err := st.SearchUsersForTeam(ctx, raceTeam.ID, "searcher", 10)
+	if err != nil {
+		t.Fatalf("SearchUsersForTeam(searcher) failed: %v", err)
+	}
+	if len(foundByName) != 1 || foundByName[0].ID != uSearch.ID {
+		t.Fatalf("SearchUsersForTeam(searcher) = %+v, want [%s] (excluding inactive & existing members)", foundByName, uSearch.ID)
+	}
 }
 
 func TestPostgresPoolTimeoutRuntimeParams(t *testing.T) {

@@ -28,6 +28,7 @@ type MetadataStore interface {
 	GetUserByOIDC(ctx context.Context, issuer, subject string) (domain.User, error)
 	GetUserByUsername(ctx context.Context, username string) (domain.User, error)
 	ListUsers(ctx context.Context) ([]domain.User, error)
+	SearchUsersForTeam(ctx context.Context, teamID uuid.UUID, query string, limit int) ([]domain.User, error)
 	UpdateUserLogin(ctx context.Context, user domain.User) error
 	UpdateUserProfile(ctx context.Context, id uuid.UUID, displayName, locale, theme string, updatedAt time.Time) error
 	UpdateUserActive(ctx context.Context, id uuid.UUID, active bool, updatedAt time.Time) error

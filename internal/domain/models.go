@@ -140,6 +140,14 @@ type TeamMember struct {
 	UpdatedAt   time.Time
 }
 
+// TeamMemberCandidate is the minimal public user projection exposed to team managers during member search.
+type TeamMemberCandidate struct {
+	ID          uuid.UUID
+	Username    string
+	Email       string
+	DisplayName string
+}
+
 // Website is a tracked web property owned either by a user or by a team.
 type Website struct {
 	ID              uuid.UUID

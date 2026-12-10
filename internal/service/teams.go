@@ -222,6 +222,116 @@ func (s *Service) AddTeamMember(ctx context.Context, p domain.Principal, teamID,
 	return s.store.GetTeamMember(ctx, teamID, userID)
 }
 
+// SearchTeamMemberCandidates returns active non-member users matching query for team member autocomplete.
+func (s *Service) SearchTeamMemberCandidates(ctx context.Context, p domain.Principal, teamID uuid.UUID, query string, limit int) ([]domain.TeamMemberCandidate, error) {
+	ta, err := s.resolveTeamAccess(ctx, p, teamID)
+	if err != nil {
+		return nil, err
+	}
+	if !ta.canManage {
+		return nil, domain.ErrForbidden
+	}
+	if limit <= 0 {
+		limit = 10
+	} else if limit > 20 {
+		limit = 20
+	}
+	q := domain.TruncateRunes(strings.TrimSpace(query), 120)
+
+	users, err := s.store.SearchUsersForTeam(ctx, teamID, q, limit)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]domain.TeamMemberCandidate, 0, len(users))
+	for _, u := range users {
+		out = append(out, domain.TeamMemberCandidate{
+			ID:          u.ID,
+			Username:    u.Username,
+			Email:       u.Email,
+			DisplayName: u.DisplayName,
+		})
+	}
+	return out, nil
+}
+
+// AddTeamMemberByIdentifier adds a team member either by selected user UUID or by exact email/username/display name.
+func (s *Service) AddTeamMemberByIdentifier(ctx context.Context, p domain.Principal, teamID uuid.UUID, rawUserID, rawIdentifier string, role domain.TeamRole) (domain.TeamMember, error) {
+	ta, err := s.resolveTeamAccess(ctx, p, teamID)
+	if err != nil {
+		return domain.TeamMember{}, err
+	}
+	if !ta.canManage {
+		return domain.TeamMember{}, domain.ErrForbidden
+	}
+	if !role.IsValid() {
+		return domain.TeamMember{}, fmt.Errorf("%w: invalid team role", domain.ErrValidation)
+	}
+	if role == domain.TeamRoleOwner && !IsAdmin(p) && ta.role != domain.TeamRoleOwner {
+		return domain.TeamMember{}, domain.ErrForbidden
+	}
+
+	rawUserID = strings.TrimSpace(rawUserID)
+	if rawUserID != "" {
+		uid, err := uuid.Parse(rawUserID)
+		if err != nil {
+			return domain.TeamMember{}, fmt.Errorf("%w: invalid userId", domain.ErrValidation)
+		}
+		return s.AddTeamMember(ctx, p, teamID, uid, role)
+	}
+
+	ident := domain.TruncateRunes(strings.TrimSpace(rawIdentifier), 160)
+	if ident == "" {
+		return domain.TeamMember{}, fmt.Errorf("%w: member identifier is required", domain.ErrValidation)
+	}
+	if uid, err := uuid.Parse(ident); err == nil {
+		return s.AddTeamMember(ctx, p, teamID, uid, role)
+	}
+
+	existingMembers, err := s.store.ListTeamMembers(ctx, teamID)
+	if err != nil {
+		return domain.TeamMember{}, err
+	}
+	for _, m := range existingMembers {
+		if (m.Email != "" && strings.EqualFold(m.Email, ident)) ||
+			strings.EqualFold(m.Username, ident) ||
+			(m.DisplayName != "" && strings.EqualFold(m.DisplayName, ident)) {
+			return domain.TeamMember{}, domain.ErrConflict
+		}
+	}
+
+	candidates, err := s.store.SearchUsersForTeam(ctx, teamID, ident, 20)
+	if err != nil {
+		return domain.TeamMember{}, err
+	}
+
+	matchers := []func(domain.User) bool{
+		func(u domain.User) bool { return u.Email != "" && strings.EqualFold(u.Email, ident) },
+		func(u domain.User) bool { return strings.EqualFold(u.Username, ident) },
+		func(u domain.User) bool { return u.DisplayName != "" && strings.EqualFold(u.DisplayName, ident) },
+	}
+	for _, matchFn := range matchers {
+		var matched domain.User
+		var count int
+		for _, u := range candidates {
+			if matchFn(u) {
+				matched = u
+				count++
+			}
+		}
+		if count == 1 {
+			return s.AddTeamMember(ctx, p, teamID, matched.ID, role)
+		}
+		if count > 1 {
+			return domain.TeamMember{}, fmt.Errorf("%w: ambiguous member identifier", domain.ErrValidation)
+		}
+	}
+
+	if len(candidates) == 0 {
+		return domain.TeamMember{}, domain.ErrNotFound
+	}
+	return domain.TeamMember{}, fmt.Errorf("%w: select a user from suggestions or enter an exact email or username", domain.ErrValidation)
+}
+
 // UpdateTeamMemberRole updates an existing member's team role, enforcing last-owner protection.
 func (s *Service) UpdateTeamMemberRole(ctx context.Context, p domain.Principal, teamID, userID uuid.UUID, role domain.TeamRole) (domain.TeamMember, error) {
 	ta, err := s.resolveTeamAccess(ctx, p, teamID)

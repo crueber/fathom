@@ -1707,4 +1707,201 @@
 
     renderReplayStep(0);
   }
+
+  /* 12. Team Member Invite Autocomplete */
+  var memberAutocompleteRoot = document.querySelector ? document.querySelector(".member-autocomplete[data-member-search-url]") : null;
+  var memberQueryInput = document.getElementById("teamMemberQuery");
+  var memberUserIdInput = document.getElementById("teamMemberUserId");
+  var memberListbox = document.getElementById("teamMemberListbox");
+
+  if (memberAutocompleteRoot && memberQueryInput && memberUserIdInput && memberListbox) {
+    var memberSearchURL = memberAutocompleteRoot.getAttribute("data-member-search-url") || "";
+    var memberEmptyLabel = memberAutocompleteRoot.getAttribute("data-empty-label") || "No matching users found";
+    var memberLoadingLabel = memberAutocompleteRoot.getAttribute("data-loading-label") || "Searching...";
+    var memberErrorLabel = memberAutocompleteRoot.getAttribute("data-error-label") || "Try again";
+    var memberCandidates = [];
+    var activeMemberIdx = -1;
+    var memberDebounceId = 0;
+    var memberReqSeq = 0;
+
+    function formatCandidateDisplay(u) {
+      if (u.displayName && u.email) return u.displayName + " (" + u.email + ")";
+      if (u.displayName && u.username) return u.displayName + " (@" + u.username + ")";
+      if (u.email) return u.email;
+      return u.username || u.id || "";
+    }
+
+    function closeMemberList() {
+      memberListbox.hidden = true;
+      clearChildren(memberListbox);
+      memberCandidates = [];
+      activeMemberIdx = -1;
+      memberQueryInput.setAttribute("aria-expanded", "false");
+      memberQueryInput.setAttribute("aria-activedescendant", "");
+    }
+
+    function updateMemberHighlight() {
+      var btns = memberListbox.querySelectorAll(".member-option-btn");
+      for (var i = 0; i < btns.length; i++) {
+        var isActive = i === activeMemberIdx;
+        btns[i].classList.toggle("kbd-active", isActive);
+        btns[i].setAttribute("aria-selected", isActive ? "true" : "false");
+      }
+      if (activeMemberIdx >= 0 && activeMemberIdx < btns.length) {
+        memberQueryInput.setAttribute("aria-activedescendant", btns[activeMemberIdx].id || "");
+        if (btns[activeMemberIdx].scrollIntoView) {
+          btns[activeMemberIdx].scrollIntoView({ block: "nearest" });
+        }
+      } else {
+        memberQueryInput.setAttribute("aria-activedescendant", "");
+      }
+    }
+
+    function selectMemberCandidate(u) {
+      if (!u) return;
+      memberUserIdInput.value = u.id || "";
+      memberQueryInput.value = formatCandidateDisplay(u);
+      closeMemberList();
+    }
+
+    function showMemberStatus(text) {
+      clearChildren(memberListbox);
+      memberCandidates = [];
+      activeMemberIdx = -1;
+      memberListbox.appendChild(makeEl("div", "member-autocomplete-status", text));
+      memberListbox.hidden = false;
+      memberQueryInput.setAttribute("aria-expanded", "true");
+      memberQueryInput.setAttribute("aria-activedescendant", "");
+    }
+
+    function renderMemberList(users) {
+      clearChildren(memberListbox);
+      memberCandidates = Array.isArray(users) ? users : [];
+      if (!memberCandidates.length) {
+        showMemberStatus(memberEmptyLabel);
+        return;
+      }
+      activeMemberIdx = 0;
+      for (var i = 0; i < memberCandidates.length; i++) {
+        (function (idx, u) {
+          var btn = makeEl("button", "member-option-btn");
+          btn.type = "button";
+          btn.id = "teamMemberOption-" + idx;
+          btn.setAttribute("role", "option");
+          btn.setAttribute("aria-selected", idx === 0 ? "true" : "false");
+
+          var primary = u.displayName || u.username || u.email || u.id || "";
+          btn.appendChild(makeEl("span", "member-option-primary", primary));
+
+          var meta = makeEl("span", "member-option-meta");
+          if (u.username) {
+            meta.appendChild(makeBdi("@" + u.username));
+          }
+          if (u.username && u.email) {
+            meta.appendChild(document.createTextNode(" · "));
+          }
+          if (u.email) {
+            meta.appendChild(makeBdi(u.email));
+          }
+          if (meta.childNodes && meta.childNodes.length > 0) {
+            btn.appendChild(meta);
+          }
+
+          btn.addEventListener("mousedown", function (e) {
+            e.preventDefault();
+          });
+          btn.addEventListener("click", function () {
+            selectMemberCandidate(u);
+          });
+          memberListbox.appendChild(btn);
+        })(i, memberCandidates[i]);
+      }
+      memberListbox.hidden = false;
+      memberQueryInput.setAttribute("aria-expanded", "true");
+      updateMemberHighlight();
+    }
+
+    function fetchMemberCandidates(q) {
+      if (!memberSearchURL || !window.fetch) return;
+      var seq = ++memberReqSeq;
+      if (memberListbox.hidden) {
+        showMemberStatus(memberLoadingLabel);
+      }
+      var sep = memberSearchURL.indexOf("?") === -1 ? "?" : "&";
+      var url = memberSearchURL + sep + "q=" + encodeURIComponent(q || "") + "&limit=10";
+      window.fetch(url, {
+        headers: { "Accept": "application/json" },
+        credentials: "same-origin"
+      }).then(function (resp) {
+        return resp && resp.ok ? resp.json() : null;
+      }).then(function (data) {
+        if (seq !== memberReqSeq) return;
+        if (!data) {
+          showMemberStatus(memberErrorLabel);
+          return;
+        }
+        renderMemberList(data.users);
+      }).catch(function () {
+        if (seq === memberReqSeq) {
+          showMemberStatus(memberErrorLabel);
+        }
+      });
+    }
+
+    function openMembersIfClosed() {
+      if (memberListbox.hidden && !memberUserIdInput.value) {
+        fetchMemberCandidates(memberQueryInput.value.trim());
+      }
+    }
+
+    memberQueryInput.addEventListener("focus", openMembersIfClosed);
+    memberQueryInput.addEventListener("click", openMembersIfClosed);
+
+    memberQueryInput.addEventListener("input", function () {
+      memberUserIdInput.value = "";
+      if (memberDebounceId) {
+        window.clearTimeout(memberDebounceId);
+      }
+      var q = memberQueryInput.value.trim();
+      memberDebounceId = window.setTimeout(function () {
+        fetchMemberCandidates(q);
+      }, 150);
+    });
+
+    memberQueryInput.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (memberListbox.hidden) {
+          fetchMemberCandidates(memberQueryInput.value.trim());
+        } else if (memberCandidates.length) {
+          activeMemberIdx = (activeMemberIdx + 1) % memberCandidates.length;
+          updateMemberHighlight();
+        }
+      } else if (e.key === "ArrowUp") {
+        if (!memberListbox.hidden && memberCandidates.length) {
+          e.preventDefault();
+          activeMemberIdx = activeMemberIdx <= 0 ? memberCandidates.length - 1 : activeMemberIdx - 1;
+          updateMemberHighlight();
+        }
+      } else if (e.key === "Enter") {
+        if (!memberListbox.hidden && activeMemberIdx >= 0 && activeMemberIdx < memberCandidates.length) {
+          e.preventDefault();
+          selectMemberCandidate(memberCandidates[activeMemberIdx]);
+        }
+      } else if (e.key === "Escape") {
+        if (!memberListbox.hidden) {
+          e.preventDefault();
+          closeMemberList();
+        }
+      } else if (e.key === "Tab") {
+        closeMemberList();
+      }
+    });
+
+    document.addEventListener("click", function (e) {
+      if (memberAutocompleteRoot && !memberAutocompleteRoot.contains(e.target)) {
+        closeMemberList();
+      }
+    });
+  }
 })();

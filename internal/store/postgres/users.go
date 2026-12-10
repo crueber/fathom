@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"time"
 
 	"github.com/crueber/fathom/internal/domain"
@@ -75,6 +76,57 @@ func (s *Store) GetUserByUsername(ctx context.Context, username string) (domain.
 
 func (s *Store) ListUsers(ctx context.Context) ([]domain.User, error) {
 	rows, err := s.pool.Query(ctx, `SELECT `+userSelectCols+` FROM users ORDER BY created_at ASC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []domain.User
+	for rows.Next() {
+		u, err := scanUser(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, u)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) SearchUsersForTeam(ctx context.Context, teamID uuid.UUID, query string, limit int) ([]domain.User, error) {
+	if limit <= 0 {
+		limit = 10
+	} else if limit > 20 {
+		limit = 20
+	}
+	trimmed := strings.TrimSpace(query)
+	escaped := escapeLike(trimmed)
+	subPattern := "%" + escaped + "%"
+	prefixPattern := escaped + "%"
+
+	rows, err := s.pool.Query(ctx, `
+		SELECT `+userSelectCols+`
+		FROM users u
+		WHERE u.is_active = TRUE
+		  AND NOT EXISTS (
+			SELECT 1 FROM team_users tu
+			WHERE tu.team_id = $1 AND tu.user_id = u.user_id
+		  )
+		  AND (
+			$2 = ''
+			OR u.display_name ILIKE $3 ESCAPE '\'
+			OR u.username ILIKE $3 ESCAPE '\'
+			OR u.email ILIKE $3 ESCAPE '\'
+		  )
+		ORDER BY
+		  CASE
+			WHEN $2 <> '' AND (LOWER(u.email) = LOWER($2) OR LOWER(u.username) = LOWER($2)) THEN 0
+			WHEN $2 <> '' AND (u.display_name ILIKE $4 ESCAPE '\' OR u.username ILIKE $4 ESCAPE '\' OR u.email ILIKE $4 ESCAPE '\') THEN 1
+			ELSE 2
+		  END ASC,
+		  LOWER(COALESCE(NULLIF(u.display_name, ''), u.username)) ASC,
+		  u.username ASC
+		LIMIT $5
+	`, teamID, trimmed, subPattern, prefixPattern, limit)
 	if err != nil {
 		return nil, err
 	}

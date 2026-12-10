@@ -3,7 +3,9 @@ package web
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"fmt"
 	"html/template"
 	"io/fs"
@@ -23,8 +25,9 @@ import (
 var assetsFS embed.FS
 
 var (
-	staticSubFS   = mustStaticSubFS()
-	pageTemplates = mustParsePageTemplates()
+	staticSubFS       = mustStaticSubFS()
+	staticAssetHashes = mustStaticAssetHashes(staticSubFS)
+	pageTemplates     = mustParsePageTemplates()
 )
 
 func mustStaticSubFS() fs.FS {
@@ -33,6 +36,28 @@ func mustStaticSubFS() fs.FS {
 		panic(fmt.Sprintf("web: open embedded static fs: %v", err))
 	}
 	return sub
+}
+
+func mustStaticAssetHashes(sub fs.FS) map[string]string {
+	hashes := make(map[string]string)
+	if err := fs.WalkDir(sub, ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			return nil
+		}
+		data, readErr := fs.ReadFile(sub, p)
+		if readErr != nil {
+			return readErr
+		}
+		sum := sha256.Sum256(data)
+		hashes[p] = hex.EncodeToString(sum[:])[:12]
+		return nil
+	}); err != nil {
+		panic(fmt.Sprintf("web: hash embedded static assets: %v", err))
+	}
+	return hashes
 }
 
 func mustParsePageTemplates() map[string]*template.Template {
@@ -142,6 +167,9 @@ func mustParsePageTemplates() map[string]*template.Template {
 			safe = strings.ReplaceAll(safe, ">", `\u003e`)
 			safe = strings.ReplaceAll(safe, "&", `\u0026`)
 			return template.JS(safe)
+		},
+		"assetHash": func(name string) string {
+			return staticAssetHashes[name]
 		},
 	}
 

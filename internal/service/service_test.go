@@ -973,3 +973,130 @@ func TestTeamHardeningAndShareRevocation(t *testing.T) {
 		t.Fatalf("expected ownerSiteShare to remain intact, got %v", err)
 	}
 }
+
+func TestTeamMemberSearchAndAddByIdentifier(t *testing.T) {
+	ctx := context.Background()
+	svc, _, _ := newTestService(t, baseConfig())
+
+	login := func(sub, username, email, displayName string, groups []string) domain.Principal {
+		res, err := svc.CompleteOIDCLogin(ctx, oidc.Claims{
+			Issuer:      "https://id.example.com",
+			Subject:     sub,
+			Username:    username,
+			Email:       email,
+			DisplayName: displayName,
+			Groups:      groups,
+		}, "127.0.0.1", "test-agent")
+		if err != nil {
+			t.Fatalf("CompleteOIDCLogin(%s): %v", username, err)
+		}
+		return domain.Principal{User: res.User, AuthMethod: domain.AuthSession, SessionID: res.Session.ID}
+	}
+
+	adminP := login("sub-adm", "admin", "admin@example.com", "Admin User", []string{"fathom-admins"})
+	ownerP := login("sub-own", "owner", "owner@example.com", "Team Owner", []string{"fathom-users"})
+	mgrP := login("sub-mgr", "mgr", "mgr@example.com", "Team Manager", []string{"fathom-users"})
+	memP := login("sub-mem", "member", "member@example.com", "Existing Member", []string{"fathom-users"})
+	viewerP := login("sub-vw", "viewer", "viewer@example.com", "Team Viewer", []string{"fathom-users"})
+	outsiderP := login("sub-out", "outsider", "outsider@example.com", "Outside User", []string{"fathom-users"})
+
+	candEmailP := login("sub-c1", "jdoe", "jane.doe@example.com", "Jane Doe", []string{"fathom-users"})
+	candUserP := login("sub-c2", "alex_k", "alex@example.com", "Alex K", []string{"fathom-users"})
+	candNameP := login("sub-c3", "sammy", "sam@example.com", "Samir Patel", []string{"fathom-users"})
+	_ = login("sub-c4", "dup1", "dup1@example.com", "Duplicate Name", []string{"fathom-users"})
+	_ = login("sub-c5", "dup2", "dup2@example.com", "Duplicate Name", []string{"fathom-users"})
+	inactiveP := login("sub-inact", "inactive_jane", "inactive.jane@example.com", "Inactive Jane", []string{"fathom-users"})
+	if _, err := svc.SetUserActive(ctx, adminP, inactiveP.User.ID, false); err != nil {
+		t.Fatalf("SetUserActive(false): %v", err)
+	}
+
+	team, err := svc.CreateTeam(ctx, ownerP, "Core Analytics")
+	if err != nil {
+		t.Fatalf("CreateTeam: %v", err)
+	}
+	if _, err := svc.AddTeamMember(ctx, ownerP, team.ID, mgrP.User.ID, domain.TeamRoleManager); err != nil {
+		t.Fatalf("AddTeamMember(mgr): %v", err)
+	}
+	if _, err := svc.AddTeamMember(ctx, ownerP, team.ID, memP.User.ID, domain.TeamRoleMember); err != nil {
+		t.Fatalf("AddTeamMember(mem): %v", err)
+	}
+	if _, err := svc.AddTeamMember(ctx, ownerP, team.ID, viewerP.User.ID, domain.TeamRoleViewOnly); err != nil {
+		t.Fatalf("AddTeamMember(viewer): %v", err)
+	}
+
+	// RBAC on SearchTeamMemberCandidates.
+	if _, err := svc.SearchTeamMemberCandidates(ctx, outsiderP, team.ID, "jane", 10); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("outsider SearchTeamMemberCandidates = %v, want ErrNotFound", err)
+	}
+	for _, lowP := range []domain.Principal{memP, viewerP} {
+		if _, err := svc.SearchTeamMemberCandidates(ctx, lowP, team.ID, "jane", 10); !errors.Is(err, domain.ErrForbidden) {
+			t.Fatalf("%s SearchTeamMemberCandidates = %v, want ErrForbidden", lowP.User.Username, err)
+		}
+	}
+
+	// Search by display name/email excludes existing members and inactive users, works for owner, manager, and admin.
+	for _, actor := range []domain.Principal{ownerP, mgrP, adminP} {
+		got, err := svc.SearchTeamMemberCandidates(ctx, actor, team.ID, "JANE", 10)
+		if err != nil {
+			t.Fatalf("%s SearchTeamMemberCandidates(JANE): %v", actor.User.Username, err)
+		}
+		if len(got) != 1 || got[0].ID != candEmailP.User.ID {
+			t.Fatalf("%s SearchTeamMemberCandidates(JANE) = %+v, want [%s]", actor.User.Username, got, candEmailP.User.ID)
+		}
+	}
+
+	// Search by username.
+	gotUser, err := svc.SearchTeamMemberCandidates(ctx, mgrP, team.ID, "ALEX_K", 10)
+	if err != nil || len(gotUser) != 1 || gotUser[0].ID != candUserP.User.ID {
+		t.Fatalf("SearchTeamMemberCandidates(ALEX_K) = (%+v, %v), want [%s]", gotUser, err, candUserP.User.ID)
+	}
+
+	// Limit clamping works.
+	gotLimited, err := svc.SearchTeamMemberCandidates(ctx, ownerP, team.ID, "", 2)
+	if err != nil || len(gotLimited) != 2 {
+		t.Fatalf("SearchTeamMemberCandidates(limit=2) = (%d, %v), want 2", len(gotLimited), err)
+	}
+
+	// AddTeamMemberByIdentifier RBAC checks occur before lookup.
+	if _, err := svc.AddTeamMemberByIdentifier(ctx, outsiderP, team.ID, "", "jane.doe@example.com", domain.TeamRoleMember); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("outsider AddTeamMemberByIdentifier = %v, want ErrNotFound", err)
+	}
+	if _, err := svc.AddTeamMemberByIdentifier(ctx, memP, team.ID, "", "jane.doe@example.com", domain.TeamRoleMember); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("member AddTeamMemberByIdentifier = %v, want ErrForbidden", err)
+	}
+	if _, err := svc.AddTeamMemberByIdentifier(ctx, mgrP, team.ID, "", "jane.doe@example.com", domain.TeamRoleOwner); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("manager adding owner = %v, want ErrForbidden", err)
+	}
+
+	// Add by email, username, and unique display name.
+	m1, err := svc.AddTeamMemberByIdentifier(ctx, mgrP, team.ID, "", "JANE.DOE@example.com", domain.TeamRoleMember)
+	if err != nil || m1.UserID != candEmailP.User.ID {
+		t.Fatalf("add by email = (%+v, %v), want %s", m1, err, candEmailP.User.ID)
+	}
+	m2, err := svc.AddTeamMemberByIdentifier(ctx, ownerP, team.ID, "", "alex_k", domain.TeamRoleViewOnly)
+	if err != nil || m2.UserID != candUserP.User.ID {
+		t.Fatalf("add by username = (%+v, %v), want %s", m2, err, candUserP.User.ID)
+	}
+	m3, err := svc.AddTeamMemberByIdentifier(ctx, ownerP, team.ID, "", "samir patel", domain.TeamRoleMember)
+	if err != nil || m3.UserID != candNameP.User.ID {
+		t.Fatalf("add by displayName = (%+v, %v), want %s", m3, err, candNameP.User.ID)
+	}
+
+	// Duplicate existing member by email returns ErrConflict.
+	if _, err := svc.AddTeamMemberByIdentifier(ctx, ownerP, team.ID, "", "jane.doe@example.com", domain.TeamRoleMember); !errors.Is(err, domain.ErrConflict) {
+		t.Fatalf("duplicate member by email = %v, want ErrConflict", err)
+	}
+
+	// Ambiguous display name & partial input return ErrValidation.
+	if _, err := svc.AddTeamMemberByIdentifier(ctx, ownerP, team.ID, "", "Duplicate Name", domain.TeamRoleMember); !errors.Is(err, domain.ErrValidation) {
+		t.Fatalf("ambiguous displayName = %v, want ErrValidation", err)
+	}
+	if _, err := svc.AddTeamMemberByIdentifier(ctx, ownerP, team.ID, "", "dup", domain.TeamRoleMember); !errors.Is(err, domain.ErrValidation) {
+		t.Fatalf("partial identifier = %v, want ErrValidation", err)
+	}
+
+	// Nonexistent identifier returns ErrNotFound.
+	if _, err := svc.AddTeamMemberByIdentifier(ctx, ownerP, team.ID, "", "nobody@example.com", domain.TeamRoleMember); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("nonexistent identifier = %v, want ErrNotFound", err)
+	}
+}

@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"crypto/subtle"
+	"encoding/json"
 	"errors"
 	"io/fs"
 	"log/slog"
@@ -54,6 +55,15 @@ func Register(mux *http.ServeMux, d Deps) {
 	mux.HandleFunc("GET /static/", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "public, max-age=3600")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
+		assetName := strings.TrimPrefix(r.URL.Path, "/static/")
+		if hash := staticAssetHashes[assetName]; hash != "" {
+			etag := `"` + hash + `"`
+			w.Header().Set("ETag", etag)
+			if etagMatches(r.Header.Get("If-None-Match"), etag) {
+				w.WriteHeader(http.StatusNotModified)
+				return
+			}
+		}
 		fileServer.ServeHTTP(w, r)
 	})
 
@@ -163,6 +173,7 @@ func Register(mux *http.ServeMux, d Deps) {
 	mux.HandleFunc("POST /teams/join", h.requireAuthCSRF(h.handleTeamJoin))
 	mux.HandleFunc("GET /teams/{teamId}", h.requireAuth(h.handleTeamDetail))
 	mux.HandleFunc("POST /teams/{teamId}/update", h.requireAuthCSRF(h.handleTeamUpdate))
+	mux.HandleFunc("GET /teams/{teamId}/members/search", h.handleTeamMemberSearch)
 	mux.HandleFunc("POST /teams/{teamId}/members", h.requireAuthCSRF(h.handleTeamAddMember))
 	mux.HandleFunc("POST /teams/{teamId}/members/role", h.requireAuthCSRF(h.handleTeamMemberRole))
 	mux.HandleFunc("POST /teams/{teamId}/members/remove", h.requireAuthCSRF(h.handleTeamMemberRemove))
@@ -312,13 +323,15 @@ type teamsPageData struct {
 
 type teamDetailPageData struct {
 	chromeData
-	Team         domain.TeamWithRole
-	Members      []domain.TeamMember
-	TeamWebsites []domain.Website
-	CanManage    bool
-	CanDelete    bool
-	FlashMessage string
-	ErrorMessage string
+	Team           domain.TeamWithRole
+	Members        []domain.TeamMember
+	TeamWebsites   []domain.Website
+	CanManage      bool
+	CanDelete      bool
+	AddMemberQuery string
+	AddMemberRole  string
+	FlashMessage   string
+	ErrorMessage   string
 }
 
 type profilePageData struct {
@@ -1050,6 +1063,10 @@ func (h *handler) handleTeamDetail(w http.ResponseWriter, r *http.Request, p dom
 }
 
 func (h *handler) renderTeamDetailPage(w http.ResponseWriter, r *http.Request, p domain.Principal, teamID uuid.UUID, status int, flashMsg, errMsg string) {
+	h.renderTeamDetailPageWithForm(w, r, p, teamID, status, flashMsg, errMsg, "", "")
+}
+
+func (h *handler) renderTeamDetailPageWithForm(w http.ResponseWriter, r *http.Request, p domain.Principal, teamID uuid.UUID, status int, flashMsg, errMsg, addMemberQuery, addMemberRole string) {
 	tm, err := h.d.Service.GetTeam(r.Context(), p, teamID)
 	if err != nil {
 		h.writeServiceHTTPError(w, r, p, err)
@@ -1077,14 +1094,16 @@ func (h *handler) renderTeamDetailPage(w http.ResponseWriter, r *http.Request, p
 	canDelete := service.IsAdmin(p) || tm.Role == domain.TeamRoleOwner
 
 	data := teamDetailPageData{
-		chromeData:   chrome,
-		Team:         tm,
-		Members:      members,
-		TeamWebsites: websites,
-		CanManage:    canManage,
-		CanDelete:    canDelete,
-		FlashMessage: flashMsg,
-		ErrorMessage: errMsg,
+		chromeData:     chrome,
+		Team:           tm,
+		Members:        members,
+		TeamWebsites:   websites,
+		CanManage:      canManage,
+		CanDelete:      canDelete,
+		AddMemberQuery: addMemberQuery,
+		AddMemberRole:  addMemberRole,
+		FlashMessage:   flashMsg,
+		ErrorMessage:   errMsg,
 	}
 	renderPage(w, status, "team_detail", data)
 }
@@ -1110,6 +1129,63 @@ func (h *handler) handleTeamUpdate(w http.ResponseWriter, r *http.Request, p dom
 	http.Redirect(w, r, "/teams/"+teamID.String(), http.StatusSeeOther)
 }
 
+type memberSearchUserDTO struct {
+	ID          string `json:"id"`
+	DisplayName string `json:"displayName"`
+	Username    string `json:"username"`
+	Email       string `json:"email"`
+}
+
+func writeWebJSON(w http.ResponseWriter, status int, payload any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(payload)
+}
+
+func (h *handler) handleTeamMemberSearch(w http.ResponseWriter, r *http.Request) {
+	p, ok := h.authenticate(r)
+	if !ok {
+		writeWebJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+	teamID, err := uuid.Parse(r.PathValue("teamId"))
+	if err != nil {
+		writeWebJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
+		return
+	}
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	limit := parsePositiveIntParam(r.URL.Query().Get("limit"), 10)
+	candidates, err := h.d.Service.SearchTeamMemberCandidates(r.Context(), p, teamID, q, limit)
+	if err != nil {
+		status := httpStatusForServiceErr(err)
+		switch status {
+		case http.StatusNotFound:
+			writeWebJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
+		case http.StatusForbidden:
+			writeWebJSON(w, http.StatusForbidden, map[string]string{"error": "forbidden"})
+		case http.StatusBadRequest:
+			writeWebJSON(w, http.StatusBadRequest, map[string]string{"error": "validation error"})
+		default:
+			slog.Error("team member search failed", "teamId", teamID.String(), "err", err)
+			writeWebJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal server error"})
+		}
+		return
+	}
+
+	users := make([]memberSearchUserDTO, 0, len(candidates))
+	for _, c := range candidates {
+		users = append(users, memberSearchUserDTO{
+			ID:          c.ID.String(),
+			DisplayName: c.DisplayName,
+			Username:    c.Username,
+			Email:       c.Email,
+		})
+	}
+	writeWebJSON(w, http.StatusOK, map[string]any{"users": users})
+}
+
 func (h *handler) handleTeamAddMember(w http.ResponseWriter, r *http.Request, p domain.Principal) {
 	teamID, err := uuid.Parse(r.PathValue("teamId"))
 	if err != nil {
@@ -1117,18 +1193,15 @@ func (h *handler) handleTeamAddMember(w http.ResponseWriter, r *http.Request, p 
 		return
 	}
 	loc := resolveUserLocale(r, p.User.Locale, h.d.Config.DefaultLocale)
-	userID, err := uuid.Parse(strings.TrimSpace(r.FormValue("userId")))
-	if err != nil {
-		h.renderTeamDetailPage(w, r, p, teamID, http.StatusBadRequest, "", i18n.T(loc, "err.validation"))
-		return
-	}
+	rawUserID := strings.TrimSpace(r.FormValue("userId"))
+	rawMember := strings.TrimSpace(r.FormValue("member"))
 	role := domain.TeamRole(strings.TrimSpace(r.FormValue("role")))
-	if _, err := h.d.Service.AddTeamMember(r.Context(), p, teamID, userID, role); err != nil {
+	if _, err := h.d.Service.AddTeamMemberByIdentifier(r.Context(), p, teamID, rawUserID, rawMember, role); err != nil {
+		status := httpStatusForServiceErr(err)
 		if errors.Is(err, domain.ErrNotFound) {
-			h.renderTeamDetailPage(w, r, p, teamID, http.StatusNotFound, "", friendlyServiceErr(loc, err))
-			return
+			status = http.StatusNotFound
 		}
-		h.renderTeamDetailPage(w, r, p, teamID, httpStatusForServiceErr(err), "", friendlyServiceErr(loc, err))
+		h.renderTeamDetailPageWithForm(w, r, p, teamID, status, "", friendlyServiceErr(loc, err), rawMember, string(role))
 		return
 	}
 	http.Redirect(w, r, "/teams/"+teamID.String(), http.StatusSeeOther)
@@ -1778,6 +1851,19 @@ func (h *handler) writeHTTPError(w http.ResponseWriter, r *http.Request, p domai
 	}
 	loc := resolveUserLocale(r, p.User.Locale, h.d.Config.DefaultLocale)
 	http.Error(w, friendlyServiceErr(loc, err), status)
+}
+
+func etagMatches(ifNoneMatch, etag string) bool {
+	if ifNoneMatch == "" || etag == "" {
+		return false
+	}
+	for _, part := range strings.Split(ifNoneMatch, ",") {
+		cand := strings.TrimSpace(part)
+		if cand == "*" || cand == etag || strings.TrimPrefix(cand, "W/") == etag {
+			return true
+		}
+	}
+	return false
 }
 
 func (h *handler) writeServiceHTTPError(w http.ResponseWriter, r *http.Request, p domain.Principal, err error) {

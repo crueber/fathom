@@ -53,18 +53,20 @@
   {{if .CanManage}}
   <form method="post" action="/teams/{{.Team.Team.ID}}/members" class="form-inline" style="margin-block-end:1rem;">
     <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
-    <label class="field" style="flex:1 1 220px;">
-      <span class="field-label">User ID (UUID)</span>
-      <input type="text" name="userId" class="input" required dir="ltr" placeholder="00000000-0000-0000-0000-000000000000">
-    </label>
+    <input type="hidden" name="userId" id="teamMemberUserId" value="">
+    <div class="field member-autocomplete" style="flex:1 1 260px;" data-member-search-url="/teams/{{.Team.Team.ID}}/members/search" data-empty-label="{{t .Locale "teams.memberNoMatches"}}" data-loading-label="{{t .Locale "teams.memberSearching"}}" data-error-label="{{t .Locale "err.tryAgain"}}">
+      <label class="field-label" for="teamMemberQuery">{{t .Locale "teams.memberLabel"}}</label>
+      <input type="text" name="member" id="teamMemberQuery" class="input" required maxlength="160" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="teamMemberListbox" aria-activedescendant="" value="{{.AddMemberQuery}}" placeholder="{{t .Locale "teams.memberPlaceholder"}}">
+      <div class="member-autocomplete-popover" id="teamMemberListbox" role="listbox" aria-label="{{t .Locale "teams.memberSuggestions"}}" hidden></div>
+    </div>
     <label class="field" style="flex:0 1 180px;">
       <span class="field-label">{{t .Locale "teams.role"}}</span>
       <select name="role" class="select">
-        <option value="team-member">team-member</option>
-        <option value="team-manager">team-manager</option>
-        <option value="team-view-only">team-view-only</option>
+        <option value="team-member" {{if or (eq .AddMemberRole "team-member") (eq .AddMemberRole "")}}selected{{end}}>team-member</option>
+        <option value="team-manager" {{if eq .AddMemberRole "team-manager"}}selected{{end}}>team-manager</option>
+        <option value="team-view-only" {{if eq .AddMemberRole "team-view-only"}}selected{{end}}>team-view-only</option>
         {{if or .IsAdmin (eq .Team.Role "team-owner")}}
-          <option value="team-owner">team-owner</option>
+          <option value="team-owner" {{if eq .AddMemberRole "team-owner"}}selected{{end}}>team-owner</option>
         {{end}}
       </select>
     </label>

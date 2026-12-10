@@ -36,6 +36,8 @@ var requiredPhase1Keys = []string{
 	"teams.accessCode", "teams.rotateCode", "teams.members", "teams.addMember",
 	"teams.username", "teams.role", "teams.sourceOidc", "teams.sourceLocal",
 	"teams.oidcManagedHint", "teams.remove", "teams.leave", "teams.delete",
+	"teams.memberLabel", "teams.memberPlaceholder", "teams.memberSuggestions",
+	"teams.memberSearching", "teams.memberNoMatches",
 	// Settings / Profile & API Keys
 	"profile.title", "profile.displayName", "profile.locale", "profile.theme",
 	"profile.themeDark", "profile.themeLight", "profile.save", "profile.saved",

@@ -158,27 +158,45 @@ func TestLoginPageAndStaticAssets(t *testing.T) {
 	}
 
 	// Verify embedded static assets and strict CSS logical properties.
-	for _, asset := range []string{"/static/tokens.css", "/static/app.css", "/static/app.js"} {
-		aRR := doReq(t, h.mux, http.MethodGet, asset, "", nil)
+	for _, assetName := range []string{"tokens.css", "app.css", "app.js"} {
+		assetRe := regexp.MustCompile(`/static/` + regexp.QuoteMeta(assetName) + `\?v=[0-9a-f]{12}`)
+		versionedPath := assetRe.FindString(body)
+		if versionedPath == "" {
+			t.Fatalf("GET /login missing content-hashed link for /static/%s", assetName)
+		}
+		aRR := doReq(t, h.mux, http.MethodGet, versionedPath, "", nil)
 		if aRR.Code != http.StatusOK {
-			t.Fatalf("GET %s status = %d, want 200", asset, aRR.Code)
+			t.Fatalf("GET %s status = %d, want 200", versionedPath, aRR.Code)
 		}
 		if cc := aRR.Header().Get("Cache-Control"); !strings.Contains(cc, "max-age=3600") {
-			t.Fatalf("GET %s Cache-Control = %q, want max-age=3600", asset, cc)
+			t.Fatalf("GET %s Cache-Control = %q, want max-age=3600", versionedPath, cc)
 		}
-		if strings.HasSuffix(asset, ".css") {
+		etag := aRR.Header().Get("ETag")
+		if !regexp.MustCompile(`^"[0-9a-f]{12}"$`).MatchString(etag) {
+			t.Fatalf("GET %s ETag = %q, want quoted 12-hex hash", versionedPath, etag)
+		}
+		if assetName == "app.js" {
+			req304 := httptest.NewRequest(http.MethodGet, versionedPath, nil)
+			req304.Header.Set("If-None-Match", etag)
+			rr304 := httptest.NewRecorder()
+			h.mux.ServeHTTP(rr304, req304)
+			if rr304.Code != http.StatusNotModified {
+				t.Fatalf("GET %s with If-None-Match=%s status = %d, want 304", versionedPath, etag, rr304.Code)
+			}
+		}
+		if strings.HasSuffix(assetName, ".css") {
 			css := aRR.Body.String()
 			physRe := regexp.MustCompile(`(?i)(?:^|[;{\s])(?:left|right|margin-left|margin-right|padding-left|padding-right|border-left|border-right)\s*:`)
 			if m := physRe.FindString(css); m != "" {
-				t.Fatalf("CSS %s contains physical left/right layout property %q", asset, m)
+				t.Fatalf("CSS %s contains physical left/right layout property %q", assetName, m)
 			}
 			textAlignRe := regexp.MustCompile(`(?i)text-align\s*:\s*(?:left|right)`)
 			if m := textAlignRe.FindString(css); m != "" {
-				t.Fatalf("CSS %s contains physical text-align %q", asset, m)
+				t.Fatalf("CSS %s contains physical text-align %q", assetName, m)
 			}
 		}
 		if regexp.MustCompile(`(?i)https?://`).MatchString(aRR.Body.String()) {
-			t.Fatalf("Static asset %s must not contain external URLs", asset)
+			t.Fatalf("Static asset %s must not contain external URLs", assetName)
 		}
 	}
 

@@ -6,9 +6,9 @@
   <meta name="robots" content="noindex, nofollow">
   <title>{{.Title}} — {{t .Locale "app.name"}}</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/tokens.css">
-  <link rel="stylesheet" href="/static/app.css">
-  <script src="/static/app.js" defer></script>
+  <link rel="stylesheet" href="/static/tokens.css?v={{assetHash "tokens.css"}}">
+  <link rel="stylesheet" href="/static/app.css?v={{assetHash "app.css"}}">
+  <script src="/static/app.js?v={{assetHash "app.js"}}" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">{{t .Locale "nav.skipToContent"}}</a>

@@ -288,6 +288,86 @@ func (m *MemStore) ListUsers(context.Context) ([]domain.User, error) {
 	return out, nil
 }
 
+func (m *MemStore) SearchUsersForTeam(_ context.Context, teamID uuid.UUID, query string, limit int) ([]domain.User, error) {
+	if limit <= 0 {
+		limit = 10
+	} else if limit > 20 {
+		limit = 20
+	}
+	trimmed := strings.TrimSpace(query)
+	lowerQ := strings.ToLower(trimmed)
+
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+
+	members := m.teamMembers[teamID]
+	type rankedUser struct {
+		user domain.User
+		rank int
+		key  string
+	}
+	var ranked []rankedUser
+	for _, u := range m.users {
+		if !u.IsActive {
+			continue
+		}
+		if members != nil {
+			if _, exists := members[u.ID]; exists {
+				continue
+			}
+		}
+		lowerName := strings.ToLower(u.DisplayName)
+		lowerUser := strings.ToLower(u.Username)
+		lowerEmail := strings.ToLower(u.Email)
+
+		rank := 2
+		if lowerQ != "" {
+			if !strings.Contains(lowerName, lowerQ) &&
+				!strings.Contains(lowerUser, lowerQ) &&
+				!strings.Contains(lowerEmail, lowerQ) {
+				continue
+			}
+			switch {
+			case lowerEmail == lowerQ || lowerUser == lowerQ:
+				rank = 0
+			case strings.HasPrefix(lowerName, lowerQ) ||
+				strings.HasPrefix(lowerUser, lowerQ) ||
+				strings.HasPrefix(lowerEmail, lowerQ):
+				rank = 1
+			}
+		}
+
+		sortKey := lowerName
+		if sortKey == "" {
+			sortKey = lowerUser
+		}
+		ranked = append(ranked, rankedUser{
+			user: cloneUser(u),
+			rank: rank,
+			key:  sortKey,
+		})
+	}
+
+	sort.Slice(ranked, func(i, j int) bool {
+		if ranked[i].rank != ranked[j].rank {
+			return ranked[i].rank < ranked[j].rank
+		}
+		if ranked[i].key != ranked[j].key {
+			return ranked[i].key < ranked[j].key
+		}
+		return ranked[i].user.Username < ranked[j].user.Username
+	})
+
+	if len(ranked) > limit {
+		ranked = ranked[:limit]
+	}
+	out := make([]domain.User, len(ranked))
+	for i, item := range ranked {
+		out[i] = item.user
+	}
+	return out, nil
+}
+
 func (m *MemStore) UpdateUserLogin(_ context.Context, user domain.User) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
