@@ -3,6 +3,10 @@
   "use strict";
 
   var RAIL_STORAGE_KEY = "fathom.ui.railCollapsed";
+  var RANGE_STORAGE_KEY = "fathom.ui.range";
+  var COMPARE_STORAGE_KEY = "fathom.ui.compare";
+  var DEFAULT_RANGE = "30d";
+  var DEFAULT_COMPARE = "prev";
 
   function safeStorageGet(key) {
     try {
@@ -18,6 +22,88 @@
     } catch (_) {
       /* Ignore storage quota or private-mode restrictions */
     }
+  }
+
+  function normalizeRange(val) {
+    var v = String(val || "").trim();
+    if (v === "24h" || v === "7d" || v === "30d" || v === "90d") return v;
+    return "";
+  }
+
+  function normalizeCompare(val) {
+    var v = String(val || "").trim();
+    if (v === "none") return "off";
+    if (v === "prev" || v === "yoy" || v === "off") return v;
+    return "";
+  }
+
+  function getTimePrefCapabilities(pathname, searchParams) {
+    var p = String(pathname || "").replace(/\/+$/, "") || "/";
+    if (p === "/dashboard") {
+      return { range: true, compare: false };
+    }
+    if (/^\/websites\/[^/]+$/.test(p)) {
+      return { range: true, compare: true };
+    }
+    if (/^\/websites\/[^/]+\/events(?:\/[^/]+)?$/.test(p)) {
+      return { range: true, compare: true };
+    }
+    if (/^\/websites\/[^/]+\/reports$/.test(p)) {
+      var reportKind = searchParams ? String(searchParams.get("report") || "").trim() : "";
+      return { range: true, compare: reportKind === "revenue" };
+    }
+    if (/^\/websites\/[^/]+\/(?:sessions|replays|heatmaps|errors)$/.test(p)) {
+      return { range: true, compare: false };
+    }
+    if (/^\/(?:links|pixels|boards)\/[^/]+$/.test(p)) {
+      return { range: true, compare: false };
+    }
+    return { range: false, compare: false };
+  }
+
+  function parseLocalHref(rawHref) {
+    if (typeof URLSearchParams !== "function") return null;
+    var trimmed = String(rawHref || "").trim();
+    if (!trimmed || trimmed.charAt(0) === "#" || trimmed.indexOf("//") === 0) return null;
+    var loc = window.location;
+    var hasOrigin = loc && loc.origin && loc.origin !== "null";
+    if (hasOrigin && typeof URL === "function") {
+      try {
+        var parsed = new URL(trimmed, loc.origin + (loc.pathname || "/"));
+        if (parsed.origin !== loc.origin) return null;
+        return {
+          pathname: parsed.pathname,
+          params: parsed.searchParams,
+          hash: parsed.hash || "",
+        };
+      } catch (_) {
+        return null;
+      }
+    }
+    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) return null;
+    var rel = trimmed;
+    var hashIdx = rel.indexOf("#");
+    var hash = "";
+    if (hashIdx !== -1) {
+      hash = rel.slice(hashIdx);
+      rel = rel.slice(0, hashIdx);
+    }
+    var qIdx = rel.indexOf("?");
+    var qs = "";
+    if (qIdx !== -1) {
+      qs = rel.slice(qIdx + 1);
+      rel = rel.slice(0, qIdx);
+    }
+    var pathname = rel || ((loc && loc.pathname) || "/");
+    if (pathname.charAt(0) !== "/") {
+      var curDir = ((loc && loc.pathname) || "/").replace(/[^/]*$/, "");
+      pathname = curDir + pathname;
+    }
+    return {
+      pathname: pathname,
+      params: new URLSearchParams(qs),
+      hash: hash,
+    };
   }
 
   function clearChildren(el) {
@@ -50,8 +136,68 @@
     }
   }
 
-  /* 1. Collapsible Left Rail */
+  /* 1. Collapsible Left Rail & Browser Time Range Preferences */
   var appShell = document.getElementById("appShell");
+
+  function applyStoredTimePrefsToHref(rawHref) {
+    if (!appShell) return rawHref;
+    var parsed = parseLocalHref(rawHref);
+    if (!parsed) return rawHref;
+    var caps = getTimePrefCapabilities(parsed.pathname, parsed.params);
+    if (!caps.range && !caps.compare) return rawHref;
+    var savedRange = normalizeRange(safeStorageGet(RANGE_STORAGE_KEY));
+    var savedCompare = normalizeCompare(safeStorageGet(COMPARE_STORAGE_KEY));
+    var changed = false;
+    if (caps.range) {
+      var hasRange = Boolean(String(parsed.params.get("range") || "").trim());
+      if (!hasRange && savedRange && savedRange !== DEFAULT_RANGE) {
+        parsed.params.set("range", savedRange);
+        changed = true;
+      }
+    }
+    if (caps.compare) {
+      var hasCompare = parsed.params.has("compare");
+      if (!hasCompare && savedCompare && savedCompare !== DEFAULT_COMPARE) {
+        parsed.params.set("compare", savedCompare);
+        changed = true;
+      }
+    }
+    if (!changed) return rawHref;
+    var qs = parsed.params.toString();
+    return parsed.pathname + (qs ? "?" + qs : "") + parsed.hash;
+  }
+
+  if (appShell && window.location && typeof URLSearchParams === "function") {
+    var initSearchParams = new URLSearchParams(window.location.search || "");
+    var initCaps = getTimePrefCapabilities(window.location.pathname, initSearchParams);
+    var rawUrlRange = String(initSearchParams.get("range") || "").trim();
+    var hasRangeParam = rawUrlRange !== "";
+    if (initCaps.range && hasRangeParam) {
+      var validRange = normalizeRange(rawUrlRange);
+      if (validRange) safeStorageSet(RANGE_STORAGE_KEY, validRange);
+    }
+    var hasCompareParam = initSearchParams.has("compare");
+    if (initCaps.compare && hasCompareParam) {
+      var validCompare = normalizeCompare(initSearchParams.get("compare"));
+      if (validCompare) safeStorageSet(COMPARE_STORAGE_KEY, validCompare);
+    }
+
+    var hasFormError = Boolean(document.querySelector && document.querySelector(".alert-error, .field-error"));
+    if (!hasFormError && typeof window.location.replace === "function" && (initCaps.range || initCaps.compare)) {
+      var savedRange = normalizeRange(safeStorageGet(RANGE_STORAGE_KEY));
+      var savedCompare = normalizeCompare(safeStorageGet(COMPARE_STORAGE_KEY));
+      var needRange = initCaps.range && !hasRangeParam && Boolean(savedRange) && savedRange !== DEFAULT_RANGE;
+      var needCompare = initCaps.compare && !hasCompareParam && Boolean(savedCompare) && savedCompare !== DEFAULT_COMPARE;
+      if (needRange || needCompare) {
+        if (needRange) initSearchParams.set("range", savedRange);
+        if (needCompare) initSearchParams.set("compare", savedCompare);
+        var nextURL = window.location.pathname + "?" + initSearchParams.toString() + (window.location.hash || "");
+        window.location.replace(nextURL);
+        return;
+      }
+    }
+  }
+
   var railCollapseBtn = document.getElementById("railCollapseBtn");
   var railExpandBtn = document.getElementById("railExpandBtn");
 
@@ -113,7 +259,7 @@
     if (!baseHref) return "/websites";
     var cleanBase = baseHref.split("?")[0].replace(/\/+$/, "");
     var m = window.location.pathname.match(/^\/websites\/[^/]+(?:(\/(?:realtime|events|sessions|reports|replays|heatmaps|errors|segments|annotations|shares|settings))(?:\/.*)?|\/?)$/);
-    if (!m) return baseHref;
+    if (!m) return applyStoredTimePrefsToHref(baseHref);
     var subview = m[1] || "";
     var sp = new URLSearchParams(window.location.search || "");
     var stripKeys = ["segment", "segmentId", "cohort", "cohortId", "notice", "error", "inspect"];
@@ -121,7 +267,7 @@
       sp.delete(stripKeys[i]);
     }
     var qs = sp.toString();
-    return cleanBase + subview + (qs ? "?" + qs : "");
+    return applyStoredTimePrefsToHref(cleanBase + subview + (qs ? "?" + qs : ""));
   }
 
   function syncSwitcherLinks() {
@@ -311,10 +457,55 @@
   /* 5. Auto-submit Controls & Segment/Cohort Form Toggle */
   document.addEventListener("change", function (e) {
     var el = e.target;
+    if (appShell && el && el.name === "compare") {
+      var selectedCompare = normalizeCompare(el.value);
+      if (selectedCompare) safeStorageSet(COMPARE_STORAGE_KEY, selectedCompare);
+    }
     if (el && el.getAttribute && el.getAttribute("data-auto-submit") === "true" && el.form) {
       el.form.submit();
     }
   });
+
+  if (appShell) {
+    document.addEventListener("click", function (e) {
+      var target = e.target;
+      var link = target && target.closest ? target.closest("a[href]") : null;
+      if (!link) return;
+      var rawHref = link.getAttribute ? link.getAttribute("href") : "";
+      if (!rawHref || rawHref.charAt(0) === "#") return;
+
+      if (link.classList && link.classList.contains("range-btn") && link.closest && link.closest(".range-group")) {
+        var clicked = parseLocalHref(rawHref);
+        if (clicked) {
+          var clickedRange = normalizeRange(clicked.params.get("range"));
+          if (clickedRange) safeStorageSet(RANGE_STORAGE_KEY, clickedRange);
+          if (getTimePrefCapabilities(clicked.pathname, clicked.params).compare) {
+            var clickedCompare = normalizeCompare(clicked.params.get("compare"));
+            if (clickedCompare) safeStorageSet(COMPARE_STORAGE_KEY, clickedCompare);
+          }
+        }
+      }
+
+      var linkTarget = link.getAttribute ? (link.getAttribute("target") || "").trim().toLowerCase() : "";
+      var hasDownload = link.hasAttribute ? link.hasAttribute("download") : Boolean(link.download);
+      if (
+        !e.defaultPrevented &&
+        e.button === 0 &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.shiftKey &&
+        !e.altKey &&
+        !hasDownload &&
+        (linkTarget === "" || linkTarget === "_self")
+      ) {
+        var decorated = applyStoredTimePrefsToHref(rawHref);
+        if (decorated && decorated !== rawHref && window.location && typeof window.location.assign === "function") {
+          e.preventDefault();
+          window.location.assign(decorated);
+        }
+      }
+    });
+  }
 
   var segKindSelect = document.getElementById("segmentKindSelect");
   var cohortFieldsGroup = document.getElementById("cohortFieldsGroup");

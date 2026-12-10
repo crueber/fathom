@@ -1108,9 +1108,9 @@ func TestAudit_DistinctIDTakeoverBlocked(t *testing.T) {
 	if evResp.SessionID == victimIdentifiedSessionID.String() {
 		t.Fatalf("unauthenticated event must never resolve to victim identified session %s", victimIdentifiedSessionID)
 	}
-	mintedClaims, err := VerifyCacheToken(evResp.Cache, ing.secretKey)
+	mintedClaims, err := verifyCacheTokenAt(evResp.Cache, ing.secretKey, fixedNow)
 	if err != nil {
-		t.Fatalf("VerifyCacheToken: %v", err)
+		t.Fatalf("verifyCacheTokenAt: %v", err)
 	}
 	if mintedClaims.SessionLinkID != "" {
 		t.Fatalf("expected minted cache token SessionLinkID empty, got %q", mintedClaims.SessionLinkID)

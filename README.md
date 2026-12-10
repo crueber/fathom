@@ -1,7 +1,6 @@
 <p align="center">
   <img src="docs/social-preview.png" alt="Fathom — privacy-first, single-binary web & product analytics" width="840">
 </p>
-<h1 align="center">Fathom</h1>
 <p align="center"><b>Zero third-party cookies. Five direct Go dependencies. Full web &amp; product analytics in one container — plus a native MCP server for AI agents.</b></p>
 <p align="center">Self-hosted web and product analytics in Go 1.27 and PostgreSQL 17 with zero npm packages, zero external CDNs, and 100% OIDC authentication.</p>
 
@@ -13,8 +12,6 @@
   <a href="#ai-agents--streamable-http-mcp"><b>Agents:</b> Streamable HTTP <code>/mcp</code></a> &middot;
   <a href="#license--attribution"><b>License:</b> MIT</a>
 </p>
-
-*Named after the classic RPG divination spell — built to see clearly into your traffic without hauling a dungeon full of JavaScript dependencies.*
 
 ## Why Fathom
 

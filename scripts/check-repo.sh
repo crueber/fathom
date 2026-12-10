@@ -61,6 +61,9 @@ for f in .github/workflows/*.yml .forgejo/workflows/*.yml scripts/publish/*.yml;
   if grep -nE '^[[:space:]]*(-[[:space:]]*)?uses:[[:space:]]*[^#[:space:]]+@v[0-9]+' "$f" >/dev/null 2>&1; then
     fail "$f contains unpinned uses: ...@vN action reference (pin to full commit SHA)"
   fi
+  if [[ "$f" == .forgejo/workflows/* ]] && grep -qE '^[[:space:]]*permissions:' "$f"; then
+    fail "$f contains permissions: which is unsupported in Forgejo Actions"
+  fi
   if command -v python3 >/dev/null 2>&1 && python3 -c "import yaml" >/dev/null 2>&1; then
     python3 -c "import sys, yaml; yaml.safe_load(open(sys.argv[1]))" "$f" || fail "$f failed YAML parse"
   fi
