@@ -47,6 +47,7 @@
 
     <form method="get" action="/websites/{{.Website.ID}}" class="compare-select-wrap" id="analyticsCompareForm">
       <input type="hidden" name="range" value="{{.Range}}">
+      {{if ne .Timezone "UTC"}}<input type="hidden" name="tz" value="{{.Timezone}}">{{end}}
       {{if ne .ChartMode "visitors"}}<input type="hidden" name="chart" value="{{.ChartMode}}">{{end}}
       {{if ne .BreakdownTab "pages"}}<input type="hidden" name="tab" value="{{.BreakdownTab}}">{{end}}
       {{if eq .MatchMode "any"}}<input type="hidden" name="match" value="any">{{end}}
@@ -88,6 +89,7 @@
       <form method="get" action="/websites/{{.Website.ID}}" class="filter-popover-grid">
         <input type="hidden" name="range" value="{{.Range}}">
         <input type="hidden" name="compare" value="{{if .Compare}}{{.Compare}}{{else}}off{{end}}">
+        {{if ne .Timezone "UTC"}}<input type="hidden" name="tz" value="{{.Timezone}}">{{end}}
         {{if ne .ChartMode "visitors"}}<input type="hidden" name="chart" value="{{.ChartMode}}">{{end}}
         {{if ne .BreakdownTab "pages"}}<input type="hidden" name="tab" value="{{.BreakdownTab}}">{{end}}
         {{range .RawFilters}}

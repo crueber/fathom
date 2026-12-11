@@ -37,28 +37,49 @@
     return "";
   }
 
+  function detectBrowserTimezone() {
+    try {
+      if (typeof Intl !== "object" || !Intl || typeof Intl.DateTimeFormat !== "function") return "";
+      var opts = new Intl.DateTimeFormat().resolvedOptions();
+      var tz = opts && opts.timeZone ? String(opts.timeZone).trim() : "";
+      if (!tz || tz === "UTC" || tz === "Etc/UTC") return "";
+      return tz;
+    } catch (_) {
+      return "";
+    }
+  }
+
   function getTimePrefCapabilities(pathname, searchParams) {
     var p = String(pathname || "").replace(/\/+$/, "") || "/";
     if (p === "/dashboard") {
-      return { range: true, compare: false };
+      return { range: true, compare: false, tz: true };
     }
     if (/^\/websites\/[^/]+$/.test(p)) {
-      return { range: true, compare: true };
+      return { range: true, compare: true, tz: true };
     }
     if (/^\/websites\/[^/]+\/events(?:\/[^/]+)?$/.test(p)) {
-      return { range: true, compare: true };
+      return { range: true, compare: true, tz: true };
     }
     if (/^\/websites\/[^/]+\/reports$/.test(p)) {
       var reportKind = searchParams ? String(searchParams.get("report") || "").trim() : "";
-      return { range: true, compare: reportKind === "revenue" };
+      return { range: true, compare: reportKind === "revenue", tz: true };
     }
     if (/^\/websites\/[^/]+\/(?:sessions|replays|heatmaps|errors)$/.test(p)) {
-      return { range: true, compare: false };
+      return { range: true, compare: false, tz: true };
+    }
+    if (/^\/websites\/[^/]+\/(?:sessions\/[^/]+|annotations)$/.test(p)) {
+      return { range: false, compare: false, tz: true };
+    }
+    if (/^\/(?:links|pixels)$/.test(p)) {
+      return { range: false, compare: false, tz: true };
     }
     if (/^\/(?:links|pixels|boards)\/[^/]+$/.test(p)) {
-      return { range: true, compare: false };
+      return { range: true, compare: false, tz: true };
     }
-    return { range: false, compare: false };
+    if (/^\/share\/[^/]+$/.test(p)) {
+      return { range: false, compare: false, tz: true };
+    }
+    return { range: false, compare: false, tz: false };
   }
 
   function parseLocalHref(rawHref) {
@@ -136,29 +157,40 @@
     }
   }
 
-  /* 1. Collapsible Left Rail & Browser Time Range Preferences */
+  /* 1. Collapsible Left Rail, Browser Time Range Preferences & Local Timezone */
   var appShell = document.getElementById("appShell");
+  var publicShell = !appShell && document.querySelector ? document.querySelector(".public-shell") : null;
+  var browserTZ = (appShell || publicShell) ? detectBrowserTimezone() : "";
 
   function applyStoredTimePrefsToHref(rawHref) {
-    if (!appShell) return rawHref;
+    if (!appShell && !publicShell) return rawHref;
     var parsed = parseLocalHref(rawHref);
     if (!parsed) return rawHref;
     var caps = getTimePrefCapabilities(parsed.pathname, parsed.params);
-    if (!caps.range && !caps.compare) return rawHref;
-    var savedRange = normalizeRange(safeStorageGet(RANGE_STORAGE_KEY));
-    var savedCompare = normalizeCompare(safeStorageGet(COMPARE_STORAGE_KEY));
+    if (!caps.range && !caps.compare && !caps.tz) return rawHref;
     var changed = false;
-    if (caps.range) {
-      var hasRange = Boolean(String(parsed.params.get("range") || "").trim());
-      if (!hasRange && savedRange && savedRange !== DEFAULT_RANGE) {
-        parsed.params.set("range", savedRange);
-        changed = true;
+    if (appShell) {
+      var savedRange = normalizeRange(safeStorageGet(RANGE_STORAGE_KEY));
+      var savedCompare = normalizeCompare(safeStorageGet(COMPARE_STORAGE_KEY));
+      if (caps.range) {
+        var hasRange = Boolean(String(parsed.params.get("range") || "").trim());
+        if (!hasRange && savedRange && savedRange !== DEFAULT_RANGE) {
+          parsed.params.set("range", savedRange);
+          changed = true;
+        }
+      }
+      if (caps.compare) {
+        var hasCompare = parsed.params.has("compare");
+        if (!hasCompare && savedCompare && savedCompare !== DEFAULT_COMPARE) {
+          parsed.params.set("compare", savedCompare);
+          changed = true;
+        }
       }
     }
-    if (caps.compare) {
-      var hasCompare = parsed.params.has("compare");
-      if (!hasCompare && savedCompare && savedCompare !== DEFAULT_COMPARE) {
-        parsed.params.set("compare", savedCompare);
+    if (caps.tz && browserTZ) {
+      var hasTZ = Boolean(String(parsed.params.get("tz") || "").trim());
+      if (!hasTZ) {
+        parsed.params.set("tz", browserTZ);
         changed = true;
       }
     }
@@ -167,36 +199,116 @@
     return parsed.pathname + (qs ? "?" + qs : "") + parsed.hash;
   }
 
-  if (appShell && window.location && typeof URLSearchParams === "function") {
+  if ((appShell || publicShell) && window.location && typeof URLSearchParams === "function") {
     var initSearchParams = new URLSearchParams(window.location.search || "");
     var initCaps = getTimePrefCapabilities(window.location.pathname, initSearchParams);
     var rawUrlRange = String(initSearchParams.get("range") || "").trim();
     var hasRangeParam = rawUrlRange !== "";
-    if (initCaps.range && hasRangeParam) {
-      var validRange = normalizeRange(rawUrlRange);
-      if (validRange) safeStorageSet(RANGE_STORAGE_KEY, validRange);
-    }
     var hasCompareParam = initSearchParams.has("compare");
-    if (initCaps.compare && hasCompareParam) {
-      var validCompare = normalizeCompare(initSearchParams.get("compare"));
-      if (validCompare) safeStorageSet(COMPARE_STORAGE_KEY, validCompare);
+    var hasTZParam = Boolean(String(initSearchParams.get("tz") || "").trim());
+
+    if (appShell) {
+      if (initCaps.range && hasRangeParam) {
+        var validRange = normalizeRange(rawUrlRange);
+        if (validRange) safeStorageSet(RANGE_STORAGE_KEY, validRange);
+      }
+      if (initCaps.compare && hasCompareParam) {
+        var validCompare = normalizeCompare(initSearchParams.get("compare"));
+        if (validCompare) safeStorageSet(COMPARE_STORAGE_KEY, validCompare);
+      }
     }
 
     var hasFormError = Boolean(document.querySelector && document.querySelector(".alert-error, .field-error"));
-    if (!hasFormError && typeof window.location.replace === "function" && (initCaps.range || initCaps.compare)) {
-      var savedRange = normalizeRange(safeStorageGet(RANGE_STORAGE_KEY));
-      var savedCompare = normalizeCompare(safeStorageGet(COMPARE_STORAGE_KEY));
-      var needRange = initCaps.range && !hasRangeParam && Boolean(savedRange) && savedRange !== DEFAULT_RANGE;
-      var needCompare = initCaps.compare && !hasCompareParam && Boolean(savedCompare) && savedCompare !== DEFAULT_COMPARE;
-      if (needRange || needCompare) {
+    if (!hasFormError && typeof window.location.replace === "function" && (initCaps.range || initCaps.compare || initCaps.tz)) {
+      var needRange = false;
+      var needCompare = false;
+      var savedRange = "";
+      var savedCompare = "";
+      if (appShell) {
+        savedRange = normalizeRange(safeStorageGet(RANGE_STORAGE_KEY));
+        savedCompare = normalizeCompare(safeStorageGet(COMPARE_STORAGE_KEY));
+        needRange = initCaps.range && !hasRangeParam && Boolean(savedRange) && savedRange !== DEFAULT_RANGE;
+        needCompare = initCaps.compare && !hasCompareParam && Boolean(savedCompare) && savedCompare !== DEFAULT_COMPARE;
+      }
+      var needTZ = initCaps.tz && !hasTZParam && Boolean(browserTZ);
+      if (needRange || needCompare || needTZ) {
         if (needRange) initSearchParams.set("range", savedRange);
         if (needCompare) initSearchParams.set("compare", savedCompare);
+        if (needTZ) initSearchParams.set("tz", browserTZ);
         var nextURL = window.location.pathname + "?" + initSearchParams.toString() + (window.location.hash || "");
         window.location.replace(nextURL);
         return;
       }
     }
   }
+
+  function pad2(n) {
+    return n < 10 ? "0" + n : String(n);
+  }
+
+  function formatLocalTimestamp(d, withSeconds) {
+    try {
+      if (typeof Intl === "object" && Intl && typeof Intl.DateTimeFormat === "function") {
+        var dtf = new Intl.DateTimeFormat("en-CA", {
+          timeZone: browserTZ || undefined,
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: withSeconds ? "2-digit" : undefined,
+          hour12: false,
+          hourCycle: "h23",
+          timeZoneName: "short",
+        });
+        if (typeof dtf.formatToParts === "function") {
+          var parts = dtf.formatToParts(d);
+          var map = {};
+          for (var i = 0; i < parts.length; i++) {
+            map[parts[i].type] = parts[i].value;
+          }
+          if (map.year && map.month && map.day && map.hour && map.minute) {
+            var hh = map.hour === "24" ? "00" : map.hour;
+            var out = map.year + "-" + map.month + "-" + map.day + " " + hh + ":" + map.minute;
+            if (withSeconds && map.second) out += ":" + map.second;
+            if (map.timeZoneName) out += " " + map.timeZoneName;
+            return out;
+          }
+        }
+      }
+    } catch (_) {
+      /* Fallback to Date local getters below */
+    }
+    var datePart = d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+    var timePart = pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + (withSeconds ? ":" + pad2(d.getSeconds()) : "");
+    return datePart + " " + timePart;
+  }
+
+  function formatLocalTimeElements() {
+    if (!document.querySelectorAll) return;
+    var els = document.querySelectorAll("time[datetime][data-tz-fmt]");
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      var iso = el.getAttribute ? el.getAttribute("datetime") : "";
+      if (!iso) continue;
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) continue;
+      var fmt = el.getAttribute("data-tz-fmt");
+      var withSeconds = fmt === "datetime-sec";
+      if (!el.getAttribute("title") && el.textContent) {
+        el.setAttribute("title", el.textContent.trim());
+      }
+      el.textContent = formatLocalTimestamp(d, withSeconds);
+    }
+    if (browserTZ) {
+      var tzInputs = document.querySelectorAll('input[name="tz"][data-browser-tz="true"]');
+      for (var j = 0; j < tzInputs.length; j++) {
+        if (!tzInputs[j].value) tzInputs[j].value = browserTZ;
+      }
+    }
+  }
+
+  formatLocalTimeElements();
 
   var railCollapseBtn = document.getElementById("railCollapseBtn");
   var railExpandBtn = document.getElementById("railExpandBtn");
@@ -466,7 +578,7 @@
     }
   });
 
-  if (appShell) {
+  if (appShell || publicShell) {
     document.addEventListener("click", function (e) {
       var target = e.target;
       var link = target && target.closest ? target.closest("a[href]") : null;
@@ -474,7 +586,7 @@
       var rawHref = link.getAttribute ? link.getAttribute("href") : "";
       if (!rawHref || rawHref.charAt(0) === "#") return;
 
-      if (link.classList && link.classList.contains("range-btn") && link.closest && link.closest(".range-group")) {
+      if (appShell && link.classList && link.classList.contains("range-btn") && link.closest && link.closest(".range-group")) {
         var clicked = parseLocalHref(rawHref);
         if (clicked) {
           var clickedRange = normalizeRange(clicked.params.get("range"));

@@ -35,6 +35,7 @@ type dashboardPageData struct {
 	Portfolio            []dashboardPortfolioRow
 	Range                string
 	RangeLabel           string
+	Timezone             string
 	Ranges               []rangeOption
 	DashboardName        string
 	DashboardDescription string
@@ -227,6 +228,13 @@ func parseOptionalTeamID(raw string) (*uuid.UUID, error) {
 }
 
 func resolveRangeWindow(rawRange string) (rangeKey string, startAt, endAt time.Time, unit string) {
+	return resolveRangeWindowInZone(rawRange, time.UTC)
+}
+
+func resolveRangeWindowInZone(rawRange string, tzLoc *time.Location) (rangeKey string, startAt, endAt time.Time, unit string) {
+	if tzLoc == nil {
+		tzLoc = time.UTC
+	}
 	switch strings.TrimSpace(rawRange) {
 	case "24h", "7d", "30d", "90d":
 		rangeKey = strings.TrimSpace(rawRange)
@@ -234,10 +242,10 @@ func resolveRangeWindow(rawRange string) (rangeKey string, startAt, endAt time.T
 		rangeKey = "30d"
 	}
 	now := time.Now().UTC()
-	startAt, endAt, ok := store.ParsePeriod(rangeKey, now, time.UTC)
+	startAt, endAt, ok := store.ParsePeriod(rangeKey, now, tzLoc)
 	if !ok {
 		rangeKey = "30d"
-		startAt, endAt, _ = store.ParsePeriod(rangeKey, now, time.UTC)
+		startAt, endAt, _ = store.ParsePeriod(rangeKey, now, tzLoc)
 	}
 	unit = store.UnitDay
 	if rangeKey == "24h" {
@@ -248,6 +256,10 @@ func resolveRangeWindow(rawRange string) (rangeKey string, startAt, endAt time.T
 }
 
 func buildSimpleRangeOptions(loc, basePath, activeRange, extraLang string) []rangeOption {
+	return buildSimpleRangeOptionsWithTZ(loc, basePath, activeRange, extraLang, "")
+}
+
+func buildSimpleRangeOptionsWithTZ(loc, basePath, activeRange, extraLang, tzName string) []rangeOption {
 	keys := []string{"24h", "7d", "30d", "90d"}
 	opts := make([]rangeOption, 0, len(keys))
 	for _, k := range keys {
@@ -255,6 +267,9 @@ func buildSimpleRangeOptions(loc, basePath, activeRange, extraLang string) []ran
 		v.Set("range", k)
 		if extraLang != "" {
 			v.Set("lang", extraLang)
+		}
+		if tzName != "" && tzName != "UTC" {
+			v.Set("tz", tzName)
 		}
 		opts = append(opts, rangeOption{
 			Key:    k,
@@ -393,11 +408,12 @@ func (h *handler) renderDashboardPage(
 		return
 	}
 
+	tzName, tzLoc := requestTimezone(r)
 	rawRange := strings.TrimSpace(r.URL.Query().Get("range"))
 	if rawRange == "" && r.Method == http.MethodPost {
 		rawRange = strings.TrimSpace(r.FormValue("range"))
 	}
-	rangeKey, startAt, endAt, _ := resolveRangeWindow(rawRange)
+	rangeKey, startAt, endAt, _ := resolveRangeWindowInZone(rawRange, tzLoc)
 	dashBoard, summary, err := h.d.Service.GetDashboard(r.Context(), p, startAt, endAt)
 	if err != nil {
 		h.writeServiceHTTPError(w, r, p, err)
@@ -467,7 +483,8 @@ func (h *handler) renderDashboardPage(
 		Portfolio:            portfolio,
 		Range:                rangeKey,
 		RangeLabel:           i18n.T(loc, "analytics.range."+rangeKey),
-		Ranges:               buildSimpleRangeOptions(loc, "/dashboard", rangeKey, ""),
+		Timezone:             tzName,
+		Ranges:               buildSimpleRangeOptionsWithTZ(loc, "/dashboard", rangeKey, "", tzName),
 		DashboardName:        dashName,
 		DashboardDescription: dashDesc,
 		LayoutJSON:           layoutJSON,
@@ -519,6 +536,9 @@ func (h *handler) handleDashboardPost(w http.ResponseWriter, r *http.Request, p 
 	case "24h", "7d", "30d", "90d":
 		redirectURL += "&range=" + rawRange
 	}
+	if tzName, _ := requestTimezone(r); tzName != "" && tzName != "UTC" {
+		redirectURL += "&tz=" + url.QueryEscape(tzName)
+	}
 	http.Redirect(w, r, redirectURL, http.StatusSeeOther)
 }
 
@@ -559,13 +579,14 @@ func (h *handler) renderLinksPage(
 		return
 	}
 
+	tzName, _ := requestTimezone(r)
 	now := time.Now().UTC()
 	start30 := now.Add(-30 * 24 * time.Hour)
 	ids := make([]uuid.UUID, 0, len(rawLinks))
 	for _, l := range rawLinks {
 		ids = append(ids, l.ID)
 	}
-	charts, err := h.d.Service.GetLinkCharts(r.Context(), p, ids, start30, now, "UTC")
+	charts, err := h.d.Service.GetLinkCharts(r.Context(), p, ids, start30, now, tzName)
 	if err != nil {
 		charts = map[uuid.UUID]domain.EntityListChart{}
 	}
@@ -710,18 +731,19 @@ func (h *handler) renderLinkDetailPage(
 		return
 	}
 
-	rangeKey, startAt, endAt, unit := resolveRangeWindow(r.URL.Query().Get("range"))
+	tzName, tzLoc := requestTimezone(r)
+	rangeKey, startAt, endAt, unit := resolveRangeWindowInZone(r.URL.Query().Get("range"), tzLoc)
 	stats, err := h.d.Service.GetLinkStats(r.Context(), p, linkID, startAt, endAt, "prev")
 	if err != nil {
 		h.writeServiceHTTPError(w, r, p, err)
 		return
 	}
-	series, err := h.d.Service.GetLinkPageviews(r.Context(), p, linkID, startAt, endAt, "UTC", unit, "prev")
+	series, err := h.d.Service.GetLinkPageviews(r.Context(), p, linkID, startAt, endAt, tzName, unit, "prev")
 	if err != nil {
 		h.writeServiceHTTPError(w, r, p, err)
 		return
 	}
-	trajSVG, trajJSON := BuildTrajectorySVG(loc, series, nil, "pageviews")
+	trajSVG, trajJSON := BuildTrajectorySVGInZone(loc, series, nil, "pageviews", tzLoc)
 
 	cards, maxMetric, err := buildMetricCardGroup(loc, entityDetailMetricSpecs, func(metricType string) ([]domain.MetricRow, error) {
 		return h.d.Service.GetLinkMetrics(r.Context(), p, linkID, metricType, startAt, endAt, 15, 0)
@@ -744,7 +766,7 @@ func (h *handler) renderLinkDetailPage(
 		Item:                 buildEntityContextMeta(loc, al.WorkspaceType, al.TeamName, al.EffectiveRole, al.CanWrite, al.CanManage),
 		ShortURL:             h.baseURL() + "/q/" + al.Slug,
 		Range:                rangeKey,
-		Ranges:               buildSimpleRangeOptions(loc, basePath, rangeKey, ""),
+		Ranges:               buildSimpleRangeOptionsWithTZ(loc, basePath, rangeKey, "", tzName),
 		Stats:                stats,
 		TrajectorySVG:        trajSVG,
 		TrajectoryJSON:       trajJSON,
@@ -840,13 +862,14 @@ func (h *handler) renderPixelsPage(
 		return
 	}
 
+	tzName, _ := requestTimezone(r)
 	now := time.Now().UTC()
 	start30 := now.Add(-30 * 24 * time.Hour)
 	ids := make([]uuid.UUID, 0, len(rawPixels))
 	for _, px := range rawPixels {
 		ids = append(ids, px.ID)
 	}
-	charts, err := h.d.Service.GetPixelCharts(r.Context(), p, ids, start30, now, "UTC")
+	charts, err := h.d.Service.GetPixelCharts(r.Context(), p, ids, start30, now, tzName)
 	if err != nil {
 		charts = map[uuid.UUID]domain.EntityListChart{}
 	}
@@ -987,18 +1010,19 @@ func (h *handler) renderPixelDetailPage(
 		return
 	}
 
-	rangeKey, startAt, endAt, unit := resolveRangeWindow(r.URL.Query().Get("range"))
+	tzName, tzLoc := requestTimezone(r)
+	rangeKey, startAt, endAt, unit := resolveRangeWindowInZone(r.URL.Query().Get("range"), tzLoc)
 	stats, err := h.d.Service.GetPixelStats(r.Context(), p, pixelID, startAt, endAt, "prev")
 	if err != nil {
 		h.writeServiceHTTPError(w, r, p, err)
 		return
 	}
-	series, err := h.d.Service.GetPixelPageviews(r.Context(), p, pixelID, startAt, endAt, "UTC", unit, "prev")
+	series, err := h.d.Service.GetPixelPageviews(r.Context(), p, pixelID, startAt, endAt, tzName, unit, "prev")
 	if err != nil {
 		h.writeServiceHTTPError(w, r, p, err)
 		return
 	}
-	trajSVG, trajJSON := BuildTrajectorySVG(loc, series, nil, "pageviews")
+	trajSVG, trajJSON := BuildTrajectorySVGInZone(loc, series, nil, "pageviews", tzLoc)
 
 	cards, maxMetric, err := buildMetricCardGroup(loc, entityDetailMetricSpecs, func(metricType string) ([]domain.MetricRow, error) {
 		return h.d.Service.GetPixelMetrics(r.Context(), p, pixelID, metricType, startAt, endAt, 15, 0)
@@ -1021,7 +1045,7 @@ func (h *handler) renderPixelDetailPage(
 		Item:                 buildEntityContextMeta(loc, ap.WorkspaceType, ap.TeamName, ap.EffectiveRole, ap.CanWrite, ap.CanManage),
 		PixelURL:             h.baseURL() + "/p/" + ap.Slug,
 		Range:                rangeKey,
-		Ranges:               buildSimpleRangeOptions(loc, basePath, rangeKey, ""),
+		Ranges:               buildSimpleRangeOptionsWithTZ(loc, basePath, rangeKey, "", tzName),
 		Stats:                stats,
 		TrajectorySVG:        trajSVG,
 		TrajectoryJSON:       trajJSON,

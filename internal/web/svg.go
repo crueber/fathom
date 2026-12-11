@@ -41,6 +41,18 @@ func BuildTrajectorySVG(
 	annotations []domain.Annotation,
 	metricMode string,
 ) (template.HTML, string) {
+	return BuildTrajectorySVGInZone(locale, series, annotations, metricMode, time.UTC)
+}
+
+// BuildTrajectorySVGInZone builds the Trajectory SVG and aligns annotation timestamps
+// with series bucket timestamps evaluated in tzLoc.
+func BuildTrajectorySVGInZone(
+	locale string,
+	series domain.PageviewsSeries,
+	annotations []domain.Annotation,
+	metricMode string,
+	tzLoc *time.Location,
+) (template.HTML, string) {
 	currSeries := series.Sessions
 	var prevSeries []domain.SeriesPoint
 	if metricMode == "pageviews" {
@@ -163,10 +175,14 @@ func BuildTrajectorySVG(
 			currLine.String(), currPts[n-1][0], padT+plotH, currPts[0][0], padT+plotH)
 	}
 
-	// Match annotations to bucket indices.
+	// Match annotations to bucket indices. Because bucketTimes hold wall-clock times in tzLoc
+	// encoded with a UTC suffix, convert annotation and range timestamps into the same frame.
 	notesByIdx := make(map[int][]string)
+	startWall := wallClockAsUTC(series.StartDate, tzLoc)
+	endWall := wallClockAsUTC(series.EndDate, tzLoc)
 	for _, ann := range annotations {
-		if idx := matchAnnotationBucket(ann.EventDate, bucketTimes, series.StartDate, series.EndDate, n); idx >= 0 && idx < n {
+		annWall := wallClockAsUTC(ann.EventDate, tzLoc)
+		if idx := matchAnnotationBucket(annWall, bucketTimes, startWall, endWall, n); idx >= 0 && idx < n {
 			label := ann.Title
 			if ann.Description != "" {
 				label += " — " + ann.Description
@@ -457,6 +473,14 @@ func pickTickIndices(n, maxTicks int) []int {
 		}
 	}
 	return out
+}
+
+func wallClockAsUTC(ts time.Time, loc *time.Location) time.Time {
+	if ts.IsZero() || loc == nil || loc == time.UTC {
+		return ts.UTC()
+	}
+	z := ts.In(loc)
+	return time.Date(z.Year(), z.Month(), z.Day(), z.Hour(), z.Minute(), z.Second(), 0, time.UTC)
 }
 
 func matchAnnotationBucket(eventDate time.Time, buckets []time.Time, startAt, endAt time.Time, n int) int {

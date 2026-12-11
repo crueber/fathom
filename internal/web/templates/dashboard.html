@@ -85,7 +85,7 @@
         <article class="entity-card {{.WorkspaceKey}}">
           <div class="entity-card-head">
             <div>
-              <a href="/websites/{{.Website.ID}}?range={{$.Range}}" class="entity-card-title"><bdi dir="ltr">{{.Website.Domain}}</bdi></a>
+              <a href="/websites/{{.Website.ID}}?range={{$.Range}}{{if ne $.Timezone "UTC"}}&tz={{$.Timezone}}{{end}}" class="entity-card-title"><bdi dir="ltr">{{.Website.Domain}}</bdi></a>
               <div class="entity-card-sub">{{.Website.Name}}</div>
             </div>
             <span class="ws-pill {{.WorkspaceKey}}">{{.WorkspaceName}}</span>
@@ -106,7 +106,7 @@
           </div>
           <div class="entity-card-actions">
             <span class="role-pill {{if .ViewOnly}}view-only{{end}}">{{.RoleLabel}}</span>
-            <a href="/websites/{{.Website.ID}}?range={{$.Range}}" class="card-action-primary">{{t $.Locale "websites.open"}}</a>
+            <a href="/websites/{{.Website.ID}}?range={{$.Range}}{{if ne $.Timezone "UTC"}}&tz={{$.Timezone}}{{end}}" class="card-action-primary">{{t $.Locale "websites.open"}}</a>
           </div>
         </article>
       {{end}}
@@ -123,6 +123,7 @@
   <form method="post" action="/dashboard" class="form-grid">
     <input type="hidden" name="_csrf" value="{{.CSRFToken}}">
     <input type="hidden" name="range" value="{{.Range}}">
+    {{if ne .Timezone "UTC"}}<input type="hidden" name="tz" value="{{.Timezone}}">{{end}}
     <div class="field">
       <label for="dashboard-name" class="field-label">{{t .Locale "boards.name"}}</label>
       <input id="dashboard-name" type="text" name="name" class="input" required maxlength="120" value="{{.DashboardName}}" {{if index .FieldErrors "name"}}aria-invalid="true" aria-describedby="dashboard-name-error"{{end}}>

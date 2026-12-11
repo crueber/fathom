@@ -517,7 +517,7 @@ func (h *handler) renderWebsiteEventsPage(
 		IsCapped:          isCapped,
 		PrevHref:          prevHref,
 		NextHref:          nextHref,
-		ClearFiltersHref:  basePath + "?range=" + url.QueryEscape(params.Range),
+		ClearFiltersHref:  buildRangeResetHref(basePath, params),
 		ClearInspectHref:  buildEventsURL(func(v *url.Values) { v.Del("inspect") }),
 		ClearPropertyHref: buildEventsURL(func(v *url.Values) { v.Del("property"); v.Del("event"); v.Del("dataType") }),
 	}
@@ -680,7 +680,7 @@ func (h *handler) handleWebsiteSessions(w http.ResponseWriter, r *http.Request, 
 		IsCapped:          isCapped,
 		PrevHref:          prevHref,
 		NextHref:          nextHref,
-		ClearFiltersHref:  basePath + "?range=" + url.QueryEscape(params.Range),
+		ClearFiltersHref:  buildRangeResetHref(basePath, params),
 		FlashMessage:      flashMsg,
 	}
 	renderPage(w, http.StatusOK, "website_sessions", data)
@@ -709,7 +709,7 @@ func (h *handler) handleWebsiteSessionDetail(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	tzName, _ := store.ValidateTimezone(r.URL.Query().Get("tz"))
+	tzName, _ := store.ValidateTimezone(strings.TrimSpace(r.URL.Query().Get("tz")))
 	now := time.Now().UTC()
 	startAt := detail.FirstAt.Add(-90 * 24 * time.Hour)
 	if detail.FirstAt.IsZero() {

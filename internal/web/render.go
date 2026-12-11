@@ -63,23 +63,26 @@ func mustStaticAssetHashes(sub fs.FS) map[string]string {
 func mustParsePageTemplates() map[string]*template.Template {
 	funcs := template.FuncMap{
 		"t": i18n.T,
-		"fmtTime": func(ts time.Time) string {
+		"fmtTime": func(ts time.Time) template.HTML {
 			if ts.IsZero() {
 				return ""
 			}
-			return ts.UTC().Format("2006-01-02 15:04 UTC")
+			u := ts.UTC()
+			return template.HTML(fmt.Sprintf(`<time datetime="%s" data-tz-fmt="datetime">%s</time>`, u.Format(time.RFC3339), u.Format("2006-01-02 15:04 UTC")))
 		},
-		"fmtTimePtr": func(ts *time.Time) string {
+		"fmtTimePtr": func(ts *time.Time) template.HTML {
 			if ts == nil || ts.IsZero() {
 				return ""
 			}
-			return ts.UTC().Format("2006-01-02 15:04 UTC")
+			u := ts.UTC()
+			return template.HTML(fmt.Sprintf(`<time datetime="%s" data-tz-fmt="datetime">%s</time>`, u.Format(time.RFC3339), u.Format("2006-01-02 15:04 UTC")))
 		},
-		"fmtTimeSec": func(ts time.Time) string {
+		"fmtTimeSec": func(ts time.Time) template.HTML {
 			if ts.IsZero() {
 				return ""
 			}
-			return ts.UTC().Format("2006-01-02 15:04:05 UTC")
+			u := ts.UTC()
+			return template.HTML(fmt.Sprintf(`<time datetime="%s" data-tz-fmt="datetime-sec">%s</time>`, u.Format(time.RFC3339), u.Format("2006-01-02 15:04:05 UTC")))
 		},
 		"hasEnv": func(fromEnv []string, key string) bool {
 			return slices.Contains(fromEnv, key)

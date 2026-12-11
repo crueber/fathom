@@ -211,6 +211,7 @@ type websiteAnnotationsPageData struct {
 	SubTabs      []websiteSubTab
 	Annotations  []domain.Annotation
 	SearchQuery  string
+	Timezone     string
 	FormDate     string
 	FormAllDay   bool
 	FormTitle    string
@@ -347,7 +348,7 @@ func buildWebsiteSubTabs(loc string, websiteID uuid.UUID, active string) []websi
 
 func parseAnalyticsQuery(r *http.Request) parsedAnalyticsParams {
 	q := r.URL.Query()
-	tzName, tzLoc := store.ValidateTimezone(q.Get("tz"))
+	tzName, tzLoc := store.ValidateTimezone(strings.TrimSpace(q.Get("tz")))
 
 	rangeKey := strings.TrimSpace(q.Get("range"))
 	switch rangeKey {
@@ -553,6 +554,15 @@ func (p parsedAnalyticsParams) buildURL(basePath string, override func(*url.Valu
 	return basePath + "?" + enc
 }
 
+func buildRangeResetHref(basePath string, params parsedAnalyticsParams) string {
+	v := url.Values{}
+	v.Set("range", params.Range)
+	if params.Timezone != "" && params.Timezone != "UTC" {
+		v.Set("tz", params.Timezone)
+	}
+	return basePath + "?" + v.Encode()
+}
+
 func analyticsFilterFields(loc string) []filterFieldOption {
 	return []filterFieldOption{
 		{Value: "country", Label: i18n.T(loc, "analytics.breakdown.countries")},
@@ -726,7 +736,7 @@ func (h *handler) renderWebsiteDetailPage(
 	worldMapSVG := BuildWorldMapSVG(loc, countryCounts, activeCountry)
 
 	// Trajectory SVG + JSON tooltip data
-	trajSVG, trajJSON := BuildTrajectorySVG(loc, series, annotations, params.ChartMode)
+	trajSVG, trajJSON := BuildTrajectorySVGInZone(loc, series, annotations, params.ChartMode, params.TZLoc)
 
 	// Breakdown tabs & rows
 	breakdownTabs := make([]breakdownTabItem, 0, len(breakdownSpecList))
@@ -903,7 +913,7 @@ func (h *handler) renderWebsiteDetailPage(
 		FilterOps:       analyticsFilterOps(loc),
 		Segments:        segments,
 		Cohorts:         cohorts,
-		ResetHref:       basePath + "?range=" + url.QueryEscape(params.Range),
+		ResetHref:       buildRangeResetHref(basePath, params),
 		ExportHref:      params.buildURL(basePath+"/export", nil),
 		KPIs:            kpis,
 		TrajectorySVG:   trajSVG,
@@ -1047,13 +1057,12 @@ func (h *handler) handleWebsiteRealtime(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 
-	tzName, _ := store.ValidateTimezone(r.URL.Query().Get("tz"))
 	now := time.Now().UTC()
 	rtFilter := store.AnalyticsFilter{
 		WebsiteID: websiteID,
 		StartAt:   now.Add(-30 * time.Minute).Truncate(time.Minute),
 		EndAt:     now,
-		Timezone:  tzName,
+		Timezone:  "UTC",
 		Unit:      store.UnitMinute,
 	}
 
@@ -1594,6 +1603,14 @@ func (h *handler) handleWebsiteAnnotationsGet(w http.ResponseWriter, r *http.Req
 	})
 }
 
+func requestTimezone(r *http.Request) (string, *time.Location) {
+	raw := strings.TrimSpace(r.URL.Query().Get("tz"))
+	if raw == "" && r.Method == http.MethodPost {
+		raw = strings.TrimSpace(r.FormValue("tz"))
+	}
+	return store.ValidateTimezone(raw)
+}
+
 func (h *handler) renderWebsiteAnnotationsPage(
 	w http.ResponseWriter,
 	r *http.Request,
@@ -1607,6 +1624,7 @@ func (h *handler) renderWebsiteAnnotationsPage(
 		return
 	}
 
+	tzName, tzLoc := requestTimezone(r)
 	search := strings.TrimSpace(r.URL.Query().Get("q"))
 	anns, _, err := h.d.Service.ListAnnotations(r.Context(), p, websiteID, nil, nil, search, 1, 100)
 	if err != nil {
@@ -1615,7 +1633,7 @@ func (h *handler) renderWebsiteAnnotationsPage(
 	}
 
 	if form.FormDate == "" {
-		form.FormDate = time.Now().UTC().Format("2006-01-02")
+		form.FormDate = time.Now().In(tzLoc).Format("2006-01-02")
 	}
 
 	form.chromeData = chrome
@@ -1623,6 +1641,7 @@ func (h *handler) renderWebsiteAnnotationsPage(
 	form.Item = current
 	form.Website = current.Website
 	form.SubTabs = buildWebsiteSubTabs(loc, websiteID, "annotations")
+	form.Timezone = tzName
 	form.Annotations = anns
 	form.SearchQuery = search
 
@@ -1636,6 +1655,7 @@ func (h *handler) handleWebsiteAnnotationsPost(w http.ResponseWriter, r *http.Re
 		return
 	}
 	loc := resolveUserLocale(r, p.User.Locale, h.d.Config.DefaultLocale)
+	tzName, tzLoc := requestTimezone(r)
 
 	rawDate := strings.TrimSpace(r.FormValue("date"))
 	allDay := parseCheckbox(r.FormValue("allDay"))
@@ -1646,13 +1666,14 @@ func (h *handler) handleWebsiteAnnotationsPost(w http.ResponseWriter, r *http.Re
 	desc := strings.TrimSpace(r.FormValue("description"))
 
 	formState := websiteAnnotationsPageData{
+		Timezone:   tzName,
 		FormDate:   rawDate,
 		FormAllDay: allDay,
 		FormTitle:  title,
 		FormDesc:   desc,
 	}
 
-	parsedDate, ok := parseAnnotationDate(rawDate)
+	parsedDate, ok := parseAnnotationDate(rawDate, tzLoc)
 	if !ok {
 		formState.ErrorMessage = i18n.T(loc, "err.validation")
 		h.renderWebsiteAnnotationsPage(w, r, p, websiteID, http.StatusBadRequest, formState)
@@ -1673,21 +1694,30 @@ func (h *handler) handleWebsiteAnnotationsPost(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	http.Redirect(w, r, "/websites/"+websiteID.String()+"/annotations?notice=created", http.StatusSeeOther)
+	redirectURL := "/websites/" + websiteID.String() + "/annotations?notice=created"
+	if tzName != "" && tzName != "UTC" {
+		redirectURL += "&tz=" + url.QueryEscape(tzName)
+	}
+	http.Redirect(w, r, redirectURL, http.StatusSeeOther)
 }
 
-func parseAnnotationDate(raw string) (time.Time, bool) {
+func parseAnnotationDate(raw string, loc *time.Location) (time.Time, bool) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
 		return time.Time{}, false
 	}
+	if loc == nil {
+		loc = time.UTC
+	}
+	if ts, err := time.Parse(time.RFC3339, raw); err == nil {
+		return ts.UTC(), true
+	}
 	for _, layout := range []string{
-		time.RFC3339,
 		"2006-01-02T15:04",
 		"2006-01-02 15:04",
 		"2006-01-02",
 	} {
-		if ts, err := time.Parse(layout, raw); err == nil {
+		if ts, err := time.ParseInLocation(layout, raw, loc); err == nil {
 			return ts.UTC(), true
 		}
 	}
@@ -1705,12 +1735,17 @@ func (h *handler) handleWebsiteAnnotationDelete(w http.ResponseWriter, r *http.R
 		NotFoundHandler(w, r)
 		return
 	}
+	tzName, _ := requestTimezone(r)
 
 	if err := h.d.Service.DeleteAnnotation(r.Context(), p, websiteID, annID); err != nil {
 		h.writeServiceHTTPError(w, r, p, err)
 		return
 	}
-	http.Redirect(w, r, "/websites/"+websiteID.String()+"/annotations?notice=deleted", http.StatusSeeOther)
+	redirectURL := "/websites/" + websiteID.String() + "/annotations?notice=deleted"
+	if tzName != "" && tzName != "UTC" {
+		redirectURL += "&tz=" + url.QueryEscape(tzName)
+	}
+	http.Redirect(w, r, redirectURL, http.StatusSeeOther)
 }
 
 func (h *handler) handleWebsiteSettingsGet(w http.ResponseWriter, r *http.Request, p domain.Principal) {

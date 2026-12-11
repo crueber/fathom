@@ -646,7 +646,8 @@ func (h *handler) renderBoardDetailPage(
 		return
 	}
 
-	rangeKey, startAt, endAt, _ := resolveRangeWindow(r.URL.Query().Get("range"))
+	tzName, tzLoc := requestTimezone(r)
+	rangeKey, startAt, endAt, _ := resolveRangeWindowInZone(r.URL.Query().Get("range"), tzLoc)
 	rows := h.buildBoardRowViews(
 		r.Context(),
 		loc,
@@ -662,6 +663,7 @@ func (h *handler) renderBoardDetailPage(
 				WebsiteID: id,
 				StartAt:   startAt,
 				EndAt:     endAt,
+				Timezone:  tzName,
 			})
 			if sErr != nil {
 				return aw.Website.Domain, domain.StatsSummary{}, false
@@ -709,7 +711,7 @@ func (h *handler) renderBoardDetailPage(
 		Item:                 buildEntityContextMeta(loc, ab.WorkspaceType, ab.TeamName, ab.EffectiveRole, ab.CanWrite, ab.CanManage),
 		CanClone:             canClone,
 		Range:                rangeKey,
-		Ranges:               buildSimpleRangeOptions(loc, "/boards/"+boardID.String(), rangeKey, ""),
+		Ranges:               buildSimpleRangeOptionsWithTZ(loc, "/boards/"+boardID.String(), rangeKey, "", tzName),
 		Rows:                 rows,
 		Shares:               shares,
 		ShareFormName:        sf.Name,
@@ -1082,7 +1084,7 @@ func (h *handler) handleEntityShareDelete(
 
 // --- Unauthenticated Public Share View (/share/{slug}) ---
 
-func buildPublicLocaleLinks(basePath, rangeKey string, allowFilter bool, activeLoc string) []PublicLocaleOption {
+func buildPublicLocaleLinks(basePath, rangeKey string, allowFilter bool, activeLoc, tzName string) []PublicLocaleOption {
 	langs := []struct {
 		Code  string
 		Label string
@@ -1097,6 +1099,9 @@ func buildPublicLocaleLinks(basePath, rangeKey string, allowFilter bool, activeL
 		v := url.Values{}
 		if allowFilter && rangeKey != "" {
 			v.Set("range", rangeKey)
+		}
+		if tzName != "" && tzName != "UTC" {
+			v.Set("tz", tzName)
 		}
 		v.Set("lang", l.Code)
 		out = append(out, PublicLocaleOption{
@@ -1174,12 +1179,13 @@ func (h *handler) handlePublicShare(w http.ResponseWriter, r *http.Request) {
 		displayEntity = fmt.Sprintf("%s (%s)", entityName, entitySub)
 	}
 
+	tzName, tzLoc := requestTimezone(r)
 	allowFilter := sh.Parameters.IsFilterAllowed()
 	rawRange := ""
 	if allowFilter {
 		rawRange = r.URL.Query().Get("range")
 	}
-	rangeKey, startAt, endAt, unit := resolveRangeWindow(rawRange)
+	rangeKey, startAt, endAt, unit := resolveRangeWindowInZone(rawRange, tzLoc)
 	basePath := "/share/" + url.PathEscape(sh.Slug)
 	extraLang := strings.TrimSpace(r.URL.Query().Get("lang"))
 
@@ -1191,7 +1197,7 @@ func (h *handler) handlePublicShare(w http.ResponseWriter, r *http.Request) {
 			Title:             sh.Name,
 			Authenticated:     false,
 			PublicView:        true,
-			PublicLocaleLinks: buildPublicLocaleLinks(basePath, rangeKey, allowFilter, loc),
+			PublicLocaleLinks: buildPublicLocaleLinks(basePath, rangeKey, allowFilter, loc, tzName),
 			CurrentPath:       basePath,
 		},
 		Share:           sh,
@@ -1199,7 +1205,7 @@ func (h *handler) handlePublicShare(w http.ResponseWriter, r *http.Request) {
 		EntityTypeLabel: formatShareEntityTypeLabel(loc, sh.EntityType),
 		AllowFilter:     allowFilter,
 		Range:           rangeKey,
-		Ranges:          buildSimpleRangeOptions(loc, basePath, rangeKey, extraLang),
+		Ranges:          buildSimpleRangeOptionsWithTZ(loc, basePath, rangeKey, extraLang, tzName),
 	}
 
 	switch sh.EntityType {
@@ -1213,7 +1219,7 @@ func (h *handler) handlePublicShare(w http.ResponseWriter, r *http.Request) {
 		f := store.AnalyticsFilter{
 			StartAt:  startAt,
 			EndAt:    endAt,
-			Timezone: "UTC",
+			Timezone: tzName,
 			Unit:     unit,
 		}
 		if data.ShowOverview {
@@ -1240,7 +1246,7 @@ func (h *handler) handlePublicShare(w http.ResponseWriter, r *http.Request) {
 
 			series, pErr := h.d.Service.GetSharedPageviews(r.Context(), tok, uuid.Nil, f)
 			if pErr == nil {
-				data.TrajectorySVG, data.TrajectoryJSON = BuildTrajectorySVG(loc, series, nil, "visitors")
+				data.TrajectorySVG, data.TrajectoryJSON = BuildTrajectorySVGInZone(loc, series, nil, "visitors", tzLoc)
 			}
 		}
 
@@ -1289,7 +1295,7 @@ func (h *handler) handlePublicShare(w http.ResponseWriter, r *http.Request) {
 		f := store.AnalyticsFilter{
 			StartAt:  startAt,
 			EndAt:    endAt,
-			Timezone: "UTC",
+			Timezone: tzName,
 			Unit:     unit,
 		}
 		stats, sErr := h.d.Service.GetSharedStats(r.Context(), tok, uuid.Nil, f)
@@ -1301,7 +1307,7 @@ func (h *handler) handlePublicShare(w http.ResponseWriter, r *http.Request) {
 
 		series, pErr := h.d.Service.GetSharedPageviews(r.Context(), tok, uuid.Nil, f)
 		if pErr == nil {
-			data.TrajectorySVG, data.TrajectoryJSON = BuildTrajectorySVG(loc, series, nil, "pageviews")
+			data.TrajectorySVG, data.TrajectoryJSON = BuildTrajectorySVGInZone(loc, series, nil, "pageviews", tzLoc)
 		}
 
 		metricFilter := f
@@ -1324,7 +1330,7 @@ func (h *handler) handlePublicShare(w http.ResponseWriter, r *http.Request) {
 		f := store.AnalyticsFilter{
 			StartAt:  startAt,
 			EndAt:    endAt,
-			Timezone: "UTC",
+			Timezone: tzName,
 		}
 		fetchShared := func(kind domain.ShareEntityType, id uuid.UUID) (string, domain.StatsSummary, bool) {
 			name, sub, nErr := h.d.Service.GetSharedEntityName(r.Context(), kind, id)

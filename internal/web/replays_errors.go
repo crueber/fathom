@@ -576,7 +576,7 @@ func (h *handler) handleWebsiteReplays(w http.ResponseWriter, r *http.Request, p
 		TotalCount:       res.Total,
 		PrevHref:         prevHref,
 		NextHref:         nextHref,
-		ClearFiltersHref: basePath + "?range=" + url.QueryEscape(params.Range),
+		ClearFiltersHref: buildRangeResetHref(basePath, params),
 		SettingsHref:     "/websites/" + websiteID.String() + "/settings",
 		FlashMessage:     flashMsg,
 	}
@@ -932,7 +932,7 @@ func (h *handler) handleWebsiteHeatmaps(w http.ResponseWriter, r *http.Request, 
 		TopBuckets:       topBuckets,
 		ScrollBandRows:   scrollRows,
 		ScrollFunnelSVG:  scrollSVG,
-		ClearFiltersHref: basePath + "?range=" + url.QueryEscape(params.Range),
+		ClearFiltersHref: buildRangeResetHref(basePath, params),
 	}
 	renderPage(w, http.StatusOK, "website_heatmaps", data)
 }
@@ -1265,7 +1265,7 @@ func (h *handler) handleWebsiteErrors(w http.ResponseWriter, r *http.Request, p 
 		TotalCount:       listRes.Total,
 		PrevHref:         prevHref,
 		NextHref:         nextHref,
-		ClearFiltersHref: basePath + "?range=" + url.QueryEscape(params.Range),
+		ClearFiltersHref: buildRangeResetHref(basePath, params),
 		FlashMessage:     flashMsg,
 	}
 	renderPage(w, http.StatusOK, "website_errors", data)

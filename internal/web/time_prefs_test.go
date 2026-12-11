@@ -112,16 +112,37 @@ function makeElement({ tag = 'DIV', attrs = {}, classes = [], closestMap = {}, f
   return el;
 }
 
+function makeIntl(timeZone) {
+  const RealDTF = Intl.DateTimeFormat;
+  function WrappedDTF(locale, options) {
+    if (!(this instanceof WrappedDTF)) return new WrappedDTF(locale, options);
+    const opts = Object.assign({}, options || {});
+    if (timeZone && !opts.timeZone) opts.timeZone = timeZone;
+    this._inner = new RealDTF(locale, opts);
+    this._tz = opts.timeZone || timeZone || 'UTC';
+  }
+  WrappedDTF.prototype.formatToParts = function (d) { return this._inner.formatToParts(d); };
+  WrappedDTF.prototype.format = function (d) { return this._inner.format(d); };
+  WrappedDTF.prototype.resolvedOptions = function () {
+    return Object.assign(this._inner.resolvedOptions(), { timeZone: this._tz });
+  };
+  return { DateTimeFormat: WrappedDTF };
+}
+
 function runApp({
   authenticated = true,
+  publicView = false,
   pathname = '/websites/site-1',
   search = '',
   hash = '',
   origin = 'https://fathom.example',
+  timeZone = 'UTC',
   initialStorage = {},
   hasFormError = false,
   throwStorage = false,
   switcherLinks = [],
+  timeElements = [],
+  tzInputs = [],
 } = {}) {
   const storage = Object.assign({}, initialStorage);
   const storageReads = [];
@@ -132,6 +153,7 @@ function runApp({
   const assignedURLs = [];
 
   const appShell = authenticated ? makeElement({ tag: 'DIV' }) : null;
+  const publicShell = !authenticated && publicView ? makeElement({ tag: 'DIV', classes: ['public-shell'] }) : null;
   const switcherNodes = switcherLinks.map((href) => makeElement({
     tag: 'A',
     attrs: { href, class: 'site-option-main' },
@@ -155,9 +177,14 @@ function runApp({
     },
     querySelector: (sel) => {
       if (hasFormError && sel.includes('.alert-error')) return makeElement({ classes: ['alert-error'] });
+      if (publicShell && sel.includes('.public-shell')) return publicShell;
       return null;
     },
-    querySelectorAll: () => [],
+    querySelectorAll: (sel) => {
+      if (sel === 'time[datetime][data-tz-fmt]') return timeElements;
+      if (sel === 'input[name="tz"][data-browser-tz="true"]') return tzInputs;
+      return [];
+    },
     getElementById: (id) => {
       if (id === 'appShell') return appShell;
       if (id === 'sitePopoverList') return popoverList;
@@ -204,8 +231,10 @@ function runApp({
     window: win,
     document: doc,
     navigator: {},
+    Intl: makeIntl(timeZone),
     URL,
     URLSearchParams,
+    Date,
     Math,
     Number,
     String,
@@ -470,6 +499,116 @@ function runApp({
   const lnk = makeElement({ tag: 'A', attrs: { href: '/dashboard' } });
   const ev = r.clickLink(lnk);
   assert.equal(ev.defaultPrevented, false);
+}
+
+// G. Browser local timezone detection, URL propagation, public share isolation, and <time> formatting.
+{
+  // 1. Authenticated tz-capable page redirects to include browser timezone (+ stored range/compare).
+  const r1 = runApp({
+    pathname: '/websites/s1',
+    search: '',
+    timeZone: 'America/Chicago',
+    initialStorage: { 'fathom.ui.range': '24h', 'fathom.ui.compare': 'off' },
+  });
+  assert.deepEqual(r1.replacedURLs, ['/websites/s1?range=24h&compare=off&tz=America%2FChicago']);
+
+  // 2. Public share redirects to include browser timezone WITHOUT touching localStorage.
+  const rPub = runApp({
+    authenticated: false,
+    publicView: true,
+    pathname: '/share/my-slug',
+    search: '',
+    timeZone: 'America/Chicago',
+    initialStorage: { 'fathom.ui.range': '7d', 'fathom.ui.compare': 'off' },
+  });
+  assert.deepEqual(rPub.replacedURLs, ['/share/my-slug?tz=America%2FChicago']);
+  assert.deepEqual(rPub.storageReads, []);
+  assert.deepEqual(rPub.storageWrites, []);
+
+  // Public share link clicks decorate tz without reading/writing localStorage.
+  const rPubLoaded = runApp({
+    authenticated: false,
+    publicView: true,
+    pathname: '/share/my-slug',
+    search: '?tz=America%2FChicago',
+    timeZone: 'America/Chicago',
+    initialStorage: { 'fathom.ui.range': '7d' },
+  });
+  assert.deepEqual(rPubLoaded.replacedURLs, []);
+  const pubRangeEv = rPubLoaded.clickLink(makeElement({
+    tag: 'A',
+    attrs: { href: '/share/my-slug?range=7d' },
+    classes: ['range-btn'],
+    closestMap: { '.range-group': makeElement() },
+  }));
+  assert.equal(pubRangeEv.defaultPrevented, true);
+  assert.deepEqual(rPubLoaded.assignedURLs, ['/share/my-slug?range=7d&tz=America%2FChicago']);
+  assert.deepEqual(rPubLoaded.storageReads, []);
+  assert.deepEqual(rPubLoaded.storageWrites, []);
+
+  // 3. Explicit tz, non-tz routes (realtime, websites, teams), and error re-renders do not redirect.
+  for (const [pathname, search, hasFormError] of [
+    ['/websites/s1', '?tz=Europe%2FLondon', false],
+    ['/websites/s1/realtime', '', false],
+    ['/websites', '', false],
+    ['/teams', '', false],
+    ['/dashboard', '', true],
+  ]) {
+    const rNoRedir = runApp({ pathname, search, hasFormError, timeZone: 'America/Chicago' });
+    assert.deepEqual(rNoRedir.replacedURLs, [], 'must not redirect: ' + pathname + search);
+  }
+
+  // 4. In-app links decorate tz on tz-capable routes and skip tz on realtime.
+  const rNav = runApp({
+    pathname: '/websites',
+    timeZone: 'America/Chicago',
+  });
+  for (const [href, want] of [
+    ['/dashboard', '/dashboard?tz=America%2FChicago'],
+    ['/links', '/links?tz=America%2FChicago'],
+    ['/links/l1', '/links/l1?tz=America%2FChicago'],
+    ['/websites/s1/events', '/websites/s1/events?tz=America%2FChicago'],
+    ['/websites/s1/annotations', '/websites/s1/annotations?tz=America%2FChicago'],
+  ]) {
+    const before = rNav.assignedURLs.length;
+    const ev = rNav.clickLink(makeElement({ tag: 'A', attrs: { href } }));
+    assert.equal(ev.defaultPrevented, true, 'should decorate ' + href);
+    assert.equal(rNav.assignedURLs[before], want);
+  }
+  const rtEv = rNav.clickLink(makeElement({ tag: 'A', attrs: { href: '/websites/s1/realtime' } }));
+  assert.equal(rtEv.defaultPrevented, false);
+
+  // 5. <time> elements are formatted into browser local timezone while preserving UTC fallback in title; invalid datetime untouched.
+  const tMin = makeElement({
+    tag: 'TIME',
+    attrs: { datetime: '2026-12-11T12:11:17Z', 'data-tz-fmt': 'datetime' },
+  });
+  tMin.textContent = '2026-12-11 12:11 UTC';
+  const tSec = makeElement({
+    tag: 'TIME',
+    attrs: { datetime: '2026-12-11T12:11:17Z', 'data-tz-fmt': 'datetime-sec' },
+  });
+  tSec.textContent = '2026-12-11 12:11:17 UTC';
+  const tBad = makeElement({
+    tag: 'TIME',
+    attrs: { datetime: 'not-a-date', 'data-tz-fmt': 'datetime' },
+  });
+  tBad.textContent = 'fallback';
+  const tzHidden = makeElement({ tag: 'INPUT', attrs: { name: 'tz', 'data-browser-tz': 'true' }, value: '' });
+
+  runApp({
+    pathname: '/websites/s1/annotations',
+    search: '?tz=America%2FChicago',
+    timeZone: 'America/Chicago',
+    timeElements: [tMin, tSec, tBad],
+    tzInputs: [tzHidden],
+  });
+  assert.equal(tMin.textContent, '2026-12-11 06:11 CST');
+  assert.equal(tMin.getAttribute('title'), '2026-12-11 12:11 UTC');
+  assert.equal(tSec.textContent, '2026-12-11 06:11:17 CST');
+  assert.equal(tSec.getAttribute('title'), '2026-12-11 12:11:17 UTC');
+  assert.equal(tBad.textContent, 'fallback');
+  assert.equal(tzHidden.value, 'America/Chicago');
 }
 `
 

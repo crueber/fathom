@@ -30,6 +30,7 @@
   </div>
   <form method="post" action="/websites/{{.Website.ID}}/annotations" class="form-grid">
     <input type="hidden" name="_csrf" value="{{$.CSRFToken}}">
+    <input type="hidden" name="tz" value="{{if ne .Timezone "UTC"}}{{.Timezone}}{{end}}" data-browser-tz="true">
 
     <label class="field">
       <span class="field-label">{{t .Locale "annotations.date"}}</span>
